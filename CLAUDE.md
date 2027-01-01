@@ -13,6 +13,8 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 - Schritte, Stimmen und Verkehrsgeräusche stehen in `dist/life.js` (`step`, `talk`, `around`).
 - Palmen stehen nur auf Gras und Sand: `softGround` und `placePalms` in `dist/features.js`.
 - Arme und Beine zeichnet `tube` in `dist/view3d.js`. `f.rest` merkt sich die Lage auf dem Körper, damit Falten, Haare und Poren im Shader nicht verrutschen.
+- `c.empty` heißt: Der Fahrer von Polizei- oder Krankenwagen ist draußen. `splitScene` in `dist/gpu3d.js` entscheidet, ob jemand am Steuer sitzt.
+- Schrittlänge und Standzeit stehen in `gait` in `dist/view3d.js`. `stepPose` rechnet damit den zurückgelegten Weg in Schritte um, damit Füße nicht rutschen. Passanten drehen nur über `p.goalA`, nie sprunghaft über `p.a`.
 - Maßstab: 12,3 Einheiten sind ein Meter. Zimmergrößen und Möbel stehen in `furnishRoom` in `dist/experience.js`, gezeichnet werden sie von `furniturePart` und `roomDecor` in `dist/gpu3d.js`.
 - `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
 - `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.

@@ -46,6 +46,39 @@ run(`
 `);
 console.log('PASS ambulance drives to a victim, helps and leaves');
 
+// Nobody is shown at the wheel after getting out.
+run(`
+ const seat=c=>CityGPU.splitScene({sprites:[{...c,kind:'car'}],x:c.x,y:c.y,yaw:0,detail:1,daylight:1},1).groups[0].rows[4];
+ driving=false;interior=null;mission=null;resetPoliceFight();policeRestUntil=0;cops.length=0;heat=2;health=100;Object.assign(player,{x:1080,y:1260,altitude:0});
+ for(const q of cars)if(Math.hypot(q.x-1080,q.y-1200)<200)q.x+=420;
+ const c=newCar(1080,1150,0,'#eee');cops.push(c);assert(seat({...c,police:true})>=4,'An officer drives the patrol car');
+ assert(spawnOfficer(c));const p=c.officer,n=people.length;assert(c.empty&&seat({...c,police:true})<3.5,'Empty once the officer is outside');
+ p.y+=60;const own=newCar(1080,1500,0,'red');car=own;driving=true;let steps=0;
+ for(let i=0;i<1500&&c.officer;i++){const x=p.x,y=p.y;clock+=.01;updatePolice(.01,own);if(p.x!==x||p.y!==y)steps++}
+ assert(steps>20&&!c.officer&&!c.empty&&people.length===n-1,'The officer walks back and gets in');
+ policeRestUntil=0;driving=false;assert(spawnOfficer(c));finishPoliceFight('win');clock+=40;updatePolice(.01,player);
+ assert(c.empty&&cops.includes(c),'The car of a fallen officer stays empty');updatePolice(.01,{x:3000,y:3000});assert(!cops.includes(c));
+ resetPoliceFight();cops.length=0;heat=0;
+ const taken=cars.find(c=>c.ai&&!c.medic);Object.assign(player,{x:taken.x,y:taken.y+20,altitude:0});const all=people.length;
+ for(const q of cars)if(q!==taken&&distance(q,player)<75)q.x+=300;
+ assert(seat(taken)===4);toggleCar();assert(driving&&car===taken&&!taken.ai&&people.length===all);
+ assert(people.some(p=>distance(p,taken)<30&&p.fleeUntil>clock),'The former driver stands next to the car');
+ car.speed=0;toggleCar();assert(!driving&&seat(taken)===3,'Empty after the player got out');
+`);
+console.log('PASS cars are empty after people got out, officers walk back to their car');
+
+// Walking: curves instead of corners, soft starts and personal steps.
+run(`
+ const far={x:-5000,y:-5000},group=people.filter(p=>!p.sitting&&!p.officer&&p.diedAt===undefined&&!(p.downUntil>clock)).slice(0,60),from=group.map(p=>({x:p.x,y:p.y,way:0}));
+ endMeeting();nextMeeting=Infinity;
+ for(const p of group){p.angryUntil=p.fleeUntil=0;p.hp=100}
+ for(let i=0;i<3000;i++){clock+=.01;for(const [k,p] of group.entries()){const a=p.a,x=p.x,y=p.y,v=p.v||0;streetLife(p,.01,far);stepPose(p,x,y,false);
+  assert(Math.abs(angle(p.a-a))<=.0661,'Turns in a curve');assert(Math.abs((p.v||0)-v)<2,'No sudden start or stop');assert([p.x,p.y,p.a,p.stepPhase||0].every(Number.isFinite));from[k].way+=Math.hypot(p.x-x,p.y-y)}}
+ assert(from.filter(f=>f.way>120).length>group.length*.8,'People still get around: '+from.filter(f=>f.way>120).length);
+ const pace=new Set(group.map(p=>City3D.gait({look:p.look},false).pace.toFixed(2)));assert(pace.size>20,'Everybody has an own step');
+`);
+console.log('PASS people walk in curves with their own steps');
+
 // Rain builds up and dries again.
 run(`
  document.getElementById('weatherMode').value='rain';document.getElementById('weatherMode').onchange();

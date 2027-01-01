@@ -200,7 +200,15 @@ const stops=[{x:720,y:740,name:'Old Town'},{x:1800,y:1100,name:'Palmenpark'},{x:
 function nextMission(){if(mission){toast('Erst den aktuellen Auftrag abschließen.');return}const index=missionCount%stops.length;mission={phase:'pickup',target:stops[index],dest:stops[(index+2)%stops.length],timer:110,limit:110,reward:500+missionCount*100};toast('Neuer Auftrag: Paket abholen. Folge dem gelben Marker.');beep()}
 function footPositionFree(x,y,except=null){if(blocked(x,y,8))return false;for(const list of [cars,cops])for(const c of list){if(c===except||(c.altitude||0)>10||Math.abs(c.x-x)>65||Math.abs(c.y-y)>65)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),dx=x-c.x,dy=y-c.y,s=VehiclePhysics.spec(c);if(Math.abs(dx*fx+dy*fy)<s.halfLength+8&&Math.abs(-dx*fy+dy*fx)<s.halfWidth+8)return false}return true}
 function exitVehiclePosition(c){const s=VehiclePhysics.spec(c);for(const [angle,radius]of [[Math.PI/2,s.halfWidth+21],[-Math.PI/2,s.halfWidth+21],[Math.PI,s.halfLength+21],[0,s.halfLength+21]]){const x=c.x+Math.cos(c.a+angle)*radius,y=c.y+Math.sin(c.a+angle)*radius;if(footPositionFree(x,y))return{x,y}}return null}
-function toggleCar(){if(swimming()){toast('Schwimm zuerst ans Ufer.');return}if(interior){toast('Erst das Gebäude verlassen.');return}if(driving){if(Math.abs(car.speed)>25){toast('Bitte erst anhalten, um auszusteigen.');return}if((car.altitude||0)>2){if(typeof Life!=='undefined'&&Life.stepOut()){updateHUD();return}toast('Bitte zuerst auf freier Fläche landen.');return}const exit=exitVehiclePosition(car);if(!exit){toast('Hier ist kein Platz zum Aussteigen.');return}car.speed=0;player.x=exit.x;player.y=exit.y;player.a=car.a;car.ai=false;driving=false;toast('Zu Fuß · Feuer per Button oder F. Waffe wechseln oben rechts.')}else{const near=cars.filter(c=>distance(c,player)<70&&Math.abs((c.altitude||0)-player.altitude)<14).sort((a,b)=>distance(a,player)-distance(b,player))[0];if(!near){toast('Geh näher an ein Fahrzeug oder öffne Fahrzeuge.');return}ride=null;player.altitude=jumpVelocity=0;player.roof=null;car=near;car.ai=car.parked=false;car.speed=0;driving=true;toast(VehiclePhysics.spec(car).name+' bereit. Los geht’s.')}lookOffset=lookPitch=0;chaseYaw=null;thirdPerson=false;touch.fire=false;firePointer=null;$('fight').style.filter='';updateHUD()}
+// Whoever sat at the wheel gets out on the far side. A walker from a distant part of
+// town takes the part, so the number of people stays the same.
+function driverLeaves(c){
+ const p=people.find(q=>!q.officer&&!q.medic&&!q.sitting&&q.diedAt===undefined&&!(q.downUntil>clock)&&!conversation?.pair.includes(q)&&distance(q,c)>800);if(!p)return;
+ const s=-Math.sin(c.a)*(player.x-c.x)+Math.cos(c.a)*(player.y-c.y)>0?-1:1;
+ for(const k of [s,-s]){const x=c.x-Math.sin(c.a)*24*k,y=c.y+Math.cos(c.a)*24*k;if(blocked(x,y,7))continue;
+  Object.assign(p,{x,y,a:c.a+k*Math.PI/2,goalA:c.a+k*Math.PI/2,v:20,phone:null,restUntil:0,fleeUntil:clock+3.5,t:4,speechUntil:0});speak(p,['Hey, mein Auto!','Hilfe, mein Wagen!','Das ist meins!'],true);return}
+}
+function toggleCar(){if(swimming()){toast('Schwimm zuerst ans Ufer.');return}if(interior){toast('Erst das Gebäude verlassen.');return}if(driving){if(Math.abs(car.speed)>25){toast('Bitte erst anhalten, um auszusteigen.');return}if((car.altitude||0)>2){if(typeof Life!=='undefined'&&Life.stepOut()){updateHUD();return}toast('Bitte zuerst auf freier Fläche landen.');return}const exit=exitVehiclePosition(car);if(!exit){toast('Hier ist kein Platz zum Aussteigen.');return}car.speed=0;player.x=exit.x;player.y=exit.y;player.a=car.a;car.ai=false;car.empty=true;driving=false;toast('Zu Fuß · Feuer per Button oder F. Waffe wechseln oben rechts.')}else{const near=cars.filter(c=>distance(c,player)<70&&Math.abs((c.altitude||0)-player.altitude)<14).sort((a,b)=>distance(a,player)-distance(b,player))[0];if(!near){toast('Geh näher an ein Fahrzeug oder öffne Fahrzeuge.');return}ride=null;player.altitude=jumpVelocity=0;player.roof=null;car=near;if(car.ai)driverLeaves(car);car.ai=car.parked=false;car.speed=0;driving=true;toast(VehiclePhysics.spec(car).name+' bereit. Los geht’s.')}lookOffset=lookPitch=0;chaseYaw=null;thirdPerson=false;touch.fire=false;firePointer=null;$('fight').style.filter='';updateHUD()}
 
 function updateHUD(){document.body.classList.toggle('free-roam',!mission&&!interior&&!policeDuel&&!onlineKnocked);$('money').textContent='$ '+Math.floor(cash).toLocaleString('de-DE');$('wanted').textContent='★'.repeat(Math.ceil(heat))+'☆'.repeat(5-Math.ceil(heat));$('health').style.width=health+'%';$('kmh').textContent=driving?Math.round(Math.abs(car.speed)*.72):'—';$('enter').textContent=driving?'Aussteigen':'Einsteigen';document.body.classList.toggle('on-foot',!driving);$('fight').disabled=driving;$('fight').textContent='FEUER';$('mission').textContent=mission?'Auftrag aktiv':'Jobs & Raub';if(mission?.type)jobHud();else if(mission){$('missionLabel').textContent=mission.phase==='pickup'?'KURIER · ABHOLEN':'KURIER · LIEFERN';$('missionTitle').textContent=mission.target.name;$('missionDetail').textContent=mission.phase==='pickup'?'Fahr in den gelben Kreis und halte an.':'Bring das Paket zum Ziel. Halte im Kreis an.';$('missionProgress').textContent=Math.ceil(mission.timer)+' s · $ '+mission.reward}else{$('missionLabel').textContent='FREIE FAHRT';$('missionTitle').textContent='Die Stadt gehört dir.';$('missionDetail').textContent='Erkunde die Küste oder starte einen Auftrag.';$('missionProgress').textContent=''}updateExperienceHUD();heistHUD();
  const deep=swimming();
@@ -459,32 +467,41 @@ function streetLife(p,dt,target){
   if(!availableToTalk(p))endMeeting();
   else{
    const partner=conversation.pair[conversation.pair[0]===p?1:0];
-   p.a=Math.atan2(partner.y-p.y,partner.x-p.x);p.walking=false;return;
+   p.a??=0;p.goalA=p.a=p.a+clamp(angle(Math.atan2(partner.y-p.y,partner.x-p.x)-p.a),-4*dt,4*dt);p.walking=false;p.v=p.turn=0;return;
   }
  }
  const scared=p.fleeUntil>clock,angry=!scared&&p.angryUntil>clock&&!driving&&d<200;
- if(scared||angry)p.a=Math.atan2(target.y-p.y,target.x-p.x)+(scared?Math.PI:0);
+ let goal=p.goalA??p.a;
+ if((scared||angry)&&!(p.dodgeUntil>clock))goal=Math.atan2(target.y-p.y,target.x-p.x)+(scared?Math.PI:0);
  else if(p.t<=0){
-  p.t=2+rand()*4;p.a+=rand()*2.6-1.3;
+  p.t=3+rand()*6;goal=p.a+rand()*2.2-1.1;
   if(p.phone==='look')p.phone=null;
   if(rand()<.3){p.restUntil=clock+1+rand()*1.5;if(rand()<.5){p.phone=rand()<.6?'look':'call';p.restUntil+=2+rand()*3;p.t+=3}else p.phone=null}
  }
  if(!conversation&&!scared&&!angry&&d<125&&clock>nextStreetTalk&&!(p.speechUntil>clock)){
   nextStreetTalk=clock+5+rand()*4;
-  p.restUntil=clock+1.4;p.a=Math.atan2(target.y-p.y,target.x-p.x);
+  p.restUntil=clock+1.4;goal=Math.atan2(target.y-p.y,target.x-p.x);
   speak(p,ride?['Ist das ein Parkplatz?','Cooler Trick!']:['Moin!','Ab zum Strand!','Wo bleibt der Bus?','Lust auf Pizza?','Ganz schön was los.','Schon wieder Stau!']);
  }
- const speed=scared?68:angry?55:p.restUntil>clock?0:p.pace||14;
- const x=p.x+Math.cos(p.a)*speed*dt,y=p.y+Math.sin(p.a)*speed*dt;
- p.walking=speed>0;
- if(speed&&footPositionFree(x,y)){p.x=x;p.y=y}
- else if(speed){
-  p.walking=false;p.t=1;
-  for(const turn of [1.35,-1.35,Math.PI]){
-   const a=p.a+turn,nx=p.x+Math.cos(a)*speed*dt,ny=p.y+Math.sin(a)*speed*dt;
-   if(footPositionFree(nx,ny)){p.a=a;p.x=nx;p.y=ny;p.walking=true;break}
-  }
+ const top=scared?68:angry?55:p.pace||14,resting=!scared&&!angry&&p.restUntil>clock;
+ // Look a few steps ahead and steer around walls in a curve instead of bouncing off.
+ const free=(a,r)=>footPositionFree(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r),around=r=>{const k=p.sideways||=rand()<.5?-1:1;for(const turn of [.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6,Math.PI])if(free(p.a+turn*k,r))return p.a+turn*k;return null};
+ if(!resting&&clock>=(p.checkAt||0)){
+  p.checkAt=clock+.1+rand()*.06;const reach=6+top*.55;
+  if(!free(goal,reach)||!free(p.a,reach*.7)){const way=around(reach)??around(5);if(way!==null){goal=way;p.dodgeUntil=clock+.7;p.t=Math.max(p.t,1.5)}}
  }
+ p.goalA=goal;
+ const want=angle(goal-p.a),rate=scared||angry?6.5:resting?2.6:2.1,step=clamp(want*4.5,-rate,rate);
+ p.a+=step*dt;p.turn=(p.turn||0)+(step-(p.turn||0))*(1-Math.exp(-7*dt));
+ // Ease into a walk, slow down in tight bends and come to rest softly.
+ const aim=resting?0:top*clamp(1.2-Math.abs(want)*.5,.25,1);p.v=(p.v||0)+(aim-(p.v||0))*(1-Math.exp(-(aim>(p.v||0)?3.2:5.5)*dt));
+ const x=p.x+Math.cos(p.a)*p.v*dt,y=p.y+Math.sin(p.a)*p.v*dt;
+ if(p.v>.05&&footPositionFree(x,y)){p.x=x;p.y=y}
+ else if(p.v>.05){p.v*=Math.exp(-9*dt);if(!(p.dodgeUntil>clock)){const way=around(4);if(way!==null){p.goalA=way;p.dodgeUntil=clock+.6}}}
+ p.gait=clamp(p.v/top,Math.min(.3,Math.abs(p.turn)*.16),1);
+ p.walking=p.v>.9||Math.abs(p.turn)>.5;
+ // Turning on the spot takes small steps, too.
+ if(p.v<4)p.stepPhase=((p.stepPhase||0)+Math.abs(p.turn)*2.2*dt)%(Math.PI*2);
  if(angry&&d<25&&player.altitude<10&&clock>p.nextHit){health-=6;p.nextHit=clock+1;p.punchUntil=clock+.18;burst(player.x,player.y,'#ffe0ab',4)}
 }
 function drawSpeech(view){
@@ -562,7 +579,9 @@ function stepPose(p,x,y,running){
  if(d<.00001||d>6)return;
  const yaw=p.a+(p===player?lookOffset:0),c=Math.cos(yaw),s=Math.sin(yaw);
  p.stepForward=(dx*c+dy*s)/d;p.stepSide=(dy*c-dx*s)/d;
- p.stepPhase=((p.stepPhase||0)+d*Math.PI/(2*.72*(running?6:3.1)))%(Math.PI*2);
+ // One full cycle covers the ground both feet push back while they are planted.
+ const g=City3D.gait(p,running);
+ p.stepPhase=((p.stepPhase||0)+d*Math.PI*g.duty/(.72*City3D.PERSON*g.pace))%(Math.PI*2);
 }
 function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(dt);tickJump(dt);if(lobby&&onlineKnocked){if(mission?.type)endJob('Auftrag gescheitert.');car.speed=0;return}if(interior){updateRoom(dt);return}if(clock>toastUntil)$('toast').classList.remove('show');const target=driving?car:player;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d,up=keys.ArrowUp||keys.w,down=keys.ArrowDown||keys.s;let gas=(up||touch.gas)?1:0,brake=(down||touch.brake)?1:0,steer=(right?1:0)-(left?1:0)+touch.x;
  if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else if(car.vehicleType==='helicopter'&&car.altitude>3&&!offLand(nx,ny)){
@@ -607,7 +626,7 @@ function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(d
   if(close.length)pushPersonOut(p,close);if(p.downUntil&&p.downUntil>clock-.7)continue;
   const oldX=p.x,oldY=p.y;streetLife(p,dt,target);stepPose(p,oldX,oldY,p.angryUntil>clock||p.fleeUntil>clock);
  }
- heat=Math.max(0,heat-dt*.032);spawnTimer-=dt;if(heat>.7&&spawnTimer<0&&cops.length<Math.ceil(heat)){const patrol=createPatrol(target);if(patrol)cops.push(patrol);spawnTimer=5}
+ heat=Math.max(0,heat-dt*.032);spawnTimer-=dt;if(heat>.7&&spawnTimer<0&&cops.filter(c=>!c.abandoned).length<Math.ceil(heat)){const patrol=createPatrol(target);if(patrol)cops.push(patrol);spawnTimer=5}
  updatePolice(dt,target);
  resolveVehicles([...cars,...cops]);
  if(!driving){landOnCars(bodies);for(const c of bodies)if(c.ai&&vehiclePersonImpact(c,player)&&clock>=(player.impactUntil||0)){health-=Math.min(60,Math.abs(c.speed)*.45);player.impactUntil=clock+1.5;break}pushPersonOut(player,bodies)}else if(pvpEnabled&&lobby){const target=remotePlayers.find(p=>p.pvp&&!p.driving&&!p.down&&!p.protected&&vehiclePersonImpact(car,p));if(target&&clock>=(car.ramUntil||0)){car.ramUntil=clock+1.2;onlineAction("ram",{target:target.id,speed:car.speed})}}

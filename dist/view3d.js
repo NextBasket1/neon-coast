@@ -675,15 +675,23 @@
   return {joint:root.map((v,i)=>v+axis[i]*near+bend[i]*height),tip:root.map((v,i)=>v+axis[i]*reach)};
  }
  function clampLength(value,min,max){return Math.max(min,Math.min(max,value))}
+ // Length of a step and how long a foot stays planted. Everybody walks differently.
+ function gait(p,run){
+  if(run)return {pace:7,duty:.34};
+  const own=Number.isFinite(p.look)?.88+.26*noise(p.look,16.3):1;
+  return {pace:4.5*own*(.12+.88*(p.gait??1)),duty:.58};
+ }
+ // Time on the ground fills the first half of the cycle, the swing the second.
+ function gaitPhase(t,side,duty=.5){const q=((t/(2*Math.PI)+(side===1?0:.5))%1+1)%1;return q<duty?q/duty*.5:.5+(q-duty)/(1-duty)*.5}
  function stepTarget(p,side,t,pace,airborne){
   const forward=p.stepForward??1,lateral=p.stepSide||0;
-  const phase=((t/(2*Math.PI)+(side===1?0:.5))%1+1)%1;
+  const phase=gaitPhase(t,side,p.duty);
   // The supporting foot moves back with the ground. The other foot swings
   // forward along a smooth arc with zero vertical speed at contact.
   const u=Math.max(0,phase*2-1),swing=u*u*(3-2*u);
   const travel=airborne?side*2.7:pace*(phase<.5?1-phase*4:2*swing-1);
-  const up=airborne?(side===1?4.1:1.55):Math.sin(Math.PI*u)**2*pace*.54;
-  return [travel*forward,side*1.98+travel*lateral*.36,2+up];
+  const up=airborne?(side===1?4.1:1.55):Math.sin(Math.PI*u)**2*pace*(p.rise??.54);
+  return [travel*forward,side*(p.width??1.98)+travel*lateral*.36,2+up];
  }
  // Front crawl while moving, otherwise upright and treading water. Built in the
  // same units as the walking figure, z=0 is the surface.
@@ -775,8 +783,8 @@
   const out=[],shirt=p.officer?'#30465c':p.appearance?.shirt||p.color||'#6cb0aa';const variant=Array.from(p.color||'default').reduce((n,c)=>n+c.charCodeAt(0),0)%4,fit=Number.isFinite(p.look)&&!p.appearance&&!p.officer?outfit(p.look):null,pants=p.appearance?.pants||fit?.pants||['#283e55','#494943','#3e4850','#2f343d'][variant],skin=p.appearance?.skin||fit?.skin||['#d7aa82','#b58061','#e2bfa2','#875f48'][variant],hair=p.appearance?.hair||fit?.hair||['#45372e','#282a2b','#665042','#302c2a'][variant],woman=!!fit?.woman,coat=fit?.jacket||shirt;
   const ride=!p.down&&p.riding,sits=!!ride||!p.down&&!!p.sitting,moving=!sits&&(typeof p.walking==='boolean'?p.walking:!p.down&&!p.remote);
   if(p.swimming&&!p.down)return swimmerMesh(p,time,detail,shirt,skin,hair,pants,variant,p.paddling??moving);
-  const x0=p.x||0,y0=p.y||0,run=p.own||p.angry||p.fleeUntil>time;
-  const t=p.stepPhase??(time*(run?8.4:6.25)+(x0+y0)*.016),pace=moving?(run?6:3.1):0;
+  const x0=p.x||0,y0=p.y||0,run=p.own||p.angry||p.running||p.fleeUntil>time;
+  const t=p.stepPhase??(time*(run?12:5.6)+(x0+y0)*.016),way=gait(p,run),pace=moving?way.pace:0,trait=k=>fit?noise(p.look,k):.5;
   const build=fit?fit.build:p.appearance||p.officer?1:[.89,1.08,1.04,.93][variant];
   const shoulders=3.75*build;
   const stride=moving?Math.cos(t):0;
@@ -787,17 +795,23 @@
   const airborne=!sits&&(p.jumping??((p.altitude||0)>1))&&!p.down&&!p.officer;
   const gesture=!moving&&!gun&&!p.down&&p.speechUntil>time;
   const nod=ride?ride.lean*.8:phone==='look'?-.34:gesture?Math.sin(7*time)*.11:0;
-  const look=skate?-1.02:gun||p.down||p.officer?0:(gesture?.12:moving?.06:.23)*Math.sin(time*1.65+y0*.31);
+  // The pelvis sinks while both feet are down and rises over the standing leg.
+  const stepping=moving&&!airborne&&!p.down,turn=moving&&!p.down?clampLength(p.turn||0,-3,3):0;
+  const sink=!stepping?0:run?-.75+.45*Math.cos(2*t-5.15):-Math.max(0,11.8-Math.sqrt(Math.max(1,150-pace*pace*.9)))*(.5+.5*Math.cos(2*t));
+  const shift=!stepping||gun?0:Math.sin(t)*(run?.16:(woman?.5:.36)*(.6+.8*trait(17.7)))*Math.min(1,pace/4),swing=.65+.7*trait(18.1);
+  const look=skate?-1.02:gun||p.down||p.officer?0:clampLength(turn*.24,-.5,.5)+(gesture?.12:moving?.06:.23)*Math.sin(time*1.65+y0*.31);
   const c=Math.cos(look),sn=Math.sin(look);
   const waist=woman?.84:1,hips=woman?1.06:1,round=detail?fine?26:14:6,loose=!p.officer&&!sits&&!p.skating&&!fit?.skirt&&(!fit||noise(p.look,15.7)>.35);
+  // Cloth gives way to the thighs of somebody walking or running.
+  const hem=stepping?pace*.1:0,flare=stepping?pace*(run?.36:.15):0;
   // Hips, belly, ribcage, sloping shoulders and collar form a single body.
   loft(out,[[11.6,0,1.5,2.35*build*hips],[12.4,0,2.15,3.1*build*hips],[13.6,0,2.32,3.3*build*hips],[14.3,0,2.28,3.18*build*hips]],pants,detail?16:6);
-  loft(out,[...(loose?[[12.35,0,2.62,3.56*build*hips],[13,0,2.6,3.55*build*hips]]:[]),[13.7,0,loose?2.56:2.42,(loose?3.5:3.38)*build*hips],[14.8,0,loose?2.48:2.36,(loose?3.36:3.22)*build*hips*(woman?.97:1)],[16.8,.04,2.16*waist**.5,3.02*build*waist],[19.2,.14,2.46,3.36*build*(woman?.93:1)],
+  loft(out,[...(loose?[[12.35,0,2.62+hem,3.56*build*hips+hem*.3],[13,0,2.6+hem*.7,3.55*build*hips+hem*.2]]:[]),[13.7,0,loose?2.56:2.42,(loose?3.5:3.38)*build*hips],[14.8,0,loose?2.48:2.36,(loose?3.36:3.22)*build*hips*(woman?.97:1)],[16.8,.04,2.16*waist**.5,3.02*build*waist],[19.2,.14,2.46,3.36*build*(woman?.93:1)],
    [21.2,woman?.36:.2,woman?2.86:2.7,3.68*build],[22.9,.1,2.52,3.86*build],[24.1,-.04,2.12,3.42*build],[24.9,-.1,1.68,2.42*build],[25.42,-.08,1.36,1.66]],coat,round);
   if(!loose)loft(out,[[13.3,0,2.56,3.52*build*hips],[14.05,0,2.54,3.5*build*hips]],'#343a3d',detail?16:6);
   // Neck with the two muscles that run down to the collar bone.
   loft(out,[[24.5,-.1,1.32,1.62],[25.3,-.1,1.12,1.26],[26.2,-.06,.98,1.04],[27.1,0,.94,.98],[27.9,.02,.96,1]],skin,detail?fine?18:10:5);
-  if(fit?.skirt)loft(out,[[7.4,.35,4.3,4.3],[10.4,.2,3.5,3.95],[12.6,.05,2.8,3.7*build*hips],[14.1,0,2.6,3.56*build*hips]],fit.jacket?pants:shirt,detail?16:6);
+  if(fit?.skirt)loft(out,[[7.4+flare*.3,.35+flare*.3,4.3+flare*.8,4.3],[10.4,.2+flare*.3,3.5+flare*.7,3.95],[12.6,.05+flare*.08,2.8+flare*.22,3.7*build*hips],[14.1,0,2.6,3.56*build*hips]],fit.jacket?pants:shirt,detail?16:6);
   if(fit?.jacket&&detail){
    // Open jacket: the shirt shows between the lapels.
    const bust=woman?.36:0,line=[[14.1,2.62],[16.8,2.34],[19.2,2.74],[21.2,3.02+bust],[22.9,2.76],[24.3,2.3]];
@@ -868,11 +882,11 @@
   const fists=!gun&&!p.down&&(p.punching||p.own&&p.heldWeapon?.melee&&!moving),blow=p.punching?Math.sin(Math.PI*clampLength(p.punchT??.5,0,1)):0,lead=p.punchSide||1;
   const long=!!fit?.jacket||p.officer||!fit||noise(p.look,7.1)>.66;
   for(const side of [-1,1]){
-   const hip=[0,side*1.71,13.8];
-   const foot=ride?onBike(ride.foot(side)):skate?[.2,side*4.1,2+raise]:sits?[5.7,side*(woman?1.3:2.1),2+raise]:p.down?(side>0?[2.2,side*2.5,3.4]:[-.4,side*3,2.2]):stepTarget(p,side,t,pace,airborne);
-   const walk=moving&&!airborne&&!p.down&&!gun,pitch=walk?footPitch(((t/(2*Math.PI)+(side===1?0:.5))%1+1)%1)*(run?1.15:1):0;
+   const hip=[0,side*1.71+shift,13.8+sink],limb=out.length;
+   const foot=ride?onBike(ride.foot(side)):skate?[.2,side*4.1,2+raise]:sits?[5.7,side*(woman?1.3:2.1),2+raise]:p.down?(side>0?[2.2,side*2.5,3.4]:[-.4,side*3,2.2]):stepTarget({stepForward:p.stepForward,stepSide:p.stepSide,duty:way.duty,rise:run?.78:.33,width:run?1.35:1.25+.7*trait(19.3)},side,t,pace,airborne);
+   const walk=moving&&!airborne&&!p.down&&!gun,pitch=walk?footPitch(gaitPhase(t,side,way.duty))*(run?1.15:Math.min(1,pace/3.4)):0;
    if(walk){foot[2]+=pitch<0?3*Math.sin(-pitch):.9*Math.sin(pitch);foot[0]+=pitch<0?.5*-pitch:0}
-   const still=!skate&&!sits&&!moving&&!airborne&&!p.down&&!gun,leg=solveLimb(hip,foot,[1,side*(p.down?.8:sits?.12:.09),sits?.4:0],still?6.22:walk&&!run?6.2:6.65,still?5.72:walk&&!run?5.76:6.12);
+   const still=!skate&&!sits&&!moving&&!airborne&&!p.down&&!gun,leg=solveLimb(hip,foot,[1,side*(p.down?.8:sits?.12:.09),sits?.4:0],still?6.22:walk&&!run?6.36:6.65,still?5.72:walk&&!run?5.9:6.12);
    const {joint:knee,tip:ankle}=leg,q=ankle[0],lift=ankle[2]-2;
    const bare=fit&&(fit.shorts||fit.skirt),slim=woman?.9:1,shin=bare?skin:pants;
    const between=(u,v,t,back=0)=>[u[0]+(v[0]-u[0])*t-back,u[1]+(v[1]-u[1])*t,u[2]+(v[2]-u[2])*t];
@@ -888,9 +902,12 @@
    if(detail)for(const f of shoeShape(shoe,'#dcd7c6'))out.push({...f,pts:f.pts.map(([x,y,z])=>[x+q,y+ankle[1],z+lift])});
    else{bodyPart(out,[q+.87,ankle[1],.12+lift],[q+.87,ankle[1],.61+lift],[2.31,1.2],[2.3,1.2],'#303939',false);bodyPart(out,[q+.83,ankle[1],.56+lift],[q+.25,ankle[1],2.08+lift],[2.19,1.17],[1.3,1.02],shoe,false)}
    if(pitch){const s=Math.sin(pitch),c=Math.cos(pitch);for(let i=sole;i<out.length;i++){const f=out[i];f.pts=f.pts.map(([x,y,z])=>[q+(x-q)*c-(z-ankle[2])*s,y,ankle[2]+(x-q)*s+(z-ankle[2])*c]);if(f.normals)f.normals=f.normals.map(([x,y,z])=>[x*c-z*s,y,x*s+z*c])}}
-   const shoulder=(ride?bend:v=>v)([gun?(side<0?1.3:.1):fists?(side===lead?1.1*blow:.2):-stride*side*.5,side*(shoulders-.42),22.72+breath]),sleeve=coat;
+   for(let i=limb;i<out.length;i++)out[i].leg=true;
+   // Arms follow the opposite leg a moment later; each person swings them differently.
+   const armX=moving?-side*Math.cos(t-.32)*pace*(run?.62:.74*swing*(side>0?1:.82+.3*trait(20.9))):0,pocket=fit&&!run&&!p.bag&&side===(trait(21.7)>.5?1:-1)&&trait(18.8)>.8;
+   const shoulder=(ride?bend:v=>v)([gun?(side<0?1.3:.1):fists?(side===lead?1.1*blow:.2):-Math.cos(t-.2)*(moving?1:0)*side*(run?.75:.5*swing),side*(shoulders-.42),22.72+breath]),sleeve=coat;
    const arms=(woman?.84:1)*(build>1?1.04:1);
-   let goal=[-q*.9+.75,side*(shoulders+.72),13.1+Math.abs(q)*.42],pole=[-1,side*.36,-.58],mode='open',heading=null,back=[.15,side,.1];
+   let goal=pocket?[1.3,side*shoulders*.84,14.1]:[armX+.75,side*(shoulders+.72-.12*Math.max(0,armX)),13.1+Math.abs(armX)*.16+Math.max(0,armX)*.34],pole=[-1,side*.36,-.58],mode='open',heading=null,back=[.15,side,.1];
    if(ride){goal=onBike(ride.hand(side));pole=[-.3,side*.8,-.7];mode='fist';heading=[1,-side*.25,-.1];back=[0,side*.3,1]}
    else if(skate){goal=[1.6+.5*side,side*(shoulders+4.3),17.4+1.6*side+Math.sin(time*2.3+side)*.8];pole=[-.6,side*.5,-.8];back=[0,side*.3,1]}
    else if(phone&&side===1){
@@ -907,7 +924,7 @@
    }else if(p.down)goal=side>0?[1.8,side*(shoulders+3.6),27]:[-.5,side*(shoulders+4.2),15.5];
    else if(gesture&&side===1){goal=[5.5+Math.sin(time*5),4.6,22.4+Math.sin(time*6)*1.1];back=[-.4,.3,1]}
    else if(airborne)goal=[2.5-side*3,side*9.5,20.5+side*2];
-   else if(moving&&run){goal=[3.5-q*.72,side*(shoulders+.7),18-q*.52];mode='fist'}
+   else if(moving&&run){goal=[2.7+armX*.95,side*(shoulders+.35-.1*armX),17.9+armX*.5];mode='fist'}
    const arm=solveLimb(shoulder,goal,pole,gun?5.95:5.3,gun?5.85:5.1);
    const {joint:elbow,tip:hand}=arm;
    if(detail){
@@ -944,18 +961,17 @@
   // Apply stance, fabric movement and the game scale in one pass. Cached head
   // vertices are never modified in place.
   const size=.72*(fit?.size||1);
-  const forward=(moving&&run?1.1:0)+(gun?.43:.02);
-  const bounce=moving?.25*Math.cos(2*t):0;
+  const forward=(moving&&run?1.5:moving?.35*trait(22.3):(trait(22.3)-.5)*.25)+(gun?.43:.02),lean=turn*(run?.34:.16);
   // A body tips over from the feet, slowly at first and then faster.
   const fall=p.fall??1,fallS=Math.sin(fall*fall*Math.PI/2),fallC=Math.cos(fall*fall*Math.PI/2);
   for(const f of out){
    f.rest??=f.pts;
    f.pts=f.pts.map(([x,y,z])=>{
     // Longer legs below the same upper body.
-    z=(z<13.8?z*1.1:z+1.38)-raise*1.1;
+    z=(z<13.8?z*1.1:z+1.38)-raise*1.1+(f.leg?0:sink*1.1);
     if(p.down)return [(x*fallC+z*fallS-16*fall)*size,y*size,Math.max(.15,z*fallC-x*fallS+4.2*fall)*size];
     const upper=Math.min(1,Math.max(0,(z-12)/12));
-    return [(x+upper*(forward+(gun?0:.42-y*stride*.08)))*size,(y+upper*stride*.44)*size,(z+upper*(breath+bounce))*size-(p.depth||0)*22.75];
+    return [(x+upper*(forward+(gun?0:.42-y*stride*(run?.11:.09))))*size,(y+(f.leg?0:shift)+upper*lean)*size,(z+upper*breath)*size-(p.depth||0)*22.75];
    });
    if(p.down&&f.normals)f.normals=f.normals.map(([x,y,z])=>[x*fallC+z*fallS,y,z*fallC-x*fallS]);
   }
@@ -1447,5 +1463,5 @@
   if(s.chase){/* external camera: no dashboard */}else if(s.driving){ctx.fillStyle='#101e2a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*.10,H*.85);ctx.quadraticCurveTo(W*.5,H*.77,W*.9,H*.85);ctx.lineTo(W,H);ctx.closePath();ctx.fill();ctx.strokeStyle='#657777';ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.39,H*1.03,H*.18,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#93c5b5';ctx.font='14px monospace';ctx.textAlign='center';ctx.fillText(Math.round(Math.abs(s.speed)*.72)+' km/h',W*.58,H*.90)}else if(!drawn)drawHeld(ctx,W,H,s);
 
  }
- const api={solveLimb,stepTarget,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
+ const api={solveLimb,stepTarget,gait,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
 })(typeof window==='undefined'?globalThis:window);

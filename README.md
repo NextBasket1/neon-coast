@@ -55,4 +55,6 @@ v52 macht die Stadt weniger eckig: rissige und geflickte Straßen, runde Bordste
 
 v53 pflanzt alle Palmen auf Gras und Sand statt auf den Gehweg, mit einer Palmenreihe am Strand. Menschen haben durchgehend geformte Arme und Beine, neue Schuhe, Frisuren aus einzelnen Strähnen, Hautporen, echte Lider und Kleidung mit Falten.
 
+v54 zeigt Autos leer, sobald jemand ausgestiegen ist. Polizisten gehen zu ihrem Wagen zurück, und der Fahrer eines übernommenen Autos steht daneben. Passanten laufen in Kurven statt mit Ecken, bremsen und starten weich und haben jeweils einen eigenen Gang.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.

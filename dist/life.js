@@ -31,7 +31,7 @@ const Life=(()=>{
   const turn=angle(Math.atan2(to.y-c.y,to.x-c.x)-c.a),speed=Math.min(top,Math.max(14,distance(c,goal)*.8))*(Math.abs(turn)>.8?.35:1);
   c.speed+=(speed-c.speed)*(1-Math.exp(-3*dt));const old=c.a;c.a+=clamp(turn,-1.4*dt,1.4*dt);if(vehicleBlocked(c,c.x,c.y))c.a=old;moveVehicle(c,dt);
  }
- function dropMedic(){if(call?.medic){const i=people.indexOf(call.medic);if(i>=0)people.splice(i,1);call.medic=null}}
+ function dropMedic(){if(call?.medic){const i=people.indexOf(call.medic);if(i>=0)people.splice(i,1);call.medic=null;call.car.empty=false}}
  function endCall(removeCar){if(!call)return;dropMedic();if(removeCar){const i=cars.indexOf(call.car);if(i>=0&&call.car!==car)cars.splice(i,1)}call=null}
  function tickRescue(dt){
   const me=driving?car:player;
@@ -49,7 +49,7 @@ const Life=(()=>{
     c.speed=0;let spot=null;for(const s of [1,-1]){const x=c.x-Math.sin(c.a)*22*s,y=c.y+Math.cos(c.a)*22*s;if(!blocked(x,y,6)){spot={x,y};break}}
     if(!spot)spot={x:body.x+9,y:body.y};
     call.medic={...spot,a:0,medic:true,color:'#d8442f',appearance:{shirt:'#d8442f',skin:'#b58061',hair:'#282a2b',pants:'#26323f',shoes:'#172a36'},t:9,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0,walking:true};
-    people.push(call.medic);call.state='help';call.since=clock;
+    people.push(call.medic);c.empty=true;call.state='help';call.since=clock;
    }else{follow(c,body,dt);if(age>40){body.noHelp=true;call.state='leave';call.since=clock}}
   }else if(call.state==='help'){
    const m=call.medic,d=distance(m,body);
@@ -162,7 +162,7 @@ const Life=(()=>{
   const folk=[...people,...remotePlayers.filter(p=>p.kind==='person')];
   for(const p of folk){
    if(Math.abs(p.x-me.x)>110||Math.abs(p.y-me.y)>110||p.downUntil>clock||p.sitting||p.walking===false)continue;
-   const run=p.angryUntil>clock||p.fleeUntil>clock,phase=Math.floor((p.stepPhase??(clock*(run?8.4:6.25)+(p.x+p.y)*.016))/Math.PI),last=walkers.get(p);walkers.set(p,phase);
+   const run=p.angryUntil>clock||p.fleeUntil>clock,phase=Math.floor((p.stepPhase??(clock*(run?12:5.6)+(p.x+p.y)*.016))/Math.PI),last=walkers.get(p);walkers.set(p,phase);
    if(last===undefined||last===phase||heard>2)continue;const at=ears(p.x,p.y,110);if(at&&!driving){heard++;step(p,at,1.5)}
   }
   // Now and then somebody nearby mumbles, coughs or calls out; frightened people shout.

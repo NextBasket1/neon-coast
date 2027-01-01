@@ -155,7 +155,7 @@
  vLocal=position;vWear=fract(sin(dot(paint.rgb,vec3(41.3,27.1,63.7)))*437.5);
  vColor=material==8.?color*paint.rgb:color;
  // Beacons flash on both sides in turn while the vehicle is on duty.
- if(shape.x>3.5&&material==7.&&color.b>color.r*1.6)vColor=color*(fract(elapsed*1.9+(position.y>0.?.5:0.))<.5?1.35:.42);
+ if(shape.x>3.2&&material==7.&&color.b>color.r*1.6)vColor=color*(fract(elapsed*1.9+(position.y>0.?.5:0.))<.5?1.35:.42);
  if(shape.x>2.5&&material==7.&&color.r>color.g&&color.g<.82)
    vColor*=paint.a<-.22?vec3(1.52,1.06,1.02):vec3(.77,.48,.41);
  vBody=bodyPlace.xyz/400.;vOwner=bodyPlace.w/400.;
@@ -188,11 +188,19 @@ ${`
    t=oval(o,d,vec3(x,side,top-9.2),vec3(1.5,3.1,5.2),n,best);if(t<best){best=t;tone=fabric;}
    t=oval(o,d,vec3(x-.3,side,top-3.6),vec3(.7,1.6,1.25),n,best);if(t<best){best=t;tone=fabric*.9;}
   }
+  float distanceToDriver=length(vWorld-camera.xyz);
   if(vCab.z>.5){
-   vec3 skin=vWear<.5?vec3(.47,.29,.18):vec3(.24,.13,.08),cloth=mix(vec3(.1,.17,.26),vec3(.42,.38,.3),step(.4,fract(vWear*7.)));
+   vec3 skin=vWear<.5?vec3(.47,.29,.18):vec3(.24,.13,.08),cloth=mix(vec3(.1,.17,.26),vec3(.42,.38,.3),step(.4,fract(vWear*7.))),hair=mix(vec3(.05,.035,.025),vec3(.2,.11,.05),step(.5,fract(vWear*13.)));
+   // Police officers and medics wear a uniform; the officer's cap hides the hair.
+   if(vCab.z>1.2){cloth=vCab.x>24.?vec3(.5,.07,.04):vec3(.035,.07,.14);if(vCab.x<24.)hair=vec3(.02,.04,.08);}
    t=oval(o,d,vec3(-1.7,-5.,top-8.6),vec3(1.8,3.3,4.2),n,best);if(t<best){best=t;tone=cloth;}
    t=oval(o,d,vec3(-1.5,-5.,top-3.3),vec3(1.35,1.15,1.6),n,best);if(t<best){best=t;tone=skin;}
-   t=oval(o,d,vec3(-1.9,-5.,top-2.8),vec3(1.4,1.25,1.5),n,best);if(t<best){best=t;tone=vec3(.05,.035,.025);}
+   t=oval(o,d,vec3(-1.95,-5.,top-2.7),vec3(1.4,1.25,1.5),n,best);if(t<best){best=t;tone=hair;}
+   t=oval(o,d,vec3(-1.6,-5.,top-5.1),vec3(.7,.75,1.2),n,best);if(t<best){best=t;tone=skin;}
+   // Both arms reach the steering wheel.
+   if(distanceToDriver<110.)for(int i=0;i<2;i++){float side=i<1?-1.:1.;
+    t=oval(o,d,vec3(-.6,-5.+side*2.9,top-7.7),vec3(1.5,.75,1.3),n,best);if(t<best){best=t;tone=cloth;}
+    t=oval(o,d,vec3(1.1,-5.+side*2.2,top-8.),vec3(1.5,.55,.6),n,best);if(t<best){best=t;tone=skin;}}
    t=oval(o,d,vec3(2.2,-5.,top-8.4),vec3(.4,2.4,2.1),n,best);if(t<best){best=t;tone=vec3(.015);}
   }
   vec3 e=(vec3(12.,9.5,top)*sign(d)+vec3(-5.,0.,0.)*abs(sign(d.x))-o)/(d+vec3(.0001));
@@ -1609,7 +1617,7 @@ ${coarse?'':`
   const detail=p.own||d<(coarse?14:22)+(coarse?16:24)*(s.detail??1)?true:d<100+80*(s.detail??1)?'mid':false,id=p.own||p.officer?null:p.look!==undefined?'n'+p.look:p.id?'p'+p.id:null;
   const state=id===null?'':[detail,p.down,p.down?Math.round((p.fall??1)*14):0,p.swimming,p.walking,p.firing,p.punching,p.jumping,p.heldWeapon?.name,p.color,p.sitting,p.phone,p.bag,p.speechUntil>s.time,Math.round((p.depth||0)*20)].join();
   if(poseFrame!==s.time){poseFrame=s.time;poseBudget=5}
-  const still=p.walking===false&&!p.firing&&!p.punching&&!p.down&&!p.swimming&&!p.jumping,hold=still?d<70?.045:.12:d<70?.018:d<180?.034:.067,old=id===null?null:poses.get(id);
+  const still=p.walking===false&&!p.firing&&!p.punching&&!p.down&&!p.swimming&&!p.jumping,hold=still?d<70?.045:.12:d<55?.012:d<120?.018:d<200?.034:.06,old=id===null?null:poses.get(id);
   if(old&&old.state===state&&s.time>=old.time&&(s.time-old.time<hold||d>70&&poseBudget<=0&&s.time-old.time<.1)){old.used=s.time;return old.data}
   if(d>70)poseBudget--;
   const data=packBody(root.City3D.personMesh(p,s.time,detail),detail,Math.abs(Math.floor(p.look||0)));
@@ -1621,13 +1629,12 @@ ${coarse?'':`
  }
  function personScene(o,p,d,s){
   const mesh=personPose(p,d,s),size=root.City3D.PERSON,a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);
-  const moving=!p.down&&(typeof p.walking==='boolean'?p.walking:!p.remote),phase=s.time*8+(p.x+p.y)*.035;
-  const bob=moving?(1-Math.cos(phase*2))*.18:0,sway=moving?Math.sin(phase)*.12:0,lift=(p.altitude||0)+(root.City3D.kerbHeight&&!s.inside&&!(p.altitude>.9)?root.City3D.kerbHeight(p.x,p.y):0);
+  const lift=(p.altitude||0)+(root.City3D.kerbHeight&&!s.inside&&!(p.altitude>.9)?root.City3D.kerbHeight(p.x,p.y):0);
   const fast=o===pen;if(fast)reserve(mesh.length);
   const to=fast?pen.data:new Float32Array(mesh.length);let k=fast?pen.length:0;
   for(let i=0;i<mesh.length;i+=10,k+=10){
-   const x=mesh[i]*size,z=mesh[i+2]*size,y=(mesh[i+1]+sway*Math.max(0,mesh[i+2]-9.36)/15.84)*size;
-   to[k]=p.x+x*ca-y*sa;to[k+1]=p.y+x*sa+y*ca;to[k+2]=z+lift+bob*Math.min(1,z/10.08);
+   const x=mesh[i]*size,z=mesh[i+2]*size,y=mesh[i+1]*size;
+   to[k]=p.x+x*ca-y*sa;to[k+1]=p.y+x*sa+y*ca;to[k+2]=z+lift;
    to[k+3]=mesh[i+3];to[k+4]=mesh[i+4];to[k+5]=mesh[i+5];to[k+6]=mesh[i+6];
    to[k+7]=mesh[i+7]*ca-mesh[i+8]*sa;to[k+8]=mesh[i+7]*sa+mesh[i+8]*ca;to[k+9]=mesh[i+9];
   }
@@ -1735,7 +1742,7 @@ ${coarse?'':`
    if(auto){
     const [sx,sz]=p.medic?[1.12,1.1]:({sport:[1.06,1.06],suv:[1.1,1.1],compact:[.83,.83]})[model]||[1,1];
     const phase=p.wheelAngle??(Math.abs(p.speed||0)>.5?-(p.x*Math.cos(p.a||0)+p.y*Math.sin(p.a||0))/(4.8*sz):0);
-    data.push(p.ai||p.own||p.occupied||p.remote||p.police||Math.abs(p.speed||0)>1?4:3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0);
+    data.push(p.ai||p.own||p.occupied||p.remote||(p.police||p.medic)&&!p.empty?p.police||p.medic?4.4:4:p.police||p.medic?3.4:3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0);
    }else data.push(p.kind==='palm'?1:2,p.leanX||0,p.leanY||0,p.crown||1,1,1,1,1);
   }
   return {groups:[...groups.values()],rest};
