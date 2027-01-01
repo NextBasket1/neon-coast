@@ -83,12 +83,12 @@ await comm(roomB,'sync',{voice:''});
 assert.equal((await comm(roomA,'signal',signalData)).status,409);
 console.log('PASS: messages, room isolation, throttling, voice opt-in, directed signaling and disconnect');
 
-const publishedHome=await worker.fetch(new Request('https://test.site/'),env);assert.equal(publishedHome.headers.get('X-Game-Version'),'49');const liveHtml=await publishedHome.text();
-assert(liveHtml.includes('id="gameVersion">v49</small>'));
+const publishedHome=await worker.fetch(new Request('https://test.site/'),env);assert.equal(publishedHome.headers.get('X-Game-Version'),'50');const liveHtml=await publishedHome.text();
+assert(liveHtml.includes('id="gameVersion">v50</small>'));
 assert.equal(publishedHome.headers.get('Cache-Control'),'no-store');
 for(const asset of ['bundle.js','style.css']){
- const res=await worker.fetch(new Request('https://test.site/'+asset+'?v=49'),env);
- assert.equal(res.headers.get('X-Game-Version'),'49');
+ const res=await worker.fetch(new Request('https://test.site/'+asset+'?v=50'),env);
+ assert.equal(res.headers.get('X-Game-Version'),'50');
  assert.equal(res.headers.get('Cache-Control'),'no-store');
  assert(liveHtml.includes(await res.text()),'Page embeds matching '+asset);
 }

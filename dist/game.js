@@ -127,6 +127,13 @@ for(let i=0;i<22;i++){
  if(!blocked(p.x,p.y,8)&&!gardens.some(({pool:q})=>q&&p.x>q.x&&p.x<q.x+q.w&&p.y>q.y&&p.y<q.y+q.h))people.push(p);
 }
 people.forEach((p,i)=>{p.look=i});
+// Small parked cars and motorcycles along the kerb. Everybody can take them.
+for(let i=0;i<30;i++){
+ const vertical=i%2===0,line=(1+Math.floor(cityRand()*(vertical?5:13)))*BLOCK,block=Math.floor(cityRand()*(vertical?14:5)),side=cityRand()>.5?1:-1,along=block*BLOCK+148+cityRand()*64;
+ const c=vertical?newCar(line+side*55,along,side>0?-Math.PI/2:Math.PI/2,'#dd7764'):newCar(along,line+side*55,side>0?0:Math.PI,'#dd7764');
+ c.parked=true;if(i%4===3){c.vehicleType='motorcycle';c.color=['#8c2f33','#2f4858','#c99a3b'][i%3]}else{c.model='compact';c.color=['#dd7764','#8fa9b5','#e9e4d6','#4d6f5f','#c9a24a','#3d4b5a'][i%6]}
+ if(!blocked(c.x,c.y,13)&&Math.hypot(c.x-1080,c.y-1260)>150&&!cars.some(b=>!b.ai&&VehiclePhysics.contact(c,b)))cars.push(c);
+}
 
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');toastUntil=clock+3.4}
 function save(){try{localStorage.setItem('neon-coast-v1',JSON.stringify({cash,missionCount}))}catch{}}
@@ -177,7 +184,7 @@ const stops=[{x:720,y:740,name:'Old Town'},{x:1800,y:1100,name:'Palmenpark'},{x:
 function nextMission(){if(mission){toast('Erst den aktuellen Auftrag abschließen.');return}const index=missionCount%stops.length;mission={phase:'pickup',target:stops[index],dest:stops[(index+2)%stops.length],timer:110,limit:110,reward:500+missionCount*100};toast('Neuer Auftrag: Paket abholen. Folge dem gelben Marker.');beep()}
 function footPositionFree(x,y,except=null){if(blocked(x,y,8))return false;for(const list of [cars,cops])for(const c of list){if(c===except||(c.altitude||0)>10||Math.abs(c.x-x)>65||Math.abs(c.y-y)>65)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),dx=x-c.x,dy=y-c.y,s=VehiclePhysics.spec(c);if(Math.abs(dx*fx+dy*fy)<s.halfLength+8&&Math.abs(-dx*fy+dy*fx)<s.halfWidth+8)return false}return true}
 function exitVehiclePosition(c){const s=VehiclePhysics.spec(c);for(const [angle,radius]of [[Math.PI/2,s.halfWidth+21],[-Math.PI/2,s.halfWidth+21],[Math.PI,s.halfLength+21],[0,s.halfLength+21]]){const x=c.x+Math.cos(c.a+angle)*radius,y=c.y+Math.sin(c.a+angle)*radius;if(footPositionFree(x,y))return{x,y}}return null}
-function toggleCar(){if(swimming()){toast('Schwimm zuerst ans Ufer.');return}if(interior){toast('Erst das Gebäude verlassen.');return}if(driving){if(Math.abs(car.speed)>25){toast('Bitte erst anhalten, um auszusteigen.');return}if((car.altitude||0)>2){toast('Bitte zuerst auf freier Fläche landen.');return}const exit=exitVehiclePosition(car);if(!exit){toast('Hier ist kein Platz zum Aussteigen.');return}car.speed=0;player.x=exit.x;player.y=exit.y;player.a=car.a;car.ai=false;driving=false;toast('Zu Fuß · Feuer per Button oder F. Waffe wechseln oben rechts.')}else{const near=cars.filter(c=>distance(c,player)<70).sort((a,b)=>distance(a,player)-distance(b,player))[0];if(!near){toast('Geh näher an ein Fahrzeug oder öffne Fahrzeuge.');return}ride=null;player.altitude=jumpVelocity=0;car=near;car.ai=false;car.speed=0;driving=true;toast(VehiclePhysics.spec(car).name+' bereit. Los geht’s.')}lookOffset=lookPitch=0;chaseYaw=null;thirdPerson=false;touch.fire=false;firePointer=null;$('fight').style.filter='';updateHUD()}
+function toggleCar(){if(swimming()){toast('Schwimm zuerst ans Ufer.');return}if(interior){toast('Erst das Gebäude verlassen.');return}if(driving){if(Math.abs(car.speed)>25){toast('Bitte erst anhalten, um auszusteigen.');return}if((car.altitude||0)>2){if(typeof Life!=='undefined'&&Life.stepOut()){updateHUD();return}toast('Bitte zuerst auf freier Fläche landen.');return}const exit=exitVehiclePosition(car);if(!exit){toast('Hier ist kein Platz zum Aussteigen.');return}car.speed=0;player.x=exit.x;player.y=exit.y;player.a=car.a;car.ai=false;driving=false;toast('Zu Fuß · Feuer per Button oder F. Waffe wechseln oben rechts.')}else{const near=cars.filter(c=>distance(c,player)<70&&Math.abs((c.altitude||0)-player.altitude)<14).sort((a,b)=>distance(a,player)-distance(b,player))[0];if(!near){toast('Geh näher an ein Fahrzeug oder öffne Fahrzeuge.');return}ride=null;player.altitude=jumpVelocity=0;player.roof=null;car=near;car.ai=car.parked=false;car.speed=0;driving=true;toast(VehiclePhysics.spec(car).name+' bereit. Los geht’s.')}lookOffset=lookPitch=0;chaseYaw=null;thirdPerson=false;touch.fire=false;firePointer=null;$('fight').style.filter='';updateHUD()}
 
 function updateHUD(){document.body.classList.toggle('free-roam',!mission&&!interior&&!policeDuel&&!onlineKnocked);$('money').textContent='$ '+Math.floor(cash).toLocaleString('de-DE');$('wanted').textContent='★'.repeat(Math.ceil(heat))+'☆'.repeat(5-Math.ceil(heat));$('health').style.width=health+'%';$('kmh').textContent=driving?Math.round(Math.abs(car.speed)*.72):'—';$('enter').textContent=driving?'Aussteigen':'Einsteigen';document.body.classList.toggle('on-foot',!driving);$('fight').disabled=driving;$('fight').textContent='FEUER';$('mission').textContent=mission?'Auftrag aktiv':'Jobs & Raub';if(mission?.type)jobHud();else if(mission){$('missionLabel').textContent=mission.phase==='pickup'?'KURIER · ABHOLEN':'KURIER · LIEFERN';$('missionTitle').textContent=mission.target.name;$('missionDetail').textContent=mission.phase==='pickup'?'Fahr in den gelben Kreis und halte an.':'Bring das Paket zum Ziel. Halte im Kreis an.';$('missionProgress').textContent=Math.ceil(mission.timer)+' s · $ '+mission.reward}else{$('missionLabel').textContent='FREIE FAHRT';$('missionTitle').textContent='Die Stadt gehört dir.';$('missionDetail').textContent='Erkunde die Küste oder starte einen Auftrag.';$('missionProgress').textContent=''}updateExperienceHUD();heistHUD();
  const deep=swimming();
@@ -231,11 +238,11 @@ function fallAmount(p){
 }
 function replaceDead(p,target){
  const age=clock-p.diedAt,d=distance(p,target);
- if(age<20||d<(age<150?420:0))return;
+ if(!p.rescued&&(age<20||d<(age<150?420:0)))return;
  for(let n=0;n<12;n++){
   const x=40+rand()*2080,y=40+rand()*(SIZE-80);
   if(blocked(x,y,8)||waterDepth(x,y)||Math.hypot(x-target.x,y-target.y)<600)continue;
-  Object.assign(p,{x,y,a:rand()*Math.PI*2,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3});
+  Object.assign(p,{x,y,a:rand()*Math.PI*2,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,rescued:false,noHelp:false,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3});
   if(Number.isFinite(p.look))p.look+=people.length+1;
   return;
  }
@@ -281,6 +288,7 @@ function personInWater(p){
  return {...p,depth,swimming:depth>=.8,heldWeapon:depth>=.8?null:p.heldWeapon};
 }
 function footBarrier(x,y,r=7){
+ const roof=player.roof;if(roof)return x<roof.x+r||x>roof.x+roof.w-r||y<roof.y+r||y>roof.y+roof.h-r;
  if(interior||x<=2265)return blocked(x,y,r);
  if(x>SEA_LIMIT||y<-EDGE||y>SIZE+EDGE||insideBuilding(x,y,r))return true;
  if(x>2330&&x<3430&&Math.abs(Math.abs(y-BRIDGE.y)-66)<r)return true;
@@ -300,15 +308,16 @@ function waterStep(){
 }
 let jumpVelocity=0,ride=null,previousHeight=0;
 function jump(){
- if(!started||paused||driving||onlineKnocked||waterLevel(player)>.24||(!ride&&player.altitude>0))return false;
+ if(!started||paused||driving||onlineKnocked||waterLevel(player)>.24||(!ride&&player.altitude>(player.roof?.z||0)))return false;
  ride=null;jumpVelocity=66;player.altitude+=.01;return true
 }
 function tickJump(dt){
  previousHeight=player.altitude;
- if(driving||onlineKnocked||interior&&ride){ride=null;player.altitude=jumpVelocity=0;return}
- if(!ride&&player.altitude>0){
-  player.altitude=Math.max(0,player.altitude+jumpVelocity*dt);jumpVelocity-=150*dt;
-  if(!player.altitude)jumpVelocity=0;
+ if(driving||onlineKnocked||interior&&ride){ride=null;player.roof=null;player.altitude=jumpVelocity=0;return}
+ const floor=player.roof?.z||0;
+ if(!ride&&player.altitude>floor){
+  player.altitude=Math.max(floor,player.altitude+jumpVelocity*dt);jumpVelocity-=150*dt;
+  if(player.altitude===floor)jumpVelocity=0;
  }
 }
 // Coordinates in the same forward/right frame as the vehicle mesh.
@@ -520,7 +529,7 @@ function update(dt){
  if(typeof Spectator!=='undefined'&&Spectator.active){
   tickPeers();Spectator.update(dt,()=>{const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++)updateStep(dt/n)});updateHUD();return;
  }
- tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();updateHUD()}
+ tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();if(typeof Life!=='undefined')Life.tick(dt);updateHUD();if(typeof Life!=='undefined')Life.hud()}
 // Accumulate stride by distance so a slow walk and a sprint share planted feet.
 function stepPose(p,x,y,running){
  const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
@@ -565,7 +574,7 @@ function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(missi
  if(driving)moveSlide(car,dt);
  meetings(target);
  for(const p of people){
-  tickPedestrianImpact(p,dt);if(p.diedAt!==undefined&&!p.officer){replaceDead(p,target);continue}if(p.officer||p.downUntil>clock)continue;
+  tickPedestrianImpact(p,dt);if(p.diedAt!==undefined&&!p.officer){replaceDead(p,target);continue}if(p.officer||p.medic||p.downUntil>clock)continue;
   // Only vehicles in reach can touch a pedestrian.
   const close=[];for(const c of bodies)if(Math.abs(c.x-p.x)<90&&Math.abs(c.y-p.y)<90)close.push(c);
   for(const c of close)if(hitPedestrian(c,p))break;if(p.downUntil>clock)continue;
@@ -655,7 +664,7 @@ function frame(t){
   if(!lastScenePaint||t-lastScenePaint>(Coast.reduced?500:60)){Coast.title(t);lastScenePaint=t}
  }else{
   if(!paused)update(dt);
-  roadSound();
+  roadSound();if(typeof Life!=='undefined')Life.sound();
   if(!paused||t-lastScenePaint>200){
    const lighting=Coast.light();
    if(firstPerson||typeof Spectator!=='undefined'&&Spectator.active)renderFirstPerson(lighting);

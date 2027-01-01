@@ -8,6 +8,15 @@ const activities={
 activities.fuel={name:'Tankstelle',reward:1800,seconds:150,stars:2,guards:1,guardHP:80,steps:['Tankstelle betreten','Beute nehmen'],places:[{x:360,y:2170,name:'West Fuel'},0]};
 activities.jewels={name:'Juwelier',reward:3800,seconds:185,stars:3,vault:true,guards:2,guardHP:90,steps:['Juwelier betreten','Beute nehmen'],places:[{x:1440,y:380,name:'Aurora Schmuck'},2]};
 activities.warehouse={name:'Lagerhaus',reward:2700,seconds:180,stars:3,guards:2,guardHP:90,steps:['Lagerhaus betreten','Beute nehmen'],places:[{x:1080,y:1800,name:'Southside Depot'},4]};
+activities.harbor={name:'Hafenschicht',reward:1500,seconds:230,steps:['Container prüfen · 1/3','Container prüfen · 2/3','Container prüfen · 3/3'],places:[{x:720,y:4740,name:'Kai West'},{x:1440,y:5040,name:'Kranplatz'},{x:360,y:5040,name:'Lagerhalle'}]};
+activities.island={name:'Inselpost',reward:2100,seconds:260,steps:['Post abholen','Strandhotel beliefern','Inselmarkt beliefern'],places:[{x:1800,y:2160,name:'Postamt'},{x:3600,y:1800,name:'Strandhotel'},{x:3960,y:2520,name:'Inselmarkt'}]};
+activities.medic={name:'Krankentransport',reward:1700,seconds:170,steps:['Patient abholen','Zur Klinik fahren'],places:[{x:720,y:1620,name:'Patient'},{x:1440,y:2520,name:'Klinik Southside'}]};
+activities.roof={name:'Dachkurier',reward:2600,seconds:300,fly:true,steps:['Auf Dach 1 landen','Auf Dach 2 landen'],places:[]};
+function roofPlaces(){
+ const all=buildings.map(padOf).filter(Boolean).map(p=>({x:p.x+p.w/2,y:p.y+p.h/2,z:p.z,name:'Dach mit H'})),from=driving?car:player;
+ const near=all.filter(p=>distance(p,from)>250).sort((a,b)=>distance(a,from)-distance(b,from))[0];if(!near)return null;
+ const next=all.filter(p=>p!==near&&distance(p,near)>300).sort((a,b)=>distance(a,near)-distance(b,near))[0];return next?[near,next]:null;
+}
 // The start is just north of the garage. Each gate spans the two lanes of its road.
 activities.race={name:'Küstenrennen',reward:1600,seconds:75,steps:['Zum Start'],places:[
  {x:1080,y:1140,acrossX:true,name:'Start',after:'Jetzt rechts'},
@@ -92,8 +101,9 @@ function chooseJob(type){
  if(mission||interior||!started||onlineKnocked)return;
  if(type==='courier')nextMission();
  else{
-  const a=activities[type];if(!a)return;if(type==='taxi'&&!prepareTaxi())return;
-  const route=a.places.map(place=>typeof place==='number'?stops[place]:place);
+  const a=activities[type];if(!a)return;if((type==='taxi'||type==='medic')&&!prepareTaxi(type))return;
+  const places=a.fly?roofPlaces():a.places;if(!places){toast('Gerade ist kein Landeplatz frei.');return}if(a.fly&&car.vehicleType!=='helicopter'&&!chooseVehicle('helicopter')){toast('Dafür brauchst du Platz für einen Hubschrauber.');return}
+  const route=places.map(place=>typeof place==='number'?stops[place]:place);
   mission={type,route,phase:0,target:route[0],timer:a.seconds,limit:a.seconds,reward:a.reward};
   toast(a.name+' · '+a.steps[0]);beep();
  }
@@ -107,7 +117,7 @@ function showJobs(){
  $('jobCourier').textContent='$ '+(500+missionCount*100).toLocaleString('de-DE');
  if(mission){
   const m=mission,a=activities[m.type];
-  const help=m.type==='race'?(m.phase?'Im selben Fahrzeug durch alle Tore fahren.':'Fahre mit Auto oder Motorrad zum Starttor.'):a?.stars?'Am Ziel aussteigen und den Eingang benutzen.':m.type==='taxi'?'An beiden Markern im Auto halten.':m.type==='clean'?'Pro Markierung eine Sekunde stehen bleiben.':'Im gelben Kreis anhalten.';
+  const help=m.type==='race'?(m.phase?'Im selben Fahrzeug durch alle Tore fahren.':'Fahre mit Auto oder Motorrad zum Starttor.'):a?.stars?'Am Ziel aussteigen und den Eingang benutzen.':m.type==='taxi'||m.type==='medic'?'An beiden Markern im Auto halten.':a?.fly?'Mit dem Hubschrauber auf dem Dach mit H landen.':m.type==='clean'?'Pro Markierung eine Sekunde stehen bleiben.':'Im gelben Kreis anhalten.';
   $('jobSummary').textContent=(a?.name||'Kurier')+' · '+m.target.name+' · $ '+m.reward.toLocaleString('de-DE')+' · '+help;
  }
  openPanel('jobPanel');
@@ -122,7 +132,7 @@ function jobHud(){
  if(m.type==='race'){raceHud(m);return}
  $('missionLabel').textContent=a.name.toUpperCase()+' · '+a.steps[m.phase];
  $('missionTitle').textContent=m.target.name;
- $('missionDetail').textContent=a.stars?(m.phase?(m.type==='bank'?'Polizei abschütteln, dann 5 s in der Fluchtzone bleiben.':'Erreiche die Fluchtzone.'):'Steig am Ziel aus und geh zum Marker.'):(m.type==='taxi'?'Mit dem Auto anhalten.':'Am Marker stehen bleiben.');
+ $('missionDetail').textContent=a.stars?(m.phase?(m.type==='bank'?'Polizei abschütteln, dann 5 s in der Fluchtzone bleiben.':'Erreiche die Fluchtzone.'):'Steig am Ziel aus und geh zum Marker.'):(a.fly?'Über dem H sinken, bis du stehst.':m.type==='taxi'||m.type==='medic'?'Mit dem Auto anhalten.':'Am Marker stehen bleiben.');
  $('missionProgress').textContent=(m.hold?(m.type==='bank'?'Verstecken '+Math.min(100,Math.floor(m.hold/5*100)):'Sammeln '+Math.floor(m.hold*100))+' % · ':'')+Math.ceil(m.timer)+' s · $ '+m.reward;
 }
 function beginPuzzle(m){
@@ -153,18 +163,18 @@ function tickJob(dt,target){
  if(m.code)return;
  m.timer-=dt;
  if(m.timer<=0||health<=0||onlineKnocked){endJob('Auftrag gescheitert.');return}
- const near=distance(target,m.target)<(a.stars&&!m.phase?29:48);
+ const near=distance(target,m.target)<(a.stars&&!m.phase?29:a.fly?30:48);
  const stopped=!driving||Math.abs(car.speed)<12;
- if(!near||(driving&&car.altitude>3)){m.hold=0;return}
+ if(!near||(a.fly?!driving||Math.abs((car.altitude||0)-m.target.z)>3:driving&&car.altitude>3)){m.hold=0;return}
  if(a.stars&&!m.phase){
   if(!driving&&distance(player,m.target)<29&&!m.hinted){m.hinted=true;toast('Zum Betreten die Taste unten oder R drücken.');}
   return;
  }
  if(!a.stars&&!stopped){m.hold=0;return}
- if(m.type==='taxi'&&(!driving||car.vehicleType!=='car'))return;
+ if((m.type==='taxi'||m.type==='medic')&&(!driving||car.vehicleType!=='car'))return;
  if(m.type==='clean'){m.hold=(m.hold||0)+dt;if(m.hold<1)return;m.hold=0}
  if(m.phase+1<m.route.length){
-  m.target=m.route[++m.phase];beep(680);toast(m.type==='taxi'?'Fahrgast an Bord!':'Eingesammelt! Weiter zum nächsten Stopp.');return
+  m.target=m.route[++m.phase];beep(680);toast(m.type==='taxi'?'Fahrgast an Bord!':m.type==='medic'?'Patient an Bord! Jetzt zur Klinik.':'Eingesammelt! Weiter zum nächsten Stopp.');return
  }
  cash+=m.reward;save();endJob(a.name+' geschafft! + $ '+m.reward);burst(target.x,target.y,'#a6f5c5',35);beep(1000);
 }
@@ -206,6 +216,7 @@ function enterHeist(){
  const bank=mission.type==='bank',a=activities[mission.type];
  interior={heist:true,name:mission.target.name,returnX:player.x,returnY:player.y,returnAngle:player.a,
   guards:(a.guards===3?[92,150,208]:a.guards===2?[122,178]:[150]).map(x=>({x,y:123,a:Math.PI/2,kind:'person',officer:true,color:'#30465c',heldWeapon:bank?weapons[1]:null,hp:a.guardHP||65,attackAt:clock+2,walking:false}))};
+ if(bank)interior.guests=[[62,182,4],[238,178,9],[74,222,13]].map(([x,y,look])=>({x,y,look,a:-Math.PI/2+(x<150?.5:-.5),kind:'person',color:['#c8595a','#5f9ea8','#e6b46f'][look%3],walking:false,speechUntil:0}));
  mission.stage='guards';thirdPerson=false;lookOffset=lookPitch=0;chaseYaw=null;
  Object.assign(player,{x:150,y:215,a:-Math.PI/2});keysClear();buildHeistRoom();
  toast('Sicherheit! Wachen mit FEUER außer Gefecht setzen.');
@@ -216,6 +227,7 @@ function buildHeistRoom(){
  function add(x,y,w,h,z0,height,color){roomFurniture.push({x,y,w,h,z0,height,color,furniture:true})}
  for(const side of [22,230]){
   if(bank){
+   add(side,196,48,13,0,8,'#7c5236');add(side,side<100?193:193,48,3,8,18,'#7c5236');
    add(side,44,48,28,0,17,'#384b5c');add(side-2,42,52,32,17,19,'#dab479');
    add(side+8,49,22,4,19,32,'#172933');add(side+10,53,18,1,22,30,'#69c6c1');
    add(side+11,159,21,21,0,54,'#abb7bf');
@@ -300,7 +312,7 @@ function heistHUD(){
  if(atExit){button.hidden=false;button.textContent=m.stage==='carry'?'Mit Beute raus':'Überfall abbrechen'}
  if(near&&['locked','open'].includes(m.stage)){button.hidden=false;button.textContent=m.stage==='locked'?label+' öffnen':'Geld nehmen'}
 }
-$('raidAction').onclick=()=>{if(!paused&&started)interior?.heist?heistAction():enterHeist()};
+$('raidAction').onclick=()=>{if(!paused&&started)if(player.roof&&!driving)useDoor();else interior?.heist?heistAction():enterHeist()};
 function drawRaidHint(view){
  if(!interior?.heist||!mission)return;
  const point=mission.stage==='carry'?exitPos:mission.stage==='guards'?interior.guards.find(g=>!g.down):counterPos;
@@ -313,9 +325,9 @@ function drawRaidHint(view){
  ctx.fillText((diff<-.4?'‹ ':diff>.4?'› ':'')+label+' · '+Math.round(distance(player,point))+' m',x,H*.2+18);ctx.restore();
 }
 
-function prepareTaxi(){
+function prepareTaxi(type='taxi'){
  if(driving&&(Math.abs(car.speed)>25||(car.altitude||0)>2)){toast('Für den Taxi-Job bitte zuerst anhalten und landen.');return false}
- if(!chooseVehicle('car','sedan'))return false;car.taxi=true;car.color='#efbb35';return true;
+ if(!chooseVehicle('car',type==='medic'?'suv':'sedan'))return false;if(type==='medic'){car.medic=true;car.color='#f2efe6';return true}car.taxi=true;car.color='#efbb35';return true;
 }
 function tryWalkInBank(){
  if(distance(player,bankSite.entry)>72)return false;if(distance(player,bankSite.entry)>30){toast('Geh näher an den Bankeingang.');return true}

@@ -5,7 +5,7 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 ## Wo Änderungen hingehören
 
 - `dist/` enthält die bearbeitbaren Quelldateien. Bewahre diesen Ordner beim Aufräumen und beim Bauen.
-- `dist/game.js` verwaltet Spielschleife, Eingaben, Welt, Schwimmen und Verkehr. `dist/experience.js` steuert Kameras und Innenräume.
+- `dist/game.js` verwaltet Spielschleife, Eingaben, Welt, Schwimmen und Verkehr. `dist/experience.js` steuert Kameras und Innenräume. `dist/life.js` enthält Wetter, Krankenwagen, Umgebungsgeräusche, das Gehen auf Landeplätzen und den Spielstand-Export. Der Spectator-Code darf dort nie exportiert werden.
 - `dist/gpu3d.js` rendert die WebGL-Szene. `dist/view3d.js` enthält Figuren, Fahrzeuge und die Canvas-Ersatzdarstellung. Grafikoptionen stehen in `dist/graphics.js`.
 - `dist/physics.js` und `dist/mobility.js` behandeln Kollisionen und Fahrzeuge. `dist/jobs.js` und `dist/police.js` steuern Aufträge und Polizei.
 - `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur.

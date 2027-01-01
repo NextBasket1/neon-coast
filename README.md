@@ -47,4 +47,6 @@ v48 vergrößert die Karte um Bay City, den Hafen, eine Brücke und Neon Island.
 
 v49 macht die Stadt natürlicher: neue Figuren, Waffen, Palmen und Laternen, Zimmer hinter den Fenstern, weiche Sonnenschatten, eine neue Bank und eine Ufermauer an der Stadtgrenze.
 
+v50 macht Menschen und Autos lebendiger und füllt die Stadt: Blinzeln, Mimik und natürlicher Gang, sichtbare Fahrer, neuer Hubschrauber, Landeplätze auf Dächern, Regen mit nassen Straßen, Krankenwagen, acht Arten von Innenräumen, vier neue Aufträge, mehr Geräusche und ein Spielstand zum Mitnehmen.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.

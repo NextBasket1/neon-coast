@@ -1,0 +1,87 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(process.cwd()+'/dist/physics.js');
+const store=new Map();const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))},btoa,atob,escape,unescape,encodeURIComponent,decodeURIComponent,setTimeout,location:{reload(){}},console,assert,Math,Date,window:{},VehiclePhysics:P,City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),box);vm.runInContext('globalThis.CityGPU=globalThis.CityGPU||window.CityGPU',box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/life.js','utf8'),box);vm.runInContext('initProperties()',box);
+const run=code=>vm.runInContext('{'+code+'}',box);
+run(`started=true;paused=false;health=100`);
+
+// Helicopter landing, leaving, walking, jumping, returning and taking the stairs.
+run(`
+ const pads=buildings.map(padOf).filter(Boolean);assert(pads.length>10,'Enough landing pads');
+ const p=pads.find(p=>p.w>52&&p.h>52),heli=newCar(p.x+p.w/2,p.y+p.h/2,0,'red');
+ heli.vehicleType='helicopter';heli.altitude=p.z+20;cars.push(heli);car=heli;driving=true;
+ assert(!vehicleBlocked({...heli,altitude:p.z},heli.x,heli.y),'Standing on the pad is allowed');
+ assert(vehicleBlocked({...heli,altitude:p.z-6},heli.x,heli.y),'Inside the roof is not allowed');
+ keys.g=true;for(let i=0;i<400;i++)updateAltitude(heli,.01);keys.g=false;
+ assert.equal(heli.altitude,p.z,'Descending ends exactly on the pad');
+ toggleCar();assert(!driving);assert.equal(player.altitude,p.z);assert(player.roof);
+ for(let i=0;i<400;i++){player.x+=footBarrier(player.x+1,player.y)?0:1}
+ assert(player.x<=p.x+p.w,'The edge stops walkers');
+ const z=player.altitude;assert(jump());let high=z;for(let i=0;i<300;i++){tickJump(.008);high=Math.max(high,player.altitude)}
+ assert(high>z+5);assert.equal(player.altitude,z,'A jump lands on the roof again');
+ player.x=heli.x;player.y=heli.y+20;toggleCar();assert(driving&&car===heli&&!player.roof,'The helicopter can be entered again');
+ toggleCar();assert(player.roof);Life.stairs();assert.equal(player.altitude,0);assert(!player.roof&&!blocked(player.x,player.y,7));
+ cars.splice(cars.indexOf(heli),1);
+`);
+console.log('PASS landing on roofs, walking there and the way back down');
+
+// A killed pedestrian is treated by an ambulance, and nobody is left over.
+run(`
+ driving=false;interior=null;mission=null;heat=0;player.x=1080;player.y=1290;player.altitude=0;
+ const victim=people.find(p=>p.diedAt===undefined&&!p.officer);Object.assign(victim,{x:1146,y:1240,hp:0,downUntil:Infinity,diedAt:clock});
+ for(const p of people)if(p!==victim&&p.diedAt!==undefined)p.noHelp=true;
+ const count=people.length,before=cars.length;let came=false,helped=false,treated=false;
+ for(let i=0;i<20000&&!treated;i++){updateStep(.008);Life.tick(.008);if(helped&&victim.diedAt===undefined)treated=true;health=100;heat=0;if(Life.call)came=true;if(Life.call?.medic)helped=true}
+ assert(came,'An ambulance is called');assert(helped,'A medic gets out');assert(treated,'The victim is treated');
+ for(let i=0;i<12000&&Life.call;i++){updateStep(.008);Life.tick(.008);health=100;heat=0;for(const p of people)if(p!==victim&&p.diedAt!==undefined)p.noHelp=true}
+ assert(!Life.call,'The ambulance leaves');assert(!people.some(p=>p.medic));assert.equal(people.length,count);assert(!cars.some(c=>c.medic));
+`);
+console.log('PASS ambulance drives to a victim, helps and leaves');
+
+// Rain builds up and dries again.
+run(`
+ document.getElementById('weatherMode').value='rain';document.getElementById('weatherMode').onchange();
+ for(let i=0;i<4000;i++)Life.tick(.01);assert(Life.rain>.99&&Life.wet>.9);
+ document.getElementById('weatherMode').value='dry';document.getElementById('weatherMode').onchange();
+ for(let i=0;i<1200;i++)Life.tick(.01);assert.equal(Life.rain,0);assert(Life.wet>.5,'Streets stay wet for a while');
+ for(let i=0;i<12000;i++)Life.tick(.01);assert.equal(Life.wet,0);
+`);
+console.log('PASS rain starts, stops and the road dries');
+
+// Save code: complete round trip, damaged codes change nothing, private codes stay out.
+store.set('neon-coast-properties','["villa"]');store.set('neon-coast-spectator','geheim');
+run(`cash=4321;globalThis.saveCode=Life.exportSave()`);
+const code=vm.runInContext('saveCode',box),plain=Buffer.from(code.split('.')[2],'base64').toString();
+assert(!plain.includes('geheim')&&!/spectator/.test(plain),'Spectator code is never exported');
+const saved=store.get('neon-coast-v1');store.set('neon-coast-v1','{"cash":1}');
+assert.throws(()=>run(`Life.importSave(saveCode.slice(0,-4))`));assert.throws(()=>run(`Life.importSave('hallo')`));
+assert.equal(store.get('neon-coast-v1'),'{"cash":1}','A damaged code changes nothing');
+run(`Life.importSave(' '+saveCode.slice(0,20)+String.fromCharCode(10)+saveCode.slice(20))`);
+assert.equal(store.get('neon-coast-v1'),saved);assert.equal(JSON.parse(saved).cash,4321);
+assert.equal(store.get('neon-coast-spectator'),'geheim');
+console.log('PASS save game can be moved to another browser');
+
+// Every new job can be started and finished.
+run(`
+ for(const type of ['harbor','island','medic','roof']){
+  interior=null;mission=null;driving=false;player.roof=null;Object.assign(player,{x:1080,y:1290,altitude:0});health=100;heat=0;
+  const before=cash;chooseJob(type);assert(mission,type+' starts');
+  const places=[];
+  for(let i=0;i<9000&&mission;i++){
+   const t=mission.target;if(type==='roof')assert(Number.isFinite(t.z));
+   if(!places.includes(t))places.push(t);
+   if(driving)Object.assign(car,{x:t.x,y:t.y,altitude:t.z||0,speed:0});else Object.assign(player,{x:t.x,y:t.y});
+   clock+=.02;tickJob(.02,driving?car:player);
+  }
+  assert(!mission,type+' can be finished');assert(cash>before,type+' pays');assert(places.length>1);
+ }
+ for(const type of ['harbor','island','medic'])for(const p of activities[type].places)assert(!outsideBlocked(p.x,p.y,10),type+' target is reachable: '+p.name);
+`);
+console.log('PASS harbour, island, ambulance and roof jobs');
+
+// Eight different kinds of rooms, each with a free way in, and parked cars off the lanes.
+run(`
+ const shapes=new Set();for(let i=0;i<8;i++){assert.equal(furnishRoom(i,false),i);shapes.add(JSON.stringify(roomFurniture));interior={index:i,type:i};assert(!blocked(150,215,7),'Entry is free in room '+i);interior=null}
+ assert.equal(shapes.size,8);
+ const parked=cars.filter(c=>c.parked);assert(parked.length>15);
+ for(const c of parked){const lane=c.dir==='h'||Math.abs(Math.sin(c.a))<.5?c.y:c.x,off=Math.abs(lane-Math.round(lane/360)*360);assert(off>50&&off<60,'Parked beside the lane')}
+`);
+console.log('PASS eight rooms and parked cars');

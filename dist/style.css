@@ -334,3 +334,10 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
 #startFullscreen[hidden],#fullscreen[hidden]{display:none!important}
 .mouse-locked #game{cursor:none}
 .gamePanel :is(#spectatorForm,#spectatorNewForm) button{width:auto;flex:none;margin:0}
+
+/* Save game code. */
+#saveText{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid #4f7f8a;border-radius:10px;background:#0c1c26;color:#dffcf2;font:13px/1.4 ui-monospace,monospace;resize:none;word-break:break-all}
+#saveDialog .voiceRow{display:flex;gap:10px;flex-wrap:wrap}#saveDialog .voiceRow button{flex:1 1 180px;margin:0}
+
+/* Portrait phones: keep the action button above stick and fire button. */
+@media(orientation:portrait) and (max-width:600px){#raidAction{bottom:max(188px,calc(env(safe-area-inset-bottom) + 178px));max-width:70vw}}

@@ -11,7 +11,7 @@ try{ownedProperties=JSON.parse(localStorage.getItem('neon-coast-properties')||'[
 const dollars=n=>'$ '+Math.floor(n).toLocaleString('de-DE');
 const bankSite={x:1518,y:438,w:180,h:170,entry:{x:1608,y:620},name:'Neon Bank'};
 function initProperties(){
- if(!buildings.some(b=>b.bank)){for(let i=buildings.length-1;i>=0;i--)if(buildings[i].x>=1506&&buildings[i].x<1734&&buildings[i].y>=426&&buildings[i].y<654)buildings.splice(i,1);buildings.push({...bankSite,bank:true,style:'bank',sign:'NEON BANK',height:65,z:12,color:'#d8d3c4'});for(let i=trees.length-1;i>=0;i--)if(trees[i].x>1506&&trees[i].x<1734&&trees[i].y>608&&trees[i].y<675)trees.splice(i,1)}
+ if(!buildings.some(b=>b.bank)){for(let i=buildings.length-1;i>=0;i--)if(buildings[i].x>=1506&&buildings[i].x<1734&&buildings[i].y>=426&&buildings[i].y<654)buildings.splice(i,1);buildings.push({...bankSite,bank:true,style:'bank',sign:'NEON BANK',height:65,z:12,color:'#efd9ae'});for(let i=trees.length-1;i>=0;i--)if(trees[i].x>1506&&trees[i].x<1734&&trees[i].y>608&&trees[i].y<675)trees.splice(i,1)}
 
  for(const p of properties){
   if(p.pool){
