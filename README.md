@@ -53,4 +53,6 @@ v51 bringt echte Größenverhältnisse: Menschen, Hubschrauber, Motorräder, Fah
 
 v52 macht die Stadt weniger eckig: rissige und geflickte Straßen, runde Bordsteine, Gras mit Halmen, abgerundete Häuser, Schilder, Markisen und Geländer. Menschen haben neue Gesichter und weitere Kleidung, Krankenwagen, Fahrrad, Skateboard und Ampeln sind neu. Schritte, Leute und Autos sind zu hören, die Kamera steht gerade hinter dem Auto, und das Zeitschloss der Bank öffnet sich immer.
 
+v53 pflanzt alle Palmen auf Gras und Sand statt auf den Gehweg, mit einer Palmenreihe am Strand. Menschen haben durchgehend geformte Arme und Beine, neue Schuhe, Frisuren aus einzelnen Strähnen, Hautporen, echte Lider und Kleidung mit Falten.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.

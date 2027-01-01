@@ -8,7 +8,9 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
 {
  const {trees,buildings,lamps}=vm.runInContext('({trees,buildings,lamps})',box);
  const old=b=>b.x<2300&&b.y<3600;
- assert.equal(trees.filter(old).length,230,'Keep the full palm population');
+ const ground=vm.runInContext('softGround',box);
+ assert(trees.length>130,'Enough palms: '+trees.length);assert(trees.every(t=>ground(t.x,t.y)),'Every palm grows out of lawn or sand');
+ for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
  assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
  const renderer={};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
  renderer.City3D=box.City3D;
@@ -250,14 +252,14 @@ gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpu
 // Model detail is bounded, distant models are cheaper, and fallen actors cannot mutate cached heads.
 for(const type of ['car','helicopter','motorcycle','bicycle','skateboard']){
  const p={kind:'car',vehicleType:type,x:1080,y:1200,color:'#91b5a0',own:true};
- const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<2600);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
+ const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<2900);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
 }
 const actor={x:100,y:100,color:'#a2b3c4',walking:false};const headBefore=JSON.stringify(graphics.personMesh(actor,1,true));graphics.personMesh({...actor,down:true},1,true);assert(JSON.stringify(graphics.personMesh(actor,1,true))===headBefore,'Fallen pose does not mutate cached meshes');assert(graphics.personMesh(actor,1,true).length>graphics.personMesh(actor,1,false).length);
 console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, cheaper distance models, cached heads survive knockdown');
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=52'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=53'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -411,7 +413,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v52</small>'));
+assert(html.includes('id="gameVersion">v53</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`

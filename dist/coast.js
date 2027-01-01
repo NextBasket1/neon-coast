@@ -10,13 +10,11 @@ const Coast=(()=>{
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  function title(t){
   if(!titleBoxes){
-   titleBoxes=sceneryBuildings().map(b=>({...b}));titleProps=[];const streetPalms=[];
+   titleBoxes=sceneryBuildings().map(b=>({...b}));titleProps=[];
    for(let i=0;i<10;i++){
-    titleProps.push({kind:'palm',x:2236+(i%3)*6,y:1516-i*115,r:20},
+    titleProps.push({kind:'palm',x:2249+(i%3)*5,y:1516-i*115,r:20},
                     {kind:'lamp',x:2090,y:1475-i*140,a:0});
-    streetPalms.push({kind:'palm',x:2080,y:1530-i*140,r:20});
    }
-   titleProps.push(...placePalms(streetPalms));
   }
   const time=reduced?0:t/1000,portrait=W<H*.94,drift=Math.sin(time*.23);
   const x=2152+drift*2,y=1650+2*Math.cos(time*.23),yaw=-Math.PI/2;

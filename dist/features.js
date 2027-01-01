@@ -25,37 +25,45 @@ function initProperties(){
  const placed=placePalms(trees);
  trees.splice(0,trees.length,...placed);if(typeof seatResidents==='function')seatResidents();
 }
-// Plan after the bank and villas have replaced their blocks. The trunk, projecting
-// awnings and whole moving crown have separate footprints. Never change the city RNG.
-function placePalms(seeds){
+// Plan after the bank and villas have replaced their blocks. Palms root in lawn or
+// sand only, never in the pavement. Never change the city RNG.
+function softGround(x,y){
+ if(x>=2246&&x<=2272&&y>60&&y<5300&&Math.abs(y-BRIDGE.y)>100)return true; // beach
+ const u=((x%BLOCK)+BLOCK)%BLOCK,v=((y%BLOCK)+BLOCK)%BLOCK,city=x<2160,isle=x>3600&&x<4320&&y>1800&&y<2520;
+ return (city||isle)&&u>=86&&u<=274&&v>=86&&v<=274;
+}
+function placePalms(seeds,beach=true){
  const planted=[],pools=[...properties,...gardens].map(g=>g.pool).filter(Boolean);
  const gap=(x,y,b)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
+ const path=(x,y)=>gardens.some(g=>x>g.x&&x<g.x+g.w&&y>g.y&&y<g.y+127&&Math.abs(x-g.x-g.w/2)<10);
  for(const seed of seeds){
   const u=Math.floor(seed.x/BLOCK)*BLOCK,v=Math.floor(seed.y/BLOCK)*BLOCK;
   const near=buildings.filter(b=>gap(u+180,v+180,b)<230);
   const clearance=(x,y)=>near.reduce((d,b)=>Math.min(d,gap(x,y,b)),100);
   let best=null,score=Infinity;
-  function candidate(x,y,dx,dy){
-   const cost=Math.hypot(x-seed.x,y-seed.y);
-   if(cost>=score||clearance(x,y)<7.8||pools.some(b=>gap(x,y,b)<12))return;
-   if(lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14)||planted.some(t=>Math.hypot(t.x-x,t.y-y)<32))return;
+  function candidate(x,y,dx=0,dy=0){
+   const cost=Math.hypot(x-seed.x,y-seed.y)+Math.hypot(dx,dy)*.5;
+   if(cost>=score||!softGround(x,y)||clearance(x,y)<7.8||path(x,y)||pools.some(b=>gap(x,y,b)<12))return;
+   if(lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14)||planted.some(t=>Math.hypot(t.x-x,t.y-y)<30))return;
    // At canopy height the trunk must already have cleared even the shop awnings.
    if(clearance(x+dx*.5,y+dy*.5)<14)return;
-   const space=clearance(x+dx,y+dy);
    // Leaves reach 30.4 units plus wind. Reserve 11 more for projecting façades.
-   const crown=Math.min(1,(space-11)/32);
+   const crown=Math.min(1,(clearance(x+dx,y+dy)-11)/32);
    if(crown<.46)return;
    best={...seed,x,y,leanX:dx,leanY:dy,crown};score=cost;
   }
-  candidate(seed.x,seed.y,0,0);
-  if(!best){
-   // The curb is at 66, the nearest storefront at 78. Keep roots on the pavement.
-   for(const a of [96,153,206,264]){
-    candidate(u+a,v+290,0,19);candidate(u+290,v+a,19,0);
-    candidate(u+a,v+70,0,-19);candidate(u+70,v+a,-19,0);
-   }
+  candidate(seed.x,seed.y);
+  for(let a=88;a<=272;a+=8)for(let b=88;b<=272;b+=8){
+   candidate(u+a,v+b);
+   for(const [dx,dy] of [[12,0],[-12,0],[0,12],[0,-12]])candidate(u+a,v+b,dx,dy);
   }
   if(best)planted.push(best);
+ }
+ // A loose row along the whole beach, always between two parasols.
+ if(beach)for(let i=0;i<41;i++)for(let k=0;k<2;k++){
+  const n=Math.sin(i*12.9+k*7.7)*43758.5,r=n-Math.floor(n),x=2249+r*10,y=60+i*126+(k?84:42)+(r-.5)*9;
+  if(k&&r<.35||!softGround(x,y))continue;
+  planted.push({x,y,r:13,leanX:(r-.3)*13,leanY:(r-.5)*14,crown:.82+.18*r});
  }
  return planted;
 }

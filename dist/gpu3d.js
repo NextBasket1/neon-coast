@@ -1,7 +1,7 @@
 /* GPU world renderer. Canvas remains responsible for HUD and the safe fallback. */
 (function(root){
  'use strict';
- let canvas,gl,program,skyProgram,surfaceMap,cityMap,signMap,shadowProgram,staticBuffer,dynamicBuffer,shadowMap,shadowFB,nearMap,nearFB,sceneKey='',staticCount=0,lost=false,failed=false;
+ let canvas,gl,program,skyProgram,surfaceMap,cityMap,signMap,shadowProgram,staticBuffer,dynamicBuffer,restBuffer,shadowMap,shadowFB,nearMap,nearFB,sceneKey='',staticCount=0,lost=false,failed=false;
  // Phones keep the smaller shadow map. Desktops get sharper, softer edged shadows.
  const coarse=!!root.matchMedia?.('(pointer: coarse)').matches;
  const STRIDE=10*4,SHADOW=coarse?1024:2048,colors=new Map();
@@ -134,6 +134,7 @@
  layout(location=0) in vec3 position;layout(location=1) in vec3 color;layout(location=2) in float material;layout(location=3) in vec3 normal;
  uniform vec4 camera;uniform vec4 projection;uniform vec3 shadowCenter;
  out vec3 vWorld;out vec3 vNormal;out vec3 vColor;flat out float vKind;out vec3 vShadow;
+ layout(location=7)in vec4 bodyPlace;out vec3 vBody;flat out float vOwner;
  out vec3 vLocal;flat out float vWear;flat out vec3 vCab;
 
  ${basis}
@@ -157,11 +158,12 @@
  if(shape.x>3.5&&material==7.&&color.b>color.r*1.6)vColor=color*(fract(elapsed*1.9+(position.y>0.?.5:0.))<.5?1.35:.42);
  if(shape.x>2.5&&material==7.&&color.r>color.g&&color.g<.82)
    vColor*=paint.a<-.22?vec3(1.52,1.06,1.02):vec3(.77,.48,.41);
+ vBody=bodyPlace.xyz/400.;vOwner=bodyPlace.w/400.;
  vKind=material;vec3 p=pos-shadowCenter;vShadow=lightCoords(p)*${coarse?'vec3(.85,.85,.5)':'.5'}+.5;
  }`;
  const fragment=`#version 300 es
  precision highp float;
- in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;
+ in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;in vec3 vBody;flat in float vOwner;
  float vMaterial;
  uniform vec4 camera;uniform sampler2D shadows,shadowsNear;uniform float nearShadow;uniform float detail;uniform float indoors;
  uniform vec3 sunlight;uniform sampler2D surface,city,signs;uniform vec2 rain;
@@ -439,6 +441,27 @@ ${coarse?'':`
    base*=.84+.3*tuft.g+near*.5*(texture(surface,leaf/3.1).r-.5);N=normalize(N+near*.55*(tuft-.5));diffuse=max(0.,dot(N,L));
   }
   }
+ // People up close: pores and uneven skin, single strands of hair, folds and weave.
+ if(vOwner>.5&&vMaterial>12.5&&vMaterial<15.5){
+  vec3 T=vBody;vec2 q=vec2(T.y+T.x*.62,T.z)+vOwner*5.3;float near=1.-smoothstep(40.,130.,distanceToEye),h=0.,strength=0.;
+  if(vMaterial<13.5){
+   vec3 cloud=texture(surface,q*.11).rgb,pore=texture(surface,q*.75).rgb;
+   base*=.94+.12*cloud.g;base=mix(base,base*vec3(1.06,.86,.82),near*.3*smoothstep(.42,.75,cloud.r));
+   base*=1.+near*.09*(pore.r-.5);h=pore.r*.006+textureLod(surface,q*.3,3.).g*.02;strength=near;
+  }else if(vMaterial<14.5){
+   float a=atan(T.y,T.x+.18);vec2 lane=vec2(a*1.9+.03*sin(T.z*1.3),T.z*.021);
+   float fibre=texture(surface,lane*vec2(2.6,1.)).r,lock2=texture(surface,lane*.55+.3).g;
+   base*=.62+.5*fibre+.34*lock2;N=normalize(N+vec3(-N.y,N.x,0.)*(fibre-.5)*1.1*near+vec3(0.,0.,.25*(lock2-.5)));
+  }else{
+   // Wide folds run across the body, small ones gather between them.
+   float pull=sin(q.y*1.12+q.x*.6+1.7*sin(q.x*.47+q.y*.33)),crease=sin(q.y*2.5-q.x*1.25+2.1*sin(q.x*.83-q.y*.39)),soft=sin(q.x*1.5+1.3*sin(q.y*.7));
+   float wide=.5+.5*pull*abs(pull),small=.5+.5*crease*(.35+.65*wide);
+   float weave=sin(q.x*58.)*sin(T.z*58.)*(1.-smoothstep(.25,.9,fwidth(T.z*58.)+fwidth(q.x*58.)));
+   base*=.9+.1*wide+.08*small+.07*weave+.05*(texture(surface,q*.3).r-.5);h=(wide*.22+small*.11+soft*.03)*(1.-step(26.5,T.z));strength=near*.9+.1;
+  }
+  ${coarse?'':`if(strength>.01){vec3 sx=dFdx(vWorld),sy=dFdy(vWorld),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);N=normalize(abs(det)*N-strength*sign(det)*(dFdx(h)*r1+dFdy(h)*r2)+N*1e-9);}`}
+  diffuse=max(0.,dot(N,L));
+ }
  // Used paint: road spray behind the wheels and along the sills, dust on flat
  // panels and slightly uneven gloss. The amount differs from car to car.
  float dirt=0.;
@@ -452,8 +475,8 @@ ${coarse?'':`
   base*=.74+.18*cloud;
   base=mix(base,vec3(.43,.385,.33)*(.8+.3*grain),dirt*.88);
  }
- float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float face2=abs(dot(normalize(cross(dFdx(vWorld),dFdy(vWorld))),L)),bias=.0010+.0016*(1.-min(diffuse,face2))+.0011*smoothstep(.35,.0,face2)+(vMaterial>12.5&&vMaterial<15.5?.0011:0.)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);${coarse?'':'vec2 close=(vShadow.xy-.5)*4.+.5;float inset=min(min(close.x,close.y),min(1.-close.x,1.-close.y));float far=occlusion(shadows,vShadow,980.,bias);if(nearShadow>.5&&inset>.02)far=mix(far,occlusion(shadowsNear,vec3(close,vShadow.z),245.,bias*.42),smoothstep(.02,.1,inset));vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-far*.84*rim.x*rim.y;}/*'}float hit=0.;vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.084*rim.x*rim.y;}${coarse?'':'*/'}
- if(vMaterial>12.5)shade=mix(1.,shade,smoothstep(.02,.34,diffuse));
+ float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float face2=abs(dot(normalize(cross(dFdx(vWorld),dFdy(vWorld))),L)),bias=.0010+.0016*(1.-min(diffuse,face2))+.0011*smoothstep(.35,.0,face2)+(vMaterial>14.5&&vMaterial<15.5?.0024:vMaterial>12.5&&vMaterial<14.5?.0013:0.)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);${coarse?'':'vec2 close=(vShadow.xy-.5)*4.+.5;float inset=min(min(close.x,close.y),min(1.-close.x,1.-close.y));float far=occlusion(shadows,vShadow,980.,bias);if(nearShadow>.5&&inset>.02)far=mix(far,occlusion(shadowsNear,vec3(close,vShadow.z),245.,bias*.42),smoothstep(.02,.1,inset));vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-far*.84*rim.x*rim.y;}/*'}float hit=0.;vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.084*rim.x*rim.y;}${coarse?'':'*/'}
+ if(vMaterial>12.5)shade=mix(1.,shade,smoothstep(.06,.36,min(diffuse,dot(normalize(vNormal),L))));
  vec3 ambient=mix(vec3(.41,.50,.61),vec3(.61,.68,.69),max(0.,N.z));
  if(indoors<.5)ambient*=mix(vec3(.64,.67,.72),vec3(.8),dusk);
  vec3 sun=mix(vec3(1.,.91,.73),vec3(1.18,.56,.27),dusk);
@@ -681,7 +704,7 @@ ${coarse?'':`
    gl.useProgram(program);
    for(const [name,unit] of [['surface',1],['city',2],['signs',3]])gl.uniform1i(gl.getUniformLocation(program,name),unit);
    gl.useProgram(skyProgram);gl.uniform1i(gl.getUniformLocation(skyProgram,'surface'),1);
-   shadowProgram=makeProgram(shadowVertex,shadowFragment);staticBuffer=gl.createBuffer();dynamicBuffer=gl.createBuffer();const depthTarget=()=>{const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const target=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');return [map,target]};
+   shadowProgram=makeProgram(shadowVertex,shadowFragment);staticBuffer=gl.createBuffer();dynamicBuffer=gl.createBuffer();restBuffer=gl.createBuffer();const depthTarget=()=>{const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const target=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');return [map,target]};
    [shadowMap,shadowFB]=depthTarget();if(!coarse)[nearMap,nearFB]=depthTarget();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);return true;
   }catch(e){failed=true;console.warn('3D-Grafik verwendet die kompatible Darstellung:',e.message);return false}
  }
@@ -1534,10 +1557,12 @@ ${coarse?'':`
  function polygonColumn(o,x,y,z,r,h,c,n=8){const top=[],bottom=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n;top.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z+h]);bottom.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z]);}face(o,top,c);for(let i=0;i<n;i++)face(o,[bottom[i],bottom[(i+1)%n],top[(i+1)%n],top[i]],c)}
  function crown(o,x,y,z,r,c){const n=8;for(let ring=0;ring<3;ring++){const a=-Math.PI/2+ring*Math.PI/3,b=a+Math.PI/3;for(let i=0;i<n;i++){const u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;face(o,[[x+Math.cos(u)*Math.cos(a)*r,y+Math.sin(u)*Math.cos(a)*r,z+Math.sin(a)*r],[x+Math.cos(v)*Math.cos(a)*r,y+Math.sin(v)*Math.cos(a)*r,z+Math.sin(a)*r],[x+Math.cos(v)*Math.cos(b)*r,y+Math.sin(v)*Math.cos(b)*r,z+Math.sin(b)*r],[x+Math.cos(u)*Math.cos(b)*r,y+Math.sin(u)*Math.cos(b)*r,z+Math.sin(b)*r]],c,6)}}}
  // Vertices go straight into one growing typed array instead of a new list per frame.
- const pen={data:new Float32Array(1<<18),length:0,push(...v){
+ // pen.rest: where a vertex sits on the unposed body, four short numbers each.
+ const pen={data:new Float32Array(1<<18),rest:new Int16Array(1<<17),length:0,push(...v){
   if(this.length+v.length>this.data.length){const more=new Float32Array(this.data.length*2);more.set(this.data);this.data=more}
   for(let i=0;i<v.length;i++)this.data[this.length++]=v[i];
  }};
+ function reserveRest(n){if(n>pen.rest.length){const more=new Int16Array(Math.max(n,pen.rest.length*2));more.set(pen.rest);pen.rest=more}}
  function reserve(n){if(pen.length+n>pen.data.length){const more=new Float32Array(Math.max(pen.data.length*2,pen.length+n));more.set(pen.data);pen.data=more}}
  // People further away keep their pose for a few hundredths of a second. Their
  // position and direction still change on every frame, so they never stutter.
@@ -1556,15 +1581,16 @@ ${coarse?'':`
   }
  }
  // Same vertices as paintBody, written straight into one buffer of the right size.
- function packBody(mesh,detail){
+ function packBody(mesh,detail,person=0){
   let count=0;for(const f of mesh)count+=(f.pts.length-2)*3;
-  const to=new Float32Array(count*10);let w=0;
+  const to=new Float32Array(count*10),rest=new Int16Array(count*4),mark=1+person%7;let w=0;
   for(const f of mesh){
    const mat=f.mat??(f.color===mesh.skin?13:f.color===mesh.hair?14:15),base=rgb(f.color),light=(.84+Math.min(1.2,f.light)*.14)*(f.tone||1),pts=f.pts,cloth=mat===15&&detail,skin=mat===13&&detail,start=w;
    for(let i=1;i<pts.length-1;i++)for(let v=0;v<3;v++){
     const j=v?i+v-1:0;
     // Corner already written by the previous triangle of this fan.
-    if(i>1&&v<2){to.copyWithin(w,v?w-20:start,v?w-10:start+10);w+=10;continue}
+    const k4=w/10*4;if(i>1&&v<2){to.copyWithin(w,v?w-20:start,v?w-10:start+10);rest.copyWithin(k4,v?k4-8:start/10*4,v?k4-4:start/10*4+4);w+=10;continue}
+    const own=(f.rest||pts)[j];rest[k4]=own[0]*400;rest[k4+1]=own[1]*400;rest[k4+2]=own[2]*400;rest[k4+3]=mark*400;
     const p=pts[j],c=f.cols?f.cols[j]:base,x=p[0],y=p[1],z=p[2];let n=f.normals?f.normals[j]:zeroNormal,k=light;
     if(cloth&&f.normals){
      // Creases gather at the waist, in the armpits, at elbows and knees.
@@ -1576,7 +1602,7 @@ ${coarse?'':`
     to[w]=x;to[w+1]=y;to[w+2]=z;to[w+3]=Math.min(1,c[0]*k);to[w+4]=Math.min(1,c[1]*k);to[w+5]=Math.min(1,c[2]*k);to[w+6]=mat;to[w+7]=n[0];to[w+8]=n[1];to[w+9]=n[2];w+=10;
    }
   }
-  return to;
+  to.rest=rest;return to;
  }
  let poseFrame=-1,poseBudget=0;
  function personPose(p,d,s){
@@ -1586,7 +1612,7 @@ ${coarse?'':`
   const still=p.walking===false&&!p.firing&&!p.punching&&!p.down&&!p.swimming&&!p.jumping,hold=still?d<70?.045:.12:d<70?.018:d<180?.034:.067,old=id===null?null:poses.get(id);
   if(old&&old.state===state&&s.time>=old.time&&(s.time-old.time<hold||d>70&&poseBudget<=0&&s.time-old.time<.1)){old.used=s.time;return old.data}
   if(d>70)poseBudget--;
-  const data=packBody(root.City3D.personMesh(p,s.time,detail),detail);
+  const data=packBody(root.City3D.personMesh(p,s.time,detail),detail,Math.abs(Math.floor(p.look||0)));
   if(id!==null){
    poses.set(id,{state,time:s.time,used:s.time,data});
    if(Math.abs(s.time-posesSwept)>5){posesSwept=s.time;for(const [k,v] of poses)if(Math.abs(s.time-v.used)>5)poses.delete(k)}
@@ -1605,30 +1631,30 @@ ${coarse?'':`
    to[k+3]=mesh[i+3];to[k+4]=mesh[i+4];to[k+5]=mesh[i+5];to[k+6]=mesh[i+6];
    to[k+7]=mesh[i+7]*ca-mesh[i+8]*sa;to[k+8]=mesh[i+7]*sa+mesh[i+8]*ca;to[k+9]=mesh[i+9];
   }
-  if(fast)pen.length=k;else for(const v of to)o.push(v);
+  if(fast){const at=pen.length/10*4;reserveRest(k/10*4);pen.rest.set(mesh.rest,at);pen.length=k}else for(const v of to)o.push(v);
  }
- // A planted palm: kerbed bed of earth and grass, ringed trunk, feathered fronds.
+ // A planted palm: root ball with grass, ringed trunk, feathered fronds.
  // Everything but the crown uses a material below 6 (only the crown sways).
  function palmTree(o,p,time){
   const lx=p.leanX||0,ly=p.leanY||0,crown=p.crown||1,n=12,H=root.City3D?.palmHeight(p)??82,up0=H-49,royal=Math.floor(H*7)%3===0;
   const ring=(z,r,cx=p.x,cy=p.y)=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*2/n;return [cx+r*Math.cos(a),cy+r*Math.sin(a),z]});
   const around=Array.from({length:n},(_,i)=>[Math.cos(i*Math.PI*2/n),Math.sin(i*Math.PI*2/n),.12]);
   const wrap=(a,b,color,light=1,smooth=true)=>{for(let i=0;i<n;i++){const j=(i+1)%n;face(o,[a[i],a[j],b[j],b[i]],color,0,light,smooth?[around[i],around[j],around[j],around[i]]:null)}};
-  // Bed: stone kerb, soil and tufts, so no palm grows straight out of the paving.
-  wrap(ring(0,4.1),ring(.85,4.1),'#aaa698');wrap(ring(.85,4.1),ring(.85,3.55),'#bcb8aa',1,false);wrap(ring(.85,3.55),ring(.5,3.5),'#8f8b7f');
-  face(o,ring(.52,3.55),'#4b3a2a');
+  // The root ball pushes straight out of lawn or sand, with grass around it.
+  wrap(ring(-.1,3),ring(.45,2.35),'#6b5539');wrap(ring(.45,2.35),ring(1.15,1.95),'#75603f');
+  for(let i=0;i<14;i++){const a=i*.4488,b=a+.16,q=(t,r,z)=>[p.x+r*Math.cos(t),p.y+r*Math.sin(t),z];face(o,[q(a,1.9,1.3),q(b,1.9,1.3),q(b+.1,3.3+(i%3)*.35,.02),q(a+.06,3.3+(i%3)*.35,.02)],i%2?'#5f4a31':'#7d6644',0,1,[[0,0,1],[0,0,1],[0,0,1],[0,0,1]])}
   for(let i=0;i<22;i++){
-   const a=i*2.399963,r=1.9+(i%5)*.36,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a),h=1+.8*((i*7)%5)/5,u=Math.cos(a*3.1)*.34,v=Math.sin(a*3.1)*.34;
-   face(o,[[x-u,y-v,.5],[x+u,y+v,.5],[x+v*.9,y-u*.9,.5+h]],['#4f7a35','#6a9440','#3f6a33'][i%3],0,1,[[0,0,1],[0,0,1],[0,0,1]]);
+   const a=i*2.399963,r=2.3+(i%5)*.3,x=p.x+r*Math.cos(a),y=p.y+r*Math.sin(a),h=1+.8*((i*7)%5)/5,u=Math.cos(a*3.1)*.34,v=Math.sin(a*3.1)*.34;
+   face(o,[[x-u,y-v,0],[x+u,y+v,0],[x+v*.9,y-u*.9,.3+h]],['#4f7a35','#6a9440','#3f6a33'][i%3],0,1,[[0,0,1],[0,0,1],[0,0,1]]);
   }
   // Trunk with leaf scars: every section flares slightly over the one below.
   // Royal palms are smooth and pale with a slight swelling instead.
   const sections=royal?16:26,at=t=>t*(.7+.3*t),radius=royal?t=>1.75-.75*t+.42*Math.sin(Math.PI*Math.min(1,t*1.5))+.7*Math.exp(-t*18):t=>1.58-.55*t+.92*Math.exp(-t*18);
   for(let k=0;k<sections;k++){
    const a=k/sections,b=(k+1)/sections,low=ring(H*a,radius(a)*.985,p.x+lx*at(a),p.y+ly*at(a)),high=ring(H*b,radius(b)*1.045,p.x+lx*at(b),p.y+ly*at(b));
-   if(royal){wrap(ring(H*a,radius(a),p.x+lx*at(a),p.y+ly*at(a)),ring(H*b,radius(b),p.x+lx*at(b),p.y+ly*at(b)),k%4===3?'#a9a497':'#b6b1a4',.95+.07*((k*5)%4)/4);continue}
-   wrap(low,high,k%2?'#92836c':'#83745e',.94+.1*((k*5)%4)/4);
-   wrap(high,ring(H*b,radius(b)*.985,p.x+lx*at(b),p.y+ly*at(b)),'#5f523f',1,false);
+   if(royal){wrap(ring(H*a,radius(a),p.x+lx*at(a),p.y+ly*at(a)),ring(H*b,radius(b),p.x+lx*at(b),p.y+ly*at(b)),k%4===3?'#8d7c61':'#a3906f',.95+.07*((k*5)%4)/4);continue}
+   wrap(low,high,k%2?'#8f7350':'#7c6141',.94+.1*((k*5)%4)/4);
+   wrap(high,ring(H*b,radius(b)*.985,p.x+lx*at(b),p.y+ly*at(b)),'#553f29',1,false);
   }
   const X=p.x+lx,Y=p.y+ly;
   // Fibrous crown shaft, a few coconuts and old, dry fronds hanging at the trunk.
@@ -1782,7 +1808,7 @@ ${coarse?'':`
     gl.uniform1f(at(pr,'elapsed'),s.time||0);
    }
    const {groups,rest}=splitScene(s);prepare(groups);
-   pen.length=0;dynamicScene({...s,sprites:rest,pen,viewport:[W,H]});const dynamicCount=pen.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.data.subarray(0,pen.length),gl.DYNAMIC_DRAW);// Move the shadow maps in whole texels, so edges do not shimmer while driving.
+   pen.length=0;pen.rest.fill(0);dynamicScene({...s,sprites:rest,pen,viewport:[W,H]});const dynamicCount=pen.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.data.subarray(0,pen.length),gl.DYNAMIC_DRAW);reserveRest(dynamicCount*4);gl.bindBuffer(gl.ARRAY_BUFFER,restBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.rest.subarray(0,dynamicCount*4),gl.DYNAMIC_DRAW);// Move the shadow maps in whole texels, so edges do not shimmer while driving.
    const flat=Math.hypot(sun[0],sun[1])||1,right=[-sun[1]/flat,sun[0]/flat,0],rise=[sun[1]*right[2]-sun[2]*right[1],sun[2]*right[0]-sun[0]*right[2],sun[0]*right[1]-sun[1]*right[0]];
    const grid=980/SHADOW,across=Math.round((s.x*right[0]+s.y*right[1])/grid)*grid,above=Math.round((s.x*rise[0]+s.y*rise[1])/grid)*grid,toSun=s.x*sun[0]+s.y*sun[1];
    const center=[0,1,2].map(i=>right[i]*across+rise[i]*above+sun[i]*toSun);
@@ -1805,7 +1831,7 @@ ${coarse?'':`
    if(beams.length)gl.uniform4fv(at(program,'trafficLights[0]'),beams.flatMap(p=>[p.x,p.y,Math.cos(p.a||0),Math.sin(p.a||0)]));
    const bike=own&&own.vehicleType==='motorcycle';gl.uniform2f(at(program,'carSize'),bike?14:31,bike?5:17);
    gl.uniform4f(at(program,'headlamps'),own?own.x:0,own?own.y:0,own?Math.cos(own.a):0,own?Math.sin(own.a):0);
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(at(program,'shadows'),0);if(crisp){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nearMap);gl.activeTexture(gl.TEXTURE0)}if(!coarse){gl.uniform1i(at(program,'shadowsNear'),4);gl.uniform1f(at(program,'nearShadow'),crisp?1:0)}drawStatic(s,false);bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);drawInstances(groups);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(at(program,'shadows'),0);if(crisp){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nearMap);gl.activeTexture(gl.TEXTURE0)}if(!coarse){gl.uniform1i(at(program,'shadowsNear'),4);gl.uniform1f(at(program,'nearShadow'),crisp?1:0)}gl.vertexAttrib4f(7,0,0,0,0);drawStatic(s,false);bind(dynamicBuffer);gl.bindBuffer(gl.ARRAY_BUFFER,restBuffer);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,4,gl.SHORT,false,8,0);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);gl.disableVertexAttribArray(7);gl.vertexAttrib4f(7,0,0,0,0);drawInstances(groups);
    if(!s.inside){
     // Draw the far plane last so opaque architecture rejects hidden sky pixels.
     gl.useProgram(skyProgram);

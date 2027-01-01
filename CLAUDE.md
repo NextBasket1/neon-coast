@@ -11,6 +11,8 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 - `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur. `dist/p2p.js` enthält dieselben Lobbyregeln für direkte Verbindungen. Ändere beide gemeinsam, `tests/p2p.test.mjs` vergleicht ihre Antworten.
 - Bänke, Mülleimer, Briefkästen und Schilder verteilt `streetPlan` in `dist/view3d.js`. Darstellung und Spiel nutzen denselben Plan, `tests/life.test.cjs` prüft Abstand zu Häusern und Türen.
 - Schritte, Stimmen und Verkehrsgeräusche stehen in `dist/life.js` (`step`, `talk`, `around`).
+- Palmen stehen nur auf Gras und Sand: `softGround` und `placePalms` in `dist/features.js`.
+- Arme und Beine zeichnet `tube` in `dist/view3d.js`. `f.rest` merkt sich die Lage auf dem Körper, damit Falten, Haare und Poren im Shader nicht verrutschen.
 - Maßstab: 12,3 Einheiten sind ein Meter. Zimmergrößen und Möbel stehen in `furnishRoom` in `dist/experience.js`, gezeichnet werden sie von `furniturePart` und `roomDecor` in `dist/gpu3d.js`.
 - `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
 - `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.
