@@ -143,7 +143,7 @@ function aimTopDown(x,y){
  return true;
 }
 canvas.addEventListener('pointerdown',e=>{
- if(!started||paused||lookId!==null)return;
+ if(!started||paused||lookId!==null||document.pointerLockElement)return;
  lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;canvas.setPointerCapture(e.pointerId);
  if(!firstPerson&&!Spectator.active)aimTopDown(e.clientX,e.clientY)
 });
@@ -155,9 +155,13 @@ canvas.addEventListener('pointermove',e=>{
   return
  }
  if(e.pointerId!==lookId)return;
- const delta=(e.clientX-lookX)*.006*lookSensitivity,vertical=(lookY-e.clientY)/Math.max(H,1)*.52*lookSensitivity;lookX=e.clientX;lookY=e.clientY;if(Spectator.active){Spectator.look(delta,vertical);return}lookPitch=clamp(lookPitch+vertical,-.34,.42);
- if(driving)lookOffset=clamp(lookOffset+delta,-Math.PI,Math.PI);else player.a+=delta
+ const delta=(e.clientX-lookX)*.006*lookSensitivity,vertical=(lookY-e.clientY)/Math.max(H,1)*.52*lookSensitivity;lookX=e.clientX;lookY=e.clientY;turnView(delta,vertical)
 });
+function turnView(delta,vertical){
+ if(Spectator.active){Spectator.look(delta,vertical);return}
+ lookPitch=clamp(lookPitch+vertical,-.34,.42);
+ if(driving)lookOffset=clamp(lookOffset+delta,-Math.PI,Math.PI);else player.a+=delta;
+}
 function stopLooking(){lookId=null}
 function releaseLook(e){if(e.pointerId===lookId)lookId=null}
 canvas.addEventListener('pointerup',releaseLook);canvas.addEventListener('pointercancel',releaseLook);canvas.addEventListener('lostpointercapture',releaseLook);

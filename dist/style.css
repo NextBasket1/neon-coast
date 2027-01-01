@@ -325,6 +325,12 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
 .spectating #spectatorLift{display:grid;gap:10px;position:fixed;z-index:4;right:max(18px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 16px)}
 #spectatorLift button{width:62px;height:56px;font-size:20px;touch-action:none}
 :root body.spectating.spectating.spectating :is(#hud,#objective,#actions,#pedals,#boost,#fight,#jump,#enter,#flight,#crosshair,#desktopHint,#lookHint,#speed,#raidAction,#routeStatus,#commBar){display:none!important}
-#spectatorForm{display:flex;gap:10px;margin:14px 0}#spectatorForm input{flex:1;min-width:0;font:18px system-ui;padding:12px;border-radius:10px;border:1px solid #ffffff40;background:#203d49;color:#fff;user-select:text}
-#spectatorError{color:#ffb2a5;min-height:20px}
+#spectatorForm,#spectatorNewForm{display:flex;gap:10px;margin:14px 0}#spectatorForm input,#spectatorNewForm input{flex:1;min-width:0;font:18px system-ui;padding:12px;border-radius:10px;border:1px solid #ffffff40;background:#203d49;color:#fff;user-select:text}
+#spectatorError,#spectatorNewError{color:#ffb2a5;min-height:20px}
 @media(pointer:fine) and (min-width:901px){.spectating #stick{display:none}}
+
+/* Full screen and captured mouse */
+#overlay #startFullscreen{background:#101f38ab;color:#fff;border:1.5px solid #fff8}
+#startFullscreen[hidden],#fullscreen[hidden]{display:none!important}
+.mouse-locked #game{cursor:none}
+.gamePanel :is(#spectatorForm,#spectatorNewForm) button{width:auto;flex:none;margin:0}

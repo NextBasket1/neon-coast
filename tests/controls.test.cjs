@@ -24,6 +24,15 @@ vm.runInContext(fs.readFileSync('dist/gamepad.js','utf8'),box);
  `,box);
  console.log('PASS: spectator code, free camera, protected player, following and return');
 
+ // A personal code can only be set from inside; the built-in code keeps working.
+ const store={};box.localStorage.getItem=k=>store[k]??null;box.localStorage.setItem=(k,v)=>{store[k]=v};
+ const code=text=>vm.runInContext(`Spectator.check('${text}')`,box),set=text=>vm.runInContext(`Spectator.change('${text}')`,box);
+ assert(await set('Mein-Code-99'),'Not without the mode');assert.equal(await code('Mein-Code-99'),false);
+ vm.runInContext('Spectator.start()',box);assert(await set('kurz'));assert.equal(await set('Mein-Code-99'),'');vm.runInContext('Spectator.stop()',box);
+ assert.equal(await code('mein code 99'),true);assert.equal(await code('Mein-Code-98'),false);
+ assert(Object.values(store).every(v=>!/mein/i.test(v)),'Only the hash is stored');
+ console.log('PASS: personal spectator code');
+
  // Controller: detection, analogue driving, buttons once per press and clean release.
  const pad={id:'Test Pad',connected:true,axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
  box.pad=pad;box.navigator={getGamepads:()=>[null,pad]};box.document.querySelectorAll=()=>[];
@@ -44,4 +53,20 @@ vm.runInContext(fs.readFileSync('dist/gamepad.js','utf8'),box);
  press(0,true);run('Pad.poll(.016,200);update(1/60)');assert(run('player.altitude>0'),'A jumps');press(0,false);
  box.navigator.getGamepads=()=>[];run('Pad.poll(.016,220)');assert(run('!Pad.connected'));
  console.log('PASS: controller detection, analogue input, single presses, dead zone and disconnect');
+ // Captured mouse: looks without a button, fires on foot, lets go for menus.
+ const on={},doc=box.document;let held=null,open=null;
+ doc.documentElement={requestFullscreen:async()=>{doc.fullscreenElement=doc.documentElement}};doc.addEventListener=(n,f)=>on[n]=f;doc.querySelector=()=>open;
+ doc.exitFullscreen=async()=>{doc.fullscreenElement=null;on.fullscreenchange()};doc.exitPointerLock=()=>{doc.pointerLockElement=null;on.pointerlockchange()};
+ box.matchMedia=()=>({matches:true});
+ vm.runInContext(fs.readFileSync('dist/mouse.js','utf8'),box);
+ run('canvas').requestPointerLock=()=>{doc.pointerLockElement=run('canvas');on.pointerlockchange()};
+ run('Mouse.init();paused=driving=false;firstPerson=true;touch.fire=false');await run('Mouse.toggle()');
+ assert(run('Mouse.locked'),'Full screen captures the mouse');
+ const yaw=run('player.a');on.mousemove({movementX:50,movementY:0});assert(run('player.a')>yaw);
+ on.mousedown({button:0});assert(run('touch.fire'));on.mouseup({button:0});assert(!run('touch.fire'));
+ on.mousedown({button:0});open={};run('Mouse.poll(1)');assert(!run('Mouse.locked||touch.fire'),'A menu gets the pointer and stops firing');
+ open=null;run('Mouse.poll(5000)');assert(run('Mouse.locked'),'Captured again after the menu');
+ run('Mouse.toggleFree();Mouse.poll(9000)');assert(!run('Mouse.locked'),'Tab keeps the mouse free');
+ await run('Mouse.toggle()');assert(!doc.fullscreenElement);
+ console.log('PASS: full screen, captured mouse, firing and menus');
 })().catch(e=>{console.error(e);process.exit(1)});

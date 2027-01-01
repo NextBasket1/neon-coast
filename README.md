@@ -33,6 +33,8 @@ Nach Änderungen zuerst den Build wiederholen und dann die Vorschau neu starten.
 | Feuern | F | Feuer | RT zu Fuß |
 | Karte, Jobs, Fahrzeuge, Heilen | Menü | Menü | Steuerkreuz |
 
+Am Computer startet B das Vollbild mit fester Maus. Tab gibt die Maus frei, Esc beendet das Vollbild.
+
 Ein Controller wird beim Verbinden automatisch erkannt. Manche Browser melden ihn erst nach dem ersten Tastendruck.
 
 ## Projekt

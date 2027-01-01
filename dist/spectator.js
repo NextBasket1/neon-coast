@@ -4,13 +4,28 @@
    changed by its user, so nothing secret or valuable may depend on this check. */
 const Spectator=(()=>{
  const HASH='0943f8346c0fba5c7ac7d0e367417d91131b4fbf2ac18d65d66b3f418f71b6eb';
+ const KEY='neon-coast-spectator';
  const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',2330,2040,70,.35],['Neon Island',3300,1500,170,.75],['Ocean Drive',2160,900,60,1.57]];
  let on=false,cam3=null,kept=null,follow=null,taps=[],wait=0;
  async function check(text){
-  const clean=String(text).toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(!globalThis.crypto?.subtle)return false;
-  const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean));
-  return [...new Uint8Array(sum)].map(b=>b.toString(16).padStart(2,'0')).join('')===HASH;
+  const sum=await hash(text);if(!sum)return false;
+  let own=null;try{own=localStorage.getItem(KEY)}catch{}
+  // The original code always works, so a forgotten personal code locks nobody out.
+  return sum===HASH||!!own&&sum===own;
+ }
+ const clean=text=>String(text).toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');
+ async function hash(text){
+  if(!globalThis.crypto?.subtle)return '';
+  const sum=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(clean(text)));
+  return [...new Uint8Array(sum)].map(b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ // Only possible from inside the mode, and only the hash is stored.
+ async function change(text){
+  if(!on)return 'Öffne zuerst den Spectator-Modus.';
+  if(clean(text).length<8)return 'Nimm mindestens 8 Buchstaben oder Zahlen.';
+  const sum=await hash(text);if(!sum)return 'Das geht in diesem Browser nicht.';
+  try{localStorage.setItem(KEY,sum)}catch{return 'Der Browser konnte den Code nicht speichern.'}
+  return '';
  }
  function start(){
   if(on||!started||interior||onlineKnocked){if(interior)toast('Geh zuerst aus dem Gebäude.');return false}
@@ -93,6 +108,14 @@ const Spectator=(()=>{
    if(await check($('spectatorCode').value)){$('spectatorDialog').close();resumeGame();start();return}
    $('spectatorCode').value='';$('spectatorError').textContent='Der Code stimmt nicht.';
   });
+  const box=$('spectatorNewDialog'),shut=()=>{box.close();paused=false;keysClear()};
+  $('spectatorChange').onclick=()=>{$('spectatorNew').value='';$('spectatorNewError').textContent='';openPanel('spectatorNewDialog')};
+  $('spectatorNewClose').onclick=shut;
+  box.addEventListener('cancel',e=>{e.preventDefault();shut()});box.addEventListener('keydown',e=>e.stopPropagation());
+  $('spectatorNewForm').addEventListener('submit',async e=>{
+   e.preventDefault();const error=await change($('spectatorNew').value);
+   $('spectatorNewError').textContent=error;if(!error){shut();toast('Neuer Code gespeichert.')}
+  });
   $('spectatorExit').onclick=stop;$('spectatorFollow').onclick=next;
   for(const [name,x,y,z,yaw] of places){
    const b=document.createElement('button');b.textContent=name;
@@ -101,5 +124,5 @@ const Spectator=(()=>{
   }
   hold('spectatorUp','rise');hold('spectatorDown','descend');
  }
- return {get active(){return on},start,stop,look,next,update,view,init,check,tap,get camera(){return cam3}};
+ return {get active(){return on},start,stop,look,next,update,view,init,check,change,tap,get camera(){return cam3}};
 })();
