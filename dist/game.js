@@ -521,8 +521,10 @@ function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(missi
  meetings(target);
  for(const p of people){
   tickPedestrianImpact(p,dt);if(p.officer||p.downUntil>clock)continue;
-  for(const c of bodies)if(hitPedestrian(c,p))break;if(p.downUntil>clock)continue;
-  pushPersonOut(p,bodies);if(p.hp<=0){p.hp=65;p.angryUntil=0;p.a+=Math.PI}
+  // Only vehicles in reach can touch a pedestrian.
+  const close=[];for(const c of bodies)if(Math.abs(c.x-p.x)<90&&Math.abs(c.y-p.y)<90)close.push(c);
+  for(const c of close)if(hitPedestrian(c,p))break;if(p.downUntil>clock)continue;
+  if(close.length)pushPersonOut(p,close);if(p.hp<=0){p.hp=65;p.angryUntil=0;p.a+=Math.PI}
   const oldX=p.x,oldY=p.y;streetLife(p,dt,target);stepPose(p,oldX,oldY,p.angryUntil>clock||p.fleeUntil>clock);
  }
  heat=Math.max(0,heat-dt*.032);spawnTimer-=dt;if(heat>.7&&spawnTimer<0&&cops.length<Math.ceil(heat)){const patrol=createPatrol(target);if(patrol)cops.push(patrol);spawnTimer=5}

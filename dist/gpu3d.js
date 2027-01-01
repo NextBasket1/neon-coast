@@ -375,22 +375,23 @@
    lit=mix(ocean,reflection,.34+.43*rim)+sun*day*pow(max(0.,dot(R,L)),145.)*1.16;
  }
  lit+=glow*(.24+base*.8);
- // At night the asphalt mirrors lit windows and neon as long, broken streaks.
+ // At night the asphalt mirrors lit façades as long, soft streaks.
  if(vMaterial==1.&&detail>.61&&night>.08&&distanceToEye<360.){
-  vec3 grain=texture(surface,vWorld.xy/37.).rgb;
-  vec3 R=normalize(reflect(-V,vec3(0.,0.,1.))+vec3((grain.rg-.5)*.13,0.));
-  float fade=(1.-smoothstep(210.,360.,distanceToEye))*pow(1.-max(V.z,0.),2.5)*(.35+.9*grain.b);
-  for(int i=0;i<7;i++){
-   vec3 probe=vWorld+R*(14.+float(i)*(20.+float(i)*6.));
+  float grain=texture(surface,vWorld.xy/61.).g;
+  vec3 R=reflect(-V,vec3(0.,0.,1.));
+  float fade=(1.-smoothstep(190.,360.,distanceToEye))*pow(1.-max(V.z,0.),2.5)*(.55+.45*grain);
+  vec3 glow=vec3(0.);float open=1.;
+  for(int i=0;i<8;i++){
+   vec3 probe=vWorld+R*(12.+float(i)*(17.+float(i)*5.));
    vec4 wall=textureLod(city,(probe.xy+128.)/vec2(5120.,5760.),0.);
-   if(wall.a*255.>probe.z){
-    vec2 grid=floor(vec2((probe.x+probe.y)/23.,probe.z/26.));
-    float id=hash(grid);
-    vec3 tone=mix(vec3(1.,.55,.22),mix(vec3(.18,.85,1.),vec3(1.,.2,.62),step(.5,fract(id*7.))),step(.72,id));
-    lit+=tone*step(.42,id)*fade*night*.34;
-    break;
-   }
+   float cover=smoothstep(-16.,26.,wall.a*255.-probe.z)*open;
+   // Slow waves along the wall stand for groups of lit windows.
+   float lights=.5+.5*sin((probe.x+probe.y)*.11)*sin(probe.z*.13+(probe.x-probe.y)*.043);
+   float hue=.5+.5*sin((probe.x+probe.y)*.019);
+   glow+=mix(vec3(1.,.58,.26),vec3(.28,.72,1.),hue*.7)*lights*cover;
+   open*=1.-cover;
   }
+  lit+=glow*fade*night*.13;
  }
  // Near traffic casts a soft contact shadow and lights the road at night.
  if(indoors<.5&&vWorld.z<1.3&&distanceToEye<420.){
@@ -777,7 +778,7 @@
    for(const d of [-1,1]){
     const v=y+d*70;
     box(o,x-6,v-4,12,8,-2,142,'#e8654f');box(o,x-7.5,v-5.5,15,11,-2,7,'#c9cdc3',3);box(o,x-7,v-5,14,10,142,146,'#f2e9da');
-    box(o,x-6.4,v-d*4.3-.3,12.8,.6,12,136,d>0?'#ff5f8f':'#37e0ef',12);
+    box(o,x-.8,v-d*4.3-.3,1.6,.6,12,136,d>0?'#ff5f8f':'#37e0ef',12);
    }
    for(const z of [62,126])box(o,x-4,y-66,8,132,z,z+8,'#e8654f');
    mark(start,x,y,110);
@@ -813,11 +814,11 @@
    wall(102,12,105,12,'#39464c');face(o,ring(105,12),'#39464c');wall(105,6,117,6,'#ffe9a8',12);wall(117,8.5,128,.4,'#b93d31');
    box(o,x-4,b.y-.2,8,1,0,17,'#39464c');return;
   }
-  const levels=b.height>30?2:1,dark=b.color;
+  const levels=b.height>30?2:1,dark=b.color,upper=['#4f6f86','#a3803a','#8a4436','#4b7062','#67707a'][Math.floor(b.x*.11+b.y*.07)%5];
   for(let n=0;n<levels;n++){
    const z=n*23,inset=n*1.5,X=b.x+inset,w=b.w-inset*2;
-   box(o,X,b.y,w,b.h,z,z+22.4,n?'#5d6f78':dark,0);
-   for(let u=2;u<w-2;u+=4.6)for(const v of [b.y-.35,b.y+b.h-.15])box(o,X+u,v,2.1,.5,z+1.6,z+21,n?'#6d818b':dark,5);
+   box(o,X,b.y,w,b.h,z,z+22.4,n?upper:dark,0);
+   for(let u=2;u<w-2;u+=4.6)for(const v of [b.y-.35,b.y+b.h-.15])box(o,X+u,v,2.1,.5,z+1.6,z+21,n?upper:dark,5);
    for(const u of [X-.3,X+w-.4])for(let v=2;v<b.h-2;v+=5.3)box(o,u,b.y+v,.7,.9,z+1.5,z+21,'#dcdcd2',5);
   }
  }
@@ -901,11 +902,55 @@
  }
  function polygonColumn(o,x,y,z,r,h,c,n=8){const top=[],bottom=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n;top.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z+h]);bottom.push([x+Math.cos(a)*r,y+Math.sin(a)*r,z]);}face(o,top,c);for(let i=0;i<n;i++)face(o,[bottom[i],bottom[(i+1)%n],top[(i+1)%n],top[i]],c)}
  function crown(o,x,y,z,r,c){const n=8;for(let ring=0;ring<3;ring++){const a=-Math.PI/2+ring*Math.PI/3,b=a+Math.PI/3;for(let i=0;i<n;i++){const u=i*Math.PI*2/n,v=(i+1)*Math.PI*2/n;face(o,[[x+Math.cos(u)*Math.cos(a)*r,y+Math.sin(u)*Math.cos(a)*r,z+Math.sin(a)*r],[x+Math.cos(v)*Math.cos(a)*r,y+Math.sin(v)*Math.cos(a)*r,z+Math.sin(a)*r],[x+Math.cos(v)*Math.cos(b)*r,y+Math.sin(v)*Math.cos(b)*r,z+Math.sin(b)*r],[x+Math.cos(u)*Math.cos(b)*r,y+Math.sin(u)*Math.cos(b)*r,z+Math.sin(b)*r]],c,6)}}}
+ // Vertices go straight into one growing typed array instead of a new list per frame.
+ const pen={data:new Float32Array(1<<18),length:0,push(...v){
+  if(this.length+v.length>this.data.length){const more=new Float32Array(this.data.length*2);more.set(this.data);this.data=more}
+  for(let i=0;i<v.length;i++)this.data[this.length++]=v[i];
+ }};
+ function reserve(n){if(pen.length+n>pen.data.length){const more=new Float32Array(Math.max(pen.data.length*2,pen.length+n));more.set(pen.data);pen.data=more}}
+ // People further away keep their pose for a few hundredths of a second. Their
+ // position and direction still change on every frame, so they never stutter.
+ const poses=new Map();let posesSwept=0;
+ function personPose(p,d,s){
+  const detail=d<100+80*(s.detail??1)||p.own,id=p.own||p.officer?null:p.look!==undefined?'n'+p.look:p.id?'p'+p.id:null;
+  const state=id===null?'':[detail,p.down,p.swimming,p.walking,p.firing,p.punching,p.jumping,p.heldWeapon?.name,p.color,p.speechUntil>s.time,Math.round((p.depth||0)*20)].join();
+  const hold=d<70?0:d<180?.034:.067,old=id===null?null:poses.get(id);
+  if(old&&old.state===state&&s.time>=old.time&&s.time-old.time<hold){old.used=s.time;return old.data}
+  const list=[];
+  for(const f of root.City3D.personMesh(p,s.time,detail))face(list,f.pts,f.color,0,.84+Math.min(1.2,f.light)*.14,f.normals);
+  const data=new Float32Array(list);
+  if(id!==null){
+   poses.set(id,{state,time:s.time,used:s.time,data});
+   if(Math.abs(s.time-posesSwept)>5){posesSwept=s.time;for(const [k,v] of poses)if(Math.abs(s.time-v.used)>5)poses.delete(k)}
+  }
+  return data;
+ }
+ function personScene(o,p,d,s){
+  const mesh=personPose(p,d,s),a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);
+  const moving=!p.down&&(typeof p.walking==='boolean'?p.walking:!p.remote),phase=s.time*8+(p.x+p.y)*.035;
+  const bob=moving?(1-Math.cos(phase*2))*.18:0,sway=moving?Math.sin(phase)*.12:0,lift=p.altitude||0;
+  const fast=o===pen;if(fast)reserve(mesh.length);
+  const to=fast?pen.data:new Float32Array(mesh.length);let k=fast?pen.length:0;
+  for(let i=0;i<mesh.length;i+=10,k+=10){
+   const x=mesh[i],z=mesh[i+2],y=mesh[i+1]+sway*Math.max(0,z-9.36)/15.84;
+   to[k]=p.x+x*ca-y*sa;to[k+1]=p.y+x*sa+y*ca;to[k+2]=z+lift+bob*Math.min(1,z/10.08);
+   to[k+3]=mesh[i+3];to[k+4]=mesh[i+4];to[k+5]=mesh[i+5];to[k+6]=mesh[i+6];
+   to[k+7]=mesh[i+7]*ca-mesh[i+8]*sa;to[k+8]=mesh[i+7]*sa+mesh[i+8]*ca;to[k+9]=mesh[i+9];
+  }
+  if(fast)pen.length=k;else for(const v of to)o.push(v);
+ }
  function dynamicScene(s,sceneryOnly=false){
   const co=Math.cos(s.yaw),si=Math.sin(s.yaw),halfAngle=Math.tan((s.fov||74)*Math.PI/360);
-  const o=[];for(const p of s.sprites){if(!sceneryOnly&&(p.kind==='palm'||p.kind==='tree'||p.kind==='lamp'))continue;const d=sceneryOnly?0:Math.hypot(p.x-s.x,p.y-s.y);if(d>1100)continue;const depth=sceneryOnly?0:(p.x-s.x)*co+(p.y-s.y)*si;
+  const o=s.pen||[];for(const p of s.sprites){if(!sceneryOnly&&(p.kind==='palm'||p.kind==='tree'||p.kind==='lamp'))continue;const d=sceneryOnly?0:Math.hypot(p.x-s.x,p.y-s.y);if(d>1100)continue;const depth=sceneryOnly?0:(p.x-s.x)*co+(p.y-s.y)*si;
   if(!sceneryOnly&&!p.own&&(depth< -90||Math.abs((p.y-s.y)*co-(p.x-s.x)*si)>Math.max(depth,0)*halfAngle+145))continue;
-  if(p.kind==='car'||p.kind==='person'){const detail=d<(p.kind==='person'?100+80*(s.detail??1):180+100*(s.detail??1))||p.own,mesh=p.kind==='car'?root.City3D.transportMesh(p,s.time,detail):root.City3D.personMesh(p,s.time,detail),a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),moving=p.kind==='person'&&!p.down&&(typeof p.walking==='boolean'?p.walking:!p.remote),phase=s.time*8+(p.x+p.y)*.035,bob=moving?(1-Math.cos(phase*2))*.18:0,sway=moving?Math.sin(phase)*.12:0;for(const f of mesh){const mat=p.kind==='car'?(f.color==='#31556a'||f.color==='#386b80'?4:f.color==='#fff3ce'||f.color==='#ef4e62'||f.color==='#ffb2b5'?7:f.color===p.color||f.color==='#9aaeb5'||f.color==='#98aeb4'||f.color==='#a5bac1'?5:0):0;face(o,f.pts.map(([x,y,z])=>{y+=sway*Math.max(0,z-9.36)/15.84;return[p.x+x*ca-y*sa,p.y+x*sa+y*ca,z+(p.altitude||0)+bob*Math.min(1,z/10.08)]}),f.color,mat,.84+Math.min(1.2,f.light)*.14,f.normals?.map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]))}}
+  if(p.kind==='person')personScene(o,p,d,s);
+  else if(p.kind==='car'){
+   const detail=d<180+100*(s.detail??1)||p.own,a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);
+   for(const f of root.City3D.transportMesh(p,s.time,detail)){
+    const mat=f.color==='#31556a'||f.color==='#386b80'?4:f.color==='#fff3ce'||f.color==='#ef4e62'||f.color==='#ffb2b5'?7:f.color===p.color||f.color==='#9aaeb5'||f.color==='#98aeb4'||f.color==='#a5bac1'?5:0;
+    face(o,f.pts.map(([x,y,z])=>[p.x+x*ca-y*sa,p.y+x*sa+y*ca,z+(p.altitude||0)]),f.color,mat,.84+Math.min(1.2,f.light)*.14,f.normals?.map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]));
+   }
+  }
   else if(p.kind==='palm'){
    const lx=p.leanX||0,ly=p.leanY||0,crown=p.crown||1;
    // Bend the trunk out toward the free side, never move its roots into traffic.
@@ -936,7 +981,7 @@
   else if(p.kind==='lamp'){const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);for(const f of root.City3D.lampMesh(p))face(o,f.pts.map(([x,y,z])=>[p.x+x*ca-y*sa,p.y+x*sa+y*ca,z]),f.color,f.color==='#ffefba'?7:0)}
   else if(p.kind==='pickup'){box(o,p.x-5,p.y-5,10,10,3,13,'#73bc83',7)}else if(p.kind==='estate'){box(o,p.x-3,p.y-3,6,6,0,15,p.owned?'#64b283':'#c4ac75',7)}
  }
- const route=s.routePoints||[];for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<.1)continue;const x=-(b.y-a.y)/len*2.5,y=(b.x-a.x)/len*2.5;face(o,[[a.x+x,a.y+y,.19],[b.x+x,b.y+y,.19],[b.x-x,b.y-y,.19],[a.x-x,a.y-y,.19]],'#5bc1df',7)}return new Float32Array(o)}
+ const route=s.routePoints||[];for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<.1)continue;const x=-(b.y-a.y)/len*2.5,y=(b.x-a.x)/len*2.5;face(o,[[a.x+x,a.y+y,.19],[b.x+x,b.y+y,.19],[b.x-x,b.y-y,.19],[a.x-x,a.y-y,.19]],'#5bc1df',7)}return s.pen?o:new Float32Array(o)}
  function bind(buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,STRIDE,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,STRIDE,24);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.FLOAT,false,STRIDE,28)}
  // One persistent GPU mesh per model and detail level. Both passes share the
  // same transforms. A frame uploads only 48 bytes per instance.
@@ -1034,7 +1079,7 @@
     gl.uniform1f(at(pr,'elapsed'),s.time||0);
    }
    const {groups,rest}=splitScene(s);prepare(groups);
-   const vertices=dynamicScene({...s,sprites:rest}),dynamicCount=vertices.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.DYNAMIC_DRAW);const center=[Math.round(s.x/16)*16,Math.round(s.y/16)*16,0];
+   pen.length=0;dynamicScene({...s,sprites:rest,pen});const dynamicCount=pen.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.data.subarray(0,pen.length),gl.DYNAMIC_DRAW);const center=[Math.round(s.x/16)*16,Math.round(s.y/16)*16,0];
    if(!s.inside&&(s.daylight??1)>.06&&(s.detail??1)>.61){
    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFB);gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT);gl.colorMask(false,false,false,false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,3);gl.useProgram(shadowProgram);lightUniforms(shadowProgram);gl.uniform3fv(at(shadowProgram,'shadowCenter'),center);drawStatic(s,true,Math.min(1100,500/Math.max(.2,sun[2])+40));bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);drawInstances(groups);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);
    }
