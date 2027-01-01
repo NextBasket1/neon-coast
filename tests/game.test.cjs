@@ -7,8 +7,9 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
 // Run against the complete world before any test changes the buildings.
 {
  const {trees,buildings,lamps}=vm.runInContext('({trees,buildings,lamps})',box);
- assert.equal(trees.length,230,'Keep the full palm population');
- assert.equal(buildings.length,173,'Do not remove buildings to make room for palms');
+ const old=b=>b.x<2300&&b.y<3600;
+ assert.equal(trees.filter(old).length,230,'Keep the full palm population');
+ assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
  const renderer={};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
  const gap=(x,y,b)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
  for(const t of trees){
@@ -42,7 +43,8 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
    const d=scene([b]);
    for(let i=ground;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
   }
-  assert.equal(lamps.length,100,'Keep every street lamp');
+  assert.equal(lamps.filter(l=>l.x<2300&&l.y<3600).length,100,'Keep every street lamp');
+  assert.equal(lamps.length,136,'Bay City, harbour and island are lit too');
   for(const l of lamps){
    assert(l.x%360-1.75>=66,'Lamp base stays on the pavement');
    const ca=Math.cos(l.a),sa=Math.sin(l.a),near=solid.filter(([x,y])=>x[0]<l.x+15&&x[1]>l.x-15&&y[0]<l.y+15&&y[1]>l.y-15);
@@ -51,9 +53,9 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
     assert(!near.some(s=>s.every((r,k)=>r[0]<part[k][1]&&r[1]>part[k][0])),'Street lamp must not intersect a building or awning');
    }
   }
-  console.log('PASS: all 100 street lamps clear of buildings and awnings');
+  console.log('PASS: all 136 street lamps clear of buildings and awnings');
  }
- console.log('PASS: all 230 palms outside 173 buildings, including whole crowns, roof overhangs and shop awnings');
+ console.log('PASS: every palm outside all buildings, old city unchanged, including whole crowns, roof overhangs and shop awnings');
 }
 {
  const gpu={};vm.createContext(gpu);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpu);
@@ -235,7 +237,7 @@ vm.runInContext(`
 // GPU scene data stays finite and retains the same collision-world dimensions.
 const gpuBox={City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
 const gpuState={inside:false,x:1080,y:1260,yaw:-Math.PI/2,time:1,detail:1,boxes:[{x:70,y:70,w:120,h:150,height:95,color:'#b7c7c9'}],pools:[],sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#91b5a0',own:true},{kind:'palm',x:1150,y:1200}],routePoints:[{x:1080,y:1260},{x:1080,y:900}]};
-for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||data[i]===10||data[i]===11),'Known surface material');}
+for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||data[i]===10||data[i]===11||data[i]===12),'Known surface material');}
 console.log('PASS: GPU outdoor/indoor geometry, dynamic vehicle/palm/route buffers and finite material attributes');
 
 gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpuBox.CityGPU.draw({},1280,720,1,gpuState)===false,'Unsupported GPU cleanly requests Canvas fallback');console.log('PASS: unsupported WebGL requests compatible renderer without throwing');
@@ -505,7 +507,7 @@ mission=interior=null;people.length=cops.length=cars.length=0;resetPoliceFight()
 
 vm.runInContext(`{
 mission=interior=null;driving=paused=onlineKnocked=false;started=true;health=100;resetPoliceFight();cops.length=cars.length=0;player.altitude=0;
-assert(SIZE===3600&&buildings.some(b=>b.y>3000)&&gardens.length>=12&&gardens.some(g=>g.pool),'Larger city includes gardens and pools');assert(RoadRouter.YS.at(-1)>3500);const south=RoadRouter.route({x:1080,y:1260},{x:1080,y:3240},outsideBlocked);assert(south&&south.points.at(-1).y===3240,'GPS reaches southern district');
+assert(SIZE===5400&&buildings.some(b=>b.y>3000)&&gardens.length>=12&&gardens.some(g=>g.pool),'Larger city includes gardens and pools');assert(RoadRouter.YS.at(-1)>3500);const south=RoadRouter.route({x:1080,y:1260},{x:1080,y:3240},outsideBlocked);assert(south&&south.points.at(-1).y===3240,'GPS reaches southern district');
 Object.assign(player,{...bankSite.entry,a:-Math.PI/2});const before=cash;useDoor();assert(interior?.heist&&mission.type==='bank','Bank can be entered without selecting a job');for(const g of interior.guards)hitGuard(g,999);mission.stage='open';Object.assign(player,counterPos);heistAction();assert(cash===before+activities.bank.reward&&mission.paid,'Cash paid immediately');heistAction();assert(cash===before+activities.bank.reward,'Loot cannot be paid twice');mission.timer=.01;clock+=2;updateRoom(.1);assert(interior&&mission.paid,'Paid loot does not expire');Object.assign(player,exitPos);heistAction();assert(!mission&&!interior&&cash===before+activities.bank.reward,'No escape zone required');
 Object.assign(player,{x:1080,y:1260});car=newCar(1080,1260,0,'blue');cars.push(car);driving=true;chooseJob('taxi');assert(car.taxi&&car.color==='#efbb35'&&driving&&mission.type==='taxi','Taxi job supplies a taxi');endJob('test');
 cops.length=0;resetPoliceFight();policeRestUntil=0;driving=false;Object.assign(player,{x:1080,y:1260});const patrol=newCar(1080,1160,0,'white');cops.push(patrol);spawnOfficer(patrol);const cop=policeDuel.officer;assert(cop.heldWeapon===weapons[1],'Officer visibly carries pistol');cop.x=1080;cop.y=1160;const hp=health;clock+=2;updatePolice(.01,player);clock+=.7;updatePolice(.01,player);assert(health<hp&&cop.firingUntil>clock,'Police shoots from range');finishPoliceFight('escape');policeRestUntil=0;patrol.officer=null;patrol.x=1080;patrol.y=1160;patrol.a=.7;heat=2;const heading=patrol.a;player.a+=1;updatePolice(.01,player);assert(patrol.a===heading,'Stopped patrol does not rotate to face player');resetPoliceFight();console.log('PASS: expanded GPS, garden district, walk-in bank, instant single loot payment, taxi vehicle, ranged police and stationary heading');
@@ -628,7 +630,7 @@ vm.runInContext(`
 {
  const api=gpuBox.CityGPU,tex=api.surfacePixels(),city=api.districtPixels(gpuState.boxes);
  assert(tex.length===256*256*4&&tex[51]===255&&tex[80]!==tex[88]);
- assert(city[(25*256+25)*4+3]===95&&city[3]===0);
+ assert(city[(25*512+25)*4+3]===95&&city[3]===0);
  for(const a of [-1.25,0,1.25]){
   const dir=api.solar({sunYaw:a,sunElevation:.27});
   assert(Math.abs(Math.hypot(...dir)-1)<1e-6&&Math.abs(Math.atan2(dir[1],dir[0])-a)<1e-5);

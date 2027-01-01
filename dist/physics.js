@@ -84,7 +84,7 @@
   const dir=Math.sign(horizontal?Math.cos(c.a):Math.sin(c.a));
   const across=Math.round(v/360),next=dir>0?Math.ceil(u/360):Math.floor(u/360);
   const x=horizontal?next:across,y=horizontal?across:next;
-  if(!dir||x<1||x>5||y<1||y>7||Math.abs(v-across*360)>64)return Infinity;
+  if(!dir||x<1||x>5||y<1||y>7&&y<10||y>13||Math.abs(v-across*360)>64)return Infinity;
   const phase=(seconds+(horizontal?10:0))%20;
   const gap=(next*360-u)*dir-90-spec(c).halfLength;
   if(phase<7.8||gap< -1||(phase<9.2&&gap<c.speed*c.speed/360))return Infinity;

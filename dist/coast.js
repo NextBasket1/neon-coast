@@ -34,7 +34,7 @@ const Coast=(()=>{
   const p=driving?car:player;
   document.body.classList.toggle('settled',clock>6);
   document.body.classList.toggle('mission-marker',!!(firstPerson&&mission?.type&&navigation?.source==='mission'));
-  const district=interior?'Innenraum':p.x>2000?'Ocean Drive':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Palm Park':'Downtown';
+  const district=interior?'Innenraum':p.x>3400?'Neon Island':p.x>2320?(Math.abs(p.y-BRIDGE.y)<70?'Neon Bridge':'Meer'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Ocean Drive':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Palm Park':'Downtown';
   updateText('district',district);
   updateText('cityClock',[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
   return{daylight,dusk,sunYaw:(12-hour)*Math.PI/12,sunElevation:Math.max(.075,sun*1.04)};
@@ -48,8 +48,11 @@ const Coast=(()=>{
   mc.fillStyle='#466762';mc.fillRect(0,0,2220*k,size);
   mc.fillStyle='#c5ab7d';mc.fillRect(2220*k,0,100*k,size);
   mc.fillStyle='#2183a0';mc.fillRect(2320*k,0,size,size);
-  mc.fillStyle='#233743';
-  for(let n=0;n<=10;n++){
+  const {x:ix,y:iy,w:iw,h:ih}=ISLAND;
+  mc.fillStyle='#c5ab7d';mc.fillRect((ix-30)*k,(iy-30)*k,(iw+60)*k,(ih+60)*k);mc.fillStyle='#466762';mc.fillRect((ix+45)*k,(iy+45)*k,(iw-90)*k,(ih-90)*k);
+  mc.fillStyle='#233743';mc.fillRect(2215*k,(BRIDGE.y-62)*k,1330*k,124*k);
+  for(const q of [3600,3960,4320])mc.fillRect((q-66)*k,1734*k,road,852*k);for(const q of [1800,2160,2520])mc.fillRect(3534*k,(q-66)*k,852*k,road);
+  for(let n=0;n<=15;n++){
    if(n<7)mc.fillRect(n*BLOCK*k-road/2,0,road,size);
    mc.fillRect(0,n*BLOCK*k-road/2,2226*k,road);
   }
