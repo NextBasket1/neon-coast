@@ -24,13 +24,15 @@ vm.runInContext(fs.readFileSync('dist/gamepad.js','utf8'),box);
  `,box);
  console.log('PASS: spectator code, free camera, protected player, following and return');
 
- // A personal code can only be set from inside; the built-in code keeps working.
+ // A personal code can only be set from inside and then replaces the built-in one.
  const store={};box.localStorage.getItem=k=>store[k]??null;box.localStorage.setItem=(k,v)=>{store[k]=v};
  const code=text=>vm.runInContext(`Spectator.check('${text}')`,box),set=text=>vm.runInContext(`Spectator.change('${text}')`,box);
  assert(await set('Mein-Code-99'),'Not without the mode');assert.equal(await code('Mein-Code-99'),false);
  vm.runInContext('Spectator.start()',box);assert(await set('kurz'));assert.equal(await set('Mein-Code-99'),'');vm.runInContext('Spectator.stop()',box);
  assert.equal(await code('mein code 99'),true);assert.equal(await code('Mein-Code-98'),false);
  assert(Object.values(store).every(v=>!/mein/i.test(v)),'Only the hash is stored');
+ const kept={...store},key='neon-coast-spectator';store[key]='00000000.'+kept[key].split('.')[1];assert.equal(await code('Mein-Code-99'),false,'A new built-in code resets a forgotten one');
+ store[key]=kept[key].split('.')[1];assert.equal(await code('Mein-Code-99'),true,'Codes saved by version 48 stay valid');store[key]=kept[key];
  console.log('PASS: personal spectator code');
 
  // Controller: detection, analogue driving, buttons once per press and clean release.

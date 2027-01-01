@@ -9,7 +9,7 @@ function cameraProjection(width){return width/(2*Math.tan(cameraFov*Math.PI/360)
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d',{alpha:false}),map=document.getElementById('map'),mc=map.getContext('2d'),$=id=>document.getElementById(id);
 const SIZE=5400,BLOCK=360,ROAD=132,keys={},touch={x:0,y:0,gas:false,brake:false,boost:false,fire:false};let W=innerWidth,H=innerHeight,DPR=1,scale=1,started=false,paused=false,last=0,clock=0,toastUntil=0,heat=0,cash=0,health=100,cam={x:1260,y:1260},driving=true,car,mission=null,missionCount=0,spawnTimer=0,soundOn=false,ac=null,engine=null,gain=null;
 const cars=[],buildings=[],trees=[],people=[],cops=[],particles=[],lamps=[],gardens=[];const player={x:1260,y:1260,a:0,altitude:0};
-let vehicleId=0,punchUntil=0,nextPunch=0;
+let vehicleId=0,punchUntil=0,nextPunch=0,punchSide=1;
 let seed=8129;function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}function clamp(v,a,b){return Math.max(a,Math.min(b,v))}function angle(a){return Math.atan2(Math.sin(a),Math.cos(a))}
 // Between the curb (66) and the shop awnings (from 70).
 const LAMP_X=68;
@@ -81,9 +81,11 @@ for(const b of buildings){
  b.height=b.style==='tower'?39+floors*23:39+floors*27+(b.style==='terrace'?14:0);
 }
 function onRoad(x,y){return x%BLOCK<ROAD/2||x%BLOCK>BLOCK-ROAD/2||y%BLOCK<ROAD/2||y%BLOCK>BLOCK-ROAD/2||x>2170}
-// Ground for wheels and feet: the mainland, the bridge deck and the island.
+// Ground for wheels and feet: the mainland up to the sea wall behind the outer
+// pavement, the bridge deck and the island.
+const EDGE=92;
 function offLand(x,y,r=0){
- if(x>=12+r&&x<=2265-r&&y>=12+r&&y<=SIZE-12-r)return false;
+ if(x>=r-EDGE&&x<=2265-r&&y>=r-EDGE&&y<=SIZE+EDGE-r)return false;
  if(x>BRIDGE.from&&x<BRIDGE.to&&Math.abs(y-BRIDGE.y)<=BRIDGE.half-r)return false;
  return !(x>=ISLAND.x+r&&x<=ISLAND.x+ISLAND.w-r&&y>=ISLAND.y+r&&y<=ISLAND.y+ISLAND.h-r);
 }
@@ -217,13 +219,34 @@ function resolveVehicles(bodies){
  }
 }
 function pushPersonOut(p,vehicles){for(const c of vehicles){if(p===player&&clearsBody(c))continue;if(distance(p,c)>Math.hypot(VehiclePhysics.spec(c).halfLength+8,VehiclePhysics.spec(c).halfWidth+8))continue;if((c.altitude||0)>10)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),dx=p.x-c.x,dy=p.y-c.y,u=dx*fx+dy*fy,v=-dx*fy+dy*fx,spec=VehiclePhysics.spec(c),l=spec.halfLength+8,w=spec.halfWidth+8;let x=u,y=v;if(Math.abs(u)>=l||Math.abs(v)>=w)continue;if(l-Math.abs(u)<w-Math.abs(v))x=(u<0?-1:1)*l;else y=(v<0?-1:1)*w;const nx=c.x+x*fx-y*fy,ny=c.y+x*fy+y*fx;if(!blocked(nx,ny,7)){p.x=nx;p.y=ny}}}
+// Nobody gets up again after a deadly hit. The body stays where it fell. Once the
+// player has moved on, a new passer-by appears somewhere else instead.
+function fallDead(p){
+ if(!(p.downUntil>clock))p.downAt=clock;
+ p.downUntil=Infinity;p.diedAt=clock;p.angryUntil=p.fleeUntil=p.speechUntil=0;p.walking=false;
+}
+function fallAmount(p){
+ if(p.downUntil>clock)return clamp((clock-(p.downAt??-9))/.55,0,1);
+ return p.downUntil>0?clamp(1-(clock-p.downUntil)/.7,0,1):0;
+}
+function replaceDead(p,target){
+ const age=clock-p.diedAt,d=distance(p,target);
+ if(age<20||d<(age<150?420:0))return;
+ for(let n=0;n<12;n++){
+  const x=40+rand()*2080,y=40+rand()*(SIZE-80);
+  if(blocked(x,y,8)||waterDepth(x,y)||Math.hypot(x-target.x,y-target.y)<600)continue;
+  Object.assign(p,{x,y,a:rand()*Math.PI*2,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3});
+  if(Number.isFinite(p.look))p.look+=people.length+1;
+  return;
+ }
+}
 function punch(){
- if(driving||swimming()||clock<nextPunch)return;nextPunch=clock+.46;punchUntil=clock+.22;
+ if(driving||swimming()||clock<nextPunch)return;nextPunch=clock+.46;punchUntil=clock+.22;punchSide=-punchSide;
  const nearby=people.filter(p=>p.downUntil<=clock&&distance(p,player)<55).sort((a,b)=>distance(a,player)-distance(b,player));
  if(!nearby.length){beep(160);return}
  const p=nearby[0];player.a=Math.atan2(p.y-player.y,p.x-player.x);p.hp-=34;p.hitUntil=clock+.25;p.angryUntil=clock+12;upset(p);p.nextHit=Math.max(p.nextHit,clock+.65);
  const nx=p.x+Math.cos(player.a)*12,ny=p.y+Math.sin(player.a)*12;if(!blocked(nx,ny,7)){p.x=nx;p.y=ny}burst(p.x,p.y,'#ffe0ab',7);heat=clamp(heat+.28,0,5);beep(130);
- if(p.hp<=0){p.downUntil=clock+6;p.angryUntil=0;toast('Gegner kurz außer Gefecht. Die Polizei ist aufmerksam.')}else toast('Treffer! Abstand halten oder erneut schlagen.');
+ if(p.hp<=0){fallDead(p);toast('Gegner außer Gefecht. Die Polizei ist aufmerksam.')}else toast('Treffer! Abstand halten oder erneut schlagen.');
 }
 
 // Height above land remains a jump/vehicle coordinate. Immersion is derived
@@ -259,7 +282,7 @@ function personInWater(p){
 }
 function footBarrier(x,y,r=7){
  if(interior||x<=2265)return blocked(x,y,r);
- if(x>SEA_LIMIT||y<12||y>SIZE-12||insideBuilding(x,y,r))return true;
+ if(x>SEA_LIMIT||y<-EDGE||y>SIZE+EDGE||insideBuilding(x,y,r))return true;
  if(x>2330&&x<3430&&Math.abs(Math.abs(y-BRIDGE.y)-66)<r)return true;
  return x>2460&&moorings.some(m=>((x-m.x)/(12+r))**2+((y-m.y)/(34+r))**2<1);
 }
@@ -466,7 +489,7 @@ function hitPedestrian(c,p){
  if(p.downUntil>clock||!vehiclePersonImpact(c,p))return false;
  const speed=Math.abs(c.speed),dir=c.a+(c.speed<0?Math.PI:0);
  if(conversation?.pair.includes(p))endMeeting();
- speak(p,['Aua!','Du Verkehrsrowdy!','Pass doch auf!'],true);p.hp=Math.max(0,p.hp-Math.min(100,speed*.9));p.downUntil=clock+(p.hp<=0?6:1.6);p.hitUntil=clock+.3;p.angryUntil=0;
+ speak(p,['Aua!','Du Verkehrsrowdy!','Pass doch auf!'],true);p.hp=Math.max(0,p.hp-Math.min(100,speed*.9));p.downAt=clock;p.downUntil=clock+1.6;p.hitUntil=clock+.3;p.angryUntil=0;if(p.hp<=0)fallDead(p);
  p.a=dir;p.knockX=Math.cos(dir)*Math.min(220,35+speed*.8);p.knockY=Math.sin(dir)*Math.min(220,35+speed*.8);p.knockV=Math.min(68,18+speed*.3);p.altitude=.01;
  c.speed*=.86;if(c===car&&driving)heat=clamp(heat+.4,0,5);burst(p.x,p.y,'#e1cbb0',6);return true
 }
@@ -507,7 +530,10 @@ function stepPose(p,x,y,running){
  p.stepPhase=((p.stepPhase||0)+d*Math.PI/(2*.72*(running?4.7:3.1)))%(Math.PI*2);
 }
 function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(mission?.type)endJob('Auftrag gescheitert.');car.speed=0;return}if(interior){updateRoom(dt);return}if(clock>toastUntil)$('toast').classList.remove('show');const target=driving?car:player;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d,up=keys.ArrowUp||keys.w,down=keys.ArrowDown||keys.s;let gas=(up||touch.gas)?1:0,brake=(down||touch.brake)?1:0,steer=(right?1:0)-(left?1:0)+touch.x;
- if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90)}car.speed*=-.28}
+ if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else if(car.vehicleType==='helicopter'&&car.altitude>3&&!offLand(nx,ny)){
+ // Clear the roof instead of bouncing off an invisible wall in the air.
+ car.speed*=Math.exp(-3.5*dt);const higher=car.altitude+58*dt;if(higher<=CEILING&&!vehicleBlocked({...car,altitude:higher},car.x,car.y))car.altitude=higher;
+ }else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90)}car.speed*=-.28}
  if(boost&&['car','motorcycle'].includes(car.vehicleType)&&rand()>.5)burst(car.x-Math.cos(car.a)*24,car.y-Math.sin(car.a)*24,'#92ddff',2);
  }else{const px=player.x,py=player.y;let dx=(right?1:0)-(left?1:0)+touch.x,dy=(down?1:0)-(up?1:0)+touch.y;
  if(firstPerson){moveFirstPerson(dt);dx=dy=0}
@@ -539,11 +565,11 @@ function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(missi
  if(driving)moveSlide(car,dt);
  meetings(target);
  for(const p of people){
-  tickPedestrianImpact(p,dt);if(p.officer||p.downUntil>clock)continue;
+  tickPedestrianImpact(p,dt);if(p.diedAt!==undefined&&!p.officer){replaceDead(p,target);continue}if(p.officer||p.downUntil>clock)continue;
   // Only vehicles in reach can touch a pedestrian.
   const close=[];for(const c of bodies)if(Math.abs(c.x-p.x)<90&&Math.abs(c.y-p.y)<90)close.push(c);
   for(const c of close)if(hitPedestrian(c,p))break;if(p.downUntil>clock)continue;
-  if(close.length)pushPersonOut(p,close);if(p.hp<=0){p.hp=65;p.angryUntil=0;p.a+=Math.PI}
+  if(close.length)pushPersonOut(p,close);if(p.downUntil&&p.downUntil>clock-.7)continue;
   const oldX=p.x,oldY=p.y;streetLife(p,dt,target);stepPose(p,oldX,oldY,p.angryUntil>clock||p.fleeUntil>clock);
  }
  heat=Math.max(0,heat-dt*.032);spawnTimer-=dt;if(heat>.7&&spawnTimer<0&&cops.length<Math.ceil(heat)){const patrol=createPatrol(target);if(patrol)cops.push(patrol);spawnTimer=5}

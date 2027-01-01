@@ -7,7 +7,7 @@ const combatWeapons=[{damage:35,range:800,delay:550},{damage:22,range:480,delay:
 const defaultAppearance={shirt:'#7bcdb1',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'};
 function appearance(p){return Object.fromEntries(Object.entries(defaultAppearance).map(([k,v])=>[k,typeof p?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k])?p[k]:v]))}
 function savedAppearance(raw){try{return appearance(JSON.parse(raw))}catch{return appearance(null)}}
-function position(p){return [num(p.x,0,5400,1080),num(p.y,0,5400,1260),num(p.a,-10000,10000,0),p.driving?1:0,p.inside?1:0,['car','skateboard','bicycle','motorcycle','helicopter'].includes(p.vehicleType)?p.vehicleType:'car',num(p.altitude,0,p.driving?180:72,0)]}
+function position(p){return [num(p.x,-100,5500,1080),num(p.y,-100,5500,1260),num(p.a,-10000,10000,0),p.driving?1:0,p.inside?1:0,['car','skateboard','bicycle','motorcycle','helicopter'].includes(p.vehicleType)?p.vehicleType:'car',num(p.altitude,0,p.driving?340:72,0)]}
 function wallBetween(a,b){const dx=b.x-a.x,dy=b.y-a.y;for(const w of COMBAT_WALLS){let lo=0,hi=1;for(const [o,d,l,h] of [[a.x,dx,w.x,w.x+w.w],[a.y,dy,w.y,w.y+w.h]]){if(Math.abs(d)<1e-8){if(o<l||o>h){lo=2;break}}else{let n=(l-o)/d,f=(h-o)/d;if(n>f)[n,f]=[f,n];lo=Math.max(lo,n);hi=Math.min(hi,f)}}if(lo<=hi&&hi>0&&lo<1)return true}return false}
 async function lobby(request,env){
  if(request.method!=='POST')return json({error:'Nur POST erlaubt'},405);if(!env.DB)return json({error:'Multiplayer-Datenbank nicht verfügbar'},503);

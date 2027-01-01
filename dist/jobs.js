@@ -251,7 +251,7 @@ function buildHeistRoom(){
 }
 function hitGuard(g,damage){
  g.hp=Math.max(0,g.hp-damage);g.hitUntil=clock+.16;g.down=!g.hp;
- if(g.down){g.walking=false;g.downUntil=Infinity}
+ if(g.down)fallDead(g)
  if(!interior.guards.some(q=>q.hp>0)){mission.stage='locked';toast('Geh nach vorne und gib den Code ein.')}
 }
 function tickHeist(dt){

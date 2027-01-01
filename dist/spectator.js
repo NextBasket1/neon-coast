@@ -9,9 +9,18 @@ const Spectator=(()=>{
  let on=false,cam3=null,kept=null,follow=null,taps=[],wait=0;
  async function check(text){
   const sum=await hash(text);if(!sum)return false;
-  let own=null;try{own=localStorage.getItem(KEY)}catch{}
-  // The original code always works, so a forgotten personal code locks nobody out.
-  return sum===HASH||!!own&&sum===own;
+  // A personal code replaces the built-in one in this browser.
+  return sum===(own()||HASH);
+ }
+ // Kept twice: a cookie also survives another port of the same computer. The mark
+ // ties it to the built-in code, so a new built-in code resets a forgotten one.
+ const MARK=HASH.slice(0,8)+'.';
+ function own(){
+  let saved='';try{saved=localStorage.getItem(KEY)||''}catch{}
+  if(!saved)try{saved=(document.cookie||'').split('; ').find(c=>c.startsWith(KEY+'='))?.slice(KEY.length+1)||''}catch{}
+  // Codes saved by version 48 had no mark.
+  if(/^[a-f0-9]{64}$/.test(saved))return saved;
+  return saved.startsWith(MARK)?saved.slice(MARK.length):'';
  }
  const clean=text=>String(text).toUpperCase().replace(/[^A-Z0-9ÄÖÜ]/g,'');
  async function hash(text){
@@ -24,7 +33,9 @@ const Spectator=(()=>{
   if(!on)return 'Öffne zuerst den Spectator-Modus.';
   if(clean(text).length<8)return 'Nimm mindestens 8 Buchstaben oder Zahlen.';
   const sum=await hash(text);if(!sum)return 'Das geht in diesem Browser nicht.';
-  try{localStorage.setItem(KEY,sum)}catch{return 'Der Browser konnte den Code nicht speichern.'}
+  try{document.cookie=KEY+'='+MARK+sum+'; max-age=34560000; path=/; SameSite=Strict'}catch{}
+  try{localStorage.setItem(KEY,MARK+sum)}catch{}
+  if(own()!==sum)return 'Der Browser konnte den Code nicht speichern.';
   return '';
  }
  function start(){

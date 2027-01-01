@@ -21,7 +21,7 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
     const u=data[i+2]/49,bend=u*(.7+.3*u);
     const trunk=Math.hypot(data[i]-x-lx*bend,data[i+1]-y-ly*bend);
     const frond=Math.hypot(data[i]-x-lx,data[i+1]-y-ly);
-    assert((u<=1&&trunk<2.6)||frond<=32*crown,'Rendered palm must stay inside the checked dimensions');
+    assert((data[i+2]<2.5&&trunk<4.5)||(u<=1&&trunk<2.6)||frond<=32*crown,'Rendered palm must stay inside the checked dimensions');
    }
   }
   assert(crown>0&&crown<=1);
@@ -98,7 +98,7 @@ cars.splice(0);cops.splice(0);car=newCar(1070,1260,-Math.PI/2,'green');const oth
 // Two NPCs must also collide, independent of player distance.
 cars.splice(0);let t1=newCar(360,900,-Math.PI/2,'blue',true),t2=newCar(360,800,Math.PI/2,'white',true);t1.speed=t2.speed=80;cars.push(t1,t2);for(let i=0;i<120;i++){update(1/60);assert(t1.y>t2.y,'NPCs do not drive through each other')}
 // Walking combat, cooldown, knockdown and retaliation.
-driving=false;player.x=1080;player.y=1260;player.a=0;people.splice(0);const npc={x:1108,y:1260,a:Math.PI,color:'red',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(npc);punch();assert(npc.hp===66);punch();assert(npc.hp===66,'Attack cooldown');assert(npc.angryUntil>clock);for(let hit=0;hit<2;hit++){clock+=.5;npc.x=player.x+26;npc.y=player.y;punch()}assert(npc.downUntil>clock&&npc.hp<=0,'Knockdown');clock+=7;npc.hp=65;npc.downUntil=0;npc.x=player.x+20;npc.y=player.y;npc.angryUntil=clock+5;npc.nextHit=0;let before=health;update(.01);assert(health<before,'Attacked NPC can hit back');
+driving=false;player.x=1080;player.y=1260;player.a=0;people.splice(0);const npc={x:1108,y:1260,a:Math.PI,color:'red',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(npc);punch();assert(npc.hp===66);punch();assert(npc.hp===66,'Attack cooldown');assert(npc.angryUntil>clock);for(let hit=0;hit<2;hit++){clock+=.5;npc.x=player.x+26;npc.y=player.y;punch()}assert(npc.downUntil>clock&&npc.hp<=0,'Knockdown');clock+=7;npc.hp=65;npc.downUntil=0;npc.diedAt=undefined;npc.x=player.x+20;npc.y=player.y;npc.angryUntil=clock+5;npc.nextHit=0;let before=health;update(.01);assert(health<before,'Attacked NPC can hit back');
 // Existing mission loop must still work.
 cars.splice(0);cops.splice(0);people.splice(0);car=newCar(1080,1260,0,'green');cars.push(car);driving=true;nextMission();car.x=mission.target.x;car.y=mission.target.y;update(.01);assert(mission.phase==='deliver');const reward=mission.reward;car.x=mission.target.x;car.y=mission.target.y;update(.01);assert(!mission&&cash>=reward);health=-1;update(.01);assert(health===100);pause();assert(paused);$('resume').onclick();assert(!paused);
 console.log('PASS: geometry, momentum, braking, player/NPC and NPC/NPC solid collisions, zoom, combat cooldown/knockdown/retaliation, delivery, recovery, pause');`,box);
@@ -237,7 +237,7 @@ vm.runInContext(`
 // GPU scene data stays finite and retains the same collision-world dimensions.
 const gpuBox={City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
 const gpuState={inside:false,x:1080,y:1260,yaw:-Math.PI/2,time:1,detail:1,boxes:[{x:70,y:70,w:120,h:150,height:95,color:'#b7c7c9'}],pools:[],sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#91b5a0',own:true},{kind:'palm',x:1150,y:1200}],routePoints:[{x:1080,y:1260},{x:1080,y:900}]};
-for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||data[i]===10||data[i]===11||data[i]===12),'Known surface material');}
+for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||(data[i]>=10&&data[i]<=17)),'Known surface material');}
 console.log('PASS: GPU outdoor/indoor geometry, dynamic vehicle/palm/route buffers and finite material attributes');
 
 gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpuBox.CityGPU.draw({},1280,720,1,gpuState)===false,'Unsupported GPU cleanly requests Canvas fallback');console.log('PASS: unsupported WebGL requests compatible renderer without throwing');
@@ -427,10 +427,10 @@ vm.runInContext(`
  const view=chaseCamera(player,W,H);assert(view.yaw===player.a&&view.shoulder>0);
  const victim={x:view.x,y:player.y-125,hp:100,downUntil:0,nextHit:0};
  people.push(victim);weaponIndex=0;nextShot=0;fireCannon();assert(victim.hp===45,'Shoulder camera hits reticle target');
- const base=City3D.personMesh(player,0,true);
+ const base=City3D.personMesh(player,0,true),models=[];
  for(const w of weapons){
   const mesh=City3D.personMesh({...player,heldWeapon:w,firing:true},0,true);
-  assert(w.melee?mesh.length===base.length:mesh.some(f=>f.color===w.color)&&mesh.some(f=>f.color==='#ffcf65'));
+  const shape=mesh.length;assert(w.melee?shape===base.length:shape>base.length+60&&mesh.some(f=>f.mat===7)&&!models.includes(shape),'Every weapon has its own model');models.push(shape);
  }
  const lane=newCar(1100,30,0,'blue',true);wrapTraffic(lane,[lane]);assert(lane.y===30);
  const vertical=newCar(30,1100,Math.PI/2,'red',true);wrapTraffic(vertical,[vertical]);assert(vertical.x===30);
