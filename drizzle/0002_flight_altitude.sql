@@ -1,0 +1,1 @@
+ALTER TABLE lobby_players ADD COLUMN altitude REAL NOT NULL DEFAULT 0;
