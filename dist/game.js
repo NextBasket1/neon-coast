@@ -129,17 +129,15 @@ for(let i=0;i<22;i++){
 people.forEach((p,i)=>{p.look=i;p.bag=i%5===2});
 // Benches along the pavements, at the same places where they are drawn.
 function streetBenches(){
- const list=[];
- for(let row=0;row<15;row++)for(let col=1;col<6;col++)for(const vertical of [false,true]){
-  if(!vertical&&!row)continue;
-  const x=col*BLOCK,y=row*BLOCK,k=Math.abs(Math.sin(x*.0131+y*.0177+(vertical?2:0))*43758.5)%1,v=(k>.5?-71.6:69.4)+.6,turn=k>.5?1:-1;
-  list.push({x:vertical?x+v:x+213.5,y:vertical?y+213.5:y+v,a:vertical?(turn>0?0:Math.PI):turn*Math.PI/2});
- }
- return list;
+ City3D.streetPosts?.([...lamps,...trees]);
+ return (City3D.streetPlan?.(buildings)||[]).filter(s=>s.bench).map(({x,y,vertical,bench:{u,side}})=>{
+  const v=side*70+.6*(side>0?1:-1),turn=side<0?1:-1;
+  return {x:vertical?x+v:x+u+8.5,y:vertical?y+u+8.5:y+v,a:vertical?(turn>0?0:Math.PI):turn*Math.PI/2};
+ });
 }
 // Some residents rest on a bench, alone or next to each other.
-{
- const benches=streetBenches(),resting=people.slice(0,110).filter((p,i)=>i%5===4);let n=0;
+function seatResidents(){
+ const benches=streetBenches(),resting=people.slice(0,110).filter((p,i)=>i%5===4);let n=0;if(!benches.length)return;
  for(const p of resting){
   const b=benches[(n*37+5)%benches.length],side=n%3===2?-1:1;n++;
   Object.assign(p,{x:b.x-Math.sin(b.a)*4*side,y:b.y+Math.cos(b.a)*4*side,a:b.a,sitting:true,walking:false,phone:n%2?'look':null,bag:false});
@@ -564,9 +562,9 @@ function stepPose(p,x,y,running){
  if(d<.00001||d>6)return;
  const yaw=p.a+(p===player?lookOffset:0),c=Math.cos(yaw),s=Math.sin(yaw);
  p.stepForward=(dx*c+dy*s)/d;p.stepSide=(dy*c-dx*s)/d;
- p.stepPhase=((p.stepPhase||0)+d*Math.PI/(2*.72*(running?4.7:3.1)))%(Math.PI*2);
+ p.stepPhase=((p.stepPhase||0)+d*Math.PI/(2*.72*(running?6:3.1)))%(Math.PI*2);
 }
-function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(mission?.type)endJob('Auftrag gescheitert.');car.speed=0;return}if(interior){updateRoom(dt);return}if(clock>toastUntil)$('toast').classList.remove('show');const target=driving?car:player;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d,up=keys.ArrowUp||keys.w,down=keys.ArrowDown||keys.s;let gas=(up||touch.gas)?1:0,brake=(down||touch.brake)?1:0,steer=(right?1:0)-(left?1:0)+touch.x;
+function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(dt);tickJump(dt);if(lobby&&onlineKnocked){if(mission?.type)endJob('Auftrag gescheitert.');car.speed=0;return}if(interior){updateRoom(dt);return}if(clock>toastUntil)$('toast').classList.remove('show');const target=driving?car:player;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d,up=keys.ArrowUp||keys.w,down=keys.ArrowDown||keys.s;let gas=(up||touch.gas)?1:0,brake=(down||touch.brake)?1:0,steer=(right?1:0)-(left?1:0)+touch.x;
  if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else if(car.vehicleType==='helicopter'&&car.altitude>3&&!offLand(nx,ny)){
  // Clear the roof instead of bouncing off an invisible wall in the air.
  car.speed*=Math.exp(-3.5*dt);const higher=car.altitude+58*dt;if(higher<=CEILING&&!vehicleBlocked({...car,altitude:higher},car.x,car.y))car.altitude=higher;

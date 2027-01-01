@@ -9,6 +9,8 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 - `dist/gpu3d.js` rendert die WebGL-Szene. `dist/view3d.js` enthält Figuren, Fahrzeuge und die Canvas-Ersatzdarstellung. Grafikoptionen stehen in `dist/graphics.js`.
 - `dist/physics.js` und `dist/mobility.js` behandeln Kollisionen und Fahrzeuge. `dist/jobs.js` und `dist/police.js` steuern Aufträge und Polizei.
 - `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur. `dist/p2p.js` enthält dieselben Lobbyregeln für direkte Verbindungen. Ändere beide gemeinsam, `tests/p2p.test.mjs` vergleicht ihre Antworten.
+- Bänke, Mülleimer, Briefkästen und Schilder verteilt `streetPlan` in `dist/view3d.js`. Darstellung und Spiel nutzen denselben Plan, `tests/life.test.cjs` prüft Abstand zu Häusern und Türen.
+- Schritte, Stimmen und Verkehrsgeräusche stehen in `dist/life.js` (`step`, `talk`, `around`).
 - Maßstab: 12,3 Einheiten sind ein Meter. Zimmergrößen und Möbel stehen in `furnishRoom` in `dist/experience.js`, gezeichnet werden sie von `furniturePart` und `roomDecor` in `dist/gpu3d.js`.
 - `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
 - `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.

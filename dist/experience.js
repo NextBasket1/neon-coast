@@ -195,11 +195,24 @@ function fireCannon(){
  const aimHeight=aimView?aimView.eye+aimView.pitch*H*(aimView.back+along)/cameraProjection(W)-(t.p.altitude||0):22+(firstPerson?lookPitch*H/(cameraProjection(W))*along:0);if(along>3&&along<wallDistance&&across<t.radius&&aimHeight>=0&&aimHeight<=(t.kind==='person'||t.kind==='remote'?27:32)&&(!hit||along<hit.distance))hit={...t,distance:along}}
  if(hit){if(hit.kind==='guard'){hitGuard(hit.p,weapon.damage)}else if(hit.kind==='remote'){onlineAttack(hit.p,weaponIndex);burst(hit.p.x,hit.p.y,'#ffe0a6',7)}else if(hit.kind==='person'){const p=hit.p;p.hp-=weapon.damage;p.hitUntil=clock+.2;p.angryUntil=clock+12;upset(p);p.nextHit=Math.max(p.nextHit,clock+.7);if(p.hp<=0)fallDead(p);if(policeDuel?.officer===p&&p.hp<=0)finishPoliceFight('win');heat=clamp(heat+.65,0,5)}else{hit.p.hp-=weapon.vehicle;hit.p.hitUntil=clock+.3;hit.p.speed*=.3;if(hit.p.hp<=0){hit.p.ai=false;hit.p.speed=0}heat=clamp(heat+.45,0,5)}burst(hit.p.x,hit.p.y,'#ffe0a6',14)}else if(!interior){burst(player.x+dx*wallDistance-dy*(aimView?.shoulder||0),player.y+dy*wallDistance+dx*(aimView?.shoulder||0),'#c7c7b1',5);heat=clamp(heat+.06,0,5)}}beep(70+weaponIndex*25);
 }
-let chaseYaw=null;
+let chaseYaw=null,chaseAt=0,lookKept=0,lookSince=0;
+// While driving, the view swings back behind the car once nobody looks around.
+function settleLook(dt){
+ if(lookOffset!==lookKept){lookKept=lookOffset;lookSince=clock}
+ if(!driving||!firstPerson||Math.abs(car.speed)<10||clock-lookSince<.7||lookId!==null)return;
+ const ease=Math.exp(-4.5*dt);lookOffset*=ease;lookPitch*=ease;
+ if(Math.abs(lookOffset)<.004)lookOffset=0;
+ lookKept=lookOffset;
+}
 function chaseCamera(p,width,height){
  const targetYaw=p.a+lookOffset;if(chaseYaw===null)chaseYaw=targetYaw;
  if(!driving)chaseYaw=targetYaw;
- else chaseYaw+=angle(targetYaw-chaseYaw)*.22;
+ else{
+  // Straight behind the car: a trace of lag takes the edge off, never more than three degrees.
+  const off=angle(chaseYaw-targetYaw)*Math.exp(-16*clamp(clock-chaseAt,0,.1));
+  chaseYaw=targetYaw+(Math.abs(off)<.0005?0:clamp(off,-.05,.05));
+ }
+ chaseAt=clock;
  const yaw=chaseYaw,proj=cameraProjection(width),big=driving&&p.vehicleType==='helicopter',eye=big?74:driving?44:42,desired=clamp(eye*proj/(height*.42),big?118:driving?72:62,big?215:driving?150:120);
  const co=Math.cos(yaw),si=Math.sin(yaw);
  // Sweep a small camera probe, not another full-size car, behind the subject.
@@ -216,7 +229,9 @@ function chaseCamera(p,width,height){
    shoulder=offset;
   }
  }
- const cameraEye=driving?Math.max(36,Math.min(eye,dist*height*.42/proj)):Math.min(36,24+dist*.12);
+ let cameraEye=driving?Math.max(36,Math.min(eye,dist*height*.42/proj)):Math.min(36,24+dist*.12);
+ // Beside a shop front the camera stays below awnings and signs.
+ if(!driving&&!interior&&(p.altitude||0)<2){const cx=p.x-co*dist-si*shoulder,cy=p.y-si*dist+co*shoulder;for(const [r,top] of [[17,33],[14,30],[11,27.5]])if(insideBuilding(cx,cy,r))cameraEye=Math.min(cameraEye,top)}
  const pitch=driving?clamp(-.10+lookPitch*.55,-.26,.15):clamp((17-cameraEye)*proj/((dist+125)*height)+lookPitch,-.38,.35);
  return {x:p.x-co*dist-si*shoulder,y:p.y-si*dist+co*shoulder,yaw,eye:cameraEye+(p.altitude||0),pitch,chase:true,back:dist,shoulder}
 
@@ -225,14 +240,14 @@ function chaseCamera(p,width,height){
 let fixedList=null,fixedKey='';
 function fixedScenery(){
  const key=lamps.length+':'+trees.length;
- if(key!==fixedKey||!fixedList){fixedKey=key;fixedList=[...lamps.map(n=>({...n,kind:'lamp'})),...trees.map(t=>({...t,kind:'palm'}))]}
+ if(key!==fixedKey||!fixedList){fixedKey=key;City3D.streetPosts?.([...lamps,...trees]);fixedList=[...lamps.map(n=>({...n,kind:'lamp'})),...trees.map(t=>({...t,kind:'palm'}))]}
  return fixedList;
 }
 let renderBuildingCache=null,renderBuildingSources=[];
 function sceneryBuildings(){if(!renderBuildingCache||renderBuildingSources.length!==buildings.length||renderBuildingSources.some((b,i)=>b!==buildings[i])){renderBuildingSources=buildings.slice();renderBuildingCache=buildings.map(b=>({...b,height:b.height||70+Math.round(b.z/12)*18}))}return renderBuildingCache}
 function renderFirstPerson(lighting={}){
  const watching=typeof Spectator!=='undefined'&&Spectator.active;
- const p=driving?car:player,follow=watching||driving||thirdPerson,view=watching?Spectator.view():follow?chaseCamera(p,W,H):{x:p.x,y:p.y,yaw:p.a+lookOffset,eye:20.5+(p.altitude||0),pitch:lookPitch};
+ const p=driving?car:player,follow=watching||driving||thirdPerson,view=watching?Spectator.view():follow?chaseCamera(p,W,H):{x:p.x,y:p.y,yaw:p.a+lookOffset,eye:20.5+(p.altitude||0)+(interior?0:City3D.kerbHeight?.(p.x,p.y)||0),pitch:lookPitch};
  const level=watching?0:waterLevel(player),deep=level>=.8;
  if(!follow)chaseYaw=null;
  if(level>0){

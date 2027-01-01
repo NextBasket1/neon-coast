@@ -38,12 +38,11 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
  }
  {
   // Compare the drawn lamps with the drawn buildings, including projecting awnings.
-  const scene=boxes=>renderer.CityGPU.staticScene({boxes,gardens:[],pools:[],sprites:[],inside:false});
   const bounds=pts=>[0,1,2].map(k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))]);
-  const ground=scene([]).length,solid=[];
+  const solid=[];
   for(const b of vm.runInContext('sceneryBuildings()',box)){
-   const d=scene([b]);
-   for(let i=ground;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
+   const d=renderer.CityGPU.house(b);
+   for(let i=0;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
   }
   assert.equal(lamps.filter(l=>l.x<2300&&l.y<3600).length,100,'Keep every street lamp');
   assert.equal(lamps.length,136,'Bay City, harbour and island are lit too');
@@ -258,7 +257,7 @@ console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, chea
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=51'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=52'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -412,7 +411,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v51</small>'));
+assert(html.includes('id="gameVersion">v52</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`

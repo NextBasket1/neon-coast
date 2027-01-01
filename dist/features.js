@@ -23,7 +23,7 @@ function initProperties(){
   }
  }
  const placed=placePalms(trees);
- trees.splice(0,trees.length,...placed);
+ trees.splice(0,trees.length,...placed);if(typeof seatResidents==='function')seatResidents();
 }
 // Plan after the bank and villas have replaced their blocks. The trunk, projecting
 // awnings and whole moving crown have separate footprints. Never change the city RNG.

@@ -154,7 +154,7 @@ function pressSymbol(i){
  if(m.entered!==m.code.length)return;
  closePanel('vaultPanel');delete m.code;
  if(m.type==='bank'&&m.round<2){m.round++;beginPuzzle(m);return}
- if(m.type==='bank'){m.stage='unlocking';m.unlockAt=clock+8;toast('Zeitschloss: 8 Sekunden. Bleib beim Tresor.');return}
+ if(m.type==='bank'){m.stage='unlocking';m.unlockAt=clock+8;m.tick=8;beep(520);toast('Zeitschloss läuft: 8 Sekunden. Der Tresor öffnet sich von allein.');return}
  m.stage='open';buildHeistRoom();toast('Geöffnet! Jetzt Geld nehmen.');beep(700);
 }
 function tickJob(dt,target){
@@ -271,8 +271,19 @@ function tickHeist(dt){
   if($('vaultPanel').open)closePanel('vaultPanel');
   endJob('Überfall gescheitert.');return
  }
- if(mission.stage==='unlocking'&&distance(player,counterPos)>32)mission.unlockAt=clock+8;
- if(mission.stage==='unlocking'&&clock>=mission.unlockAt){mission.stage='open';buildHeistRoom();toast('Tresor offen! Beute nehmen.')}
+ if(mission.stage==='unlocking'){
+  // The time lock runs on its own, wherever the player stands in the bank.
+  const left=Math.ceil(mission.unlockAt-clock);
+  if(left>0&&left<mission.tick){mission.tick=left;beep(left<4?760:520)}
+  if(clock>=mission.unlockAt){
+   mission.stage='open';buildHeistRoom();beep(1000);toast('Tresor offen! Beute nehmen.');
+   // The heavy door swings into the room. Nobody gets caught behind it.
+   for(let d=2;d<60&&roomBlocked(player.x,player.y,7);d+=2){
+    const free=[[1,0],[1,1],[0,1],[-1,1],[-1,0]].map(([x,y])=>({x:player.x+x*d,y:player.y+y*d})).find(q=>!roomBlocked(q.x,q.y,7));
+    if(free)Object.assign(player,free);
+   }
+  }
+ }
  if(mission.paid)return;
  for(const g of interior.guards){
   if(g.down)continue;
@@ -307,7 +318,7 @@ function heistHUD(){
  $('missionLabel').textContent=interior.name;
  $('missionTitle').textContent=guards?'Wachen: '+guards:m.stage==='carry'?'Zur grünen Tür':m.stage==='open'?'Geld nehmen':m.stage==='unlocking'?'Zeitschloss · '+Math.max(0,Math.ceil(m.unlockAt-clock))+' s':label+' öffnen';
  $('missionProgress').textContent=m.paid?'Beute gesichert · $ '+m.reward:Math.ceil(m.timer)+' s · $ '+m.reward;
- $('missionDetail').textContent=guards?'Zielen und FEUER drücken.':m.stage==='carry'?'Zurück zum Eingang.':'Geh zur Mitte der Rückwand.';
+ $('missionDetail').textContent=guards?'Zielen und FEUER drücken.':m.stage==='carry'?'Zurück zum Eingang.':m.stage==='unlocking'?'Warte kurz. Der Tresor öffnet sich von allein.':m.stage==='open'?'Geh zum offenen Tresor und drück „Geld nehmen“.':'Geh zur Mitte der Rückwand.';
  $('building').textContent=atExit?'Ausgang':'Zum Ausgang gehen';
  if(atExit){button.hidden=false;button.textContent=m.stage==='carry'?'Mit Beute raus':'Überfall abbrechen'}
  if(near&&['locked','open'].includes(m.stage)){button.hidden=false;button.textContent=m.stage==='locked'?label+' öffnen':'Geld nehmen'}

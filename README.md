@@ -51,4 +51,6 @@ v50 macht Menschen und Autos lebendiger und füllt die Stadt: Blinzeln, Mimik un
 
 v51 bringt echte Größenverhältnisse: Menschen, Hubschrauber, Motorräder, Fahrräder, Palmen, Laternen und alle Zimmer haben denselben Maßstab. Die Innenräume sind neu eingerichtet, Menschen sitzen, telefonieren und kaufen ein, Fahrer sind auch am Handy zu sehen, und die öffentliche Seite hat Multiplayer.
 
+v52 macht die Stadt weniger eckig: rissige und geflickte Straßen, runde Bordsteine, Gras mit Halmen, abgerundete Häuser, Schilder, Markisen und Geländer. Menschen haben neue Gesichter und weitere Kleidung, Krankenwagen, Fahrrad, Skateboard und Ampeln sind neu. Schritte, Leute und Autos sind zu hören, die Kamera steht gerade hinter dem Auto, und das Zeitschloss der Bank öffnet sich immer.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.

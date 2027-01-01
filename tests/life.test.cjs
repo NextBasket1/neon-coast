@@ -93,3 +93,46 @@ run(`
  assert.equal(shapes.size,8);
 `);
 console.log('PASS eight rooms');
+
+// Street furniture: never inside a house, never in front of a door, free of posts.
+run(`
+ const plan=City3D.streetPlan(buildings);assert(plan.filter(s=>s.bench).length>120&&plan.filter(s=>s.bin).length>120,'Benches and bins everywhere');
+ for(const s of plan)for(const [name,deep] of [['bench',5.5],['bin',4.5],['box',4],['sign',2]]){
+  const t=s[name];if(!t)continue;
+  const v=t.side>0?[67.5,67.5+deep]:[-67.5-deep,-67.5],x=s.vertical?[s.x+v[0],s.x+v[1]]:[s.x+t.u,s.x+t.u+t.wide],y=s.vertical?[s.y+t.u,s.y+t.u+t.wide]:[s.y+v[0],s.y+v[1]];
+  for(const b of buildings){
+   assert(x[1]<=b.x||x[0]>=b.x+b.w||y[1]<=b.y||y[0]>=b.y+b.h,name+' stands inside a building');
+   if(b.plain)continue;
+   for(const d of [{x:b.x+b.w/2,y:b.y-9},{x:b.x+b.w/2,y:b.y+b.h+9},{x:b.x-9,y:b.y+b.h/2},{x:b.x+b.w+9,y:b.y+b.h/2}])assert(!(d.x>x[0]-9&&d.x<x[1]+9&&d.y>y[0]-9&&d.y<y[1]+9),name+' blocks a door');
+  }
+  for(const l of lamps)assert(l.x<x[0]-.8||l.x>x[1]+.8||l.y<y[0]-.8||l.y>y[1]+.8,name+' touches a lamp');
+ }
+ assert(people.filter(p=>p.sitting).every(p=>streetBenches().some(b=>Math.abs(Math.hypot(b.x-p.x,b.y-p.y)-4)<.01)),'Everybody sits on a real bench');
+ assert.equal(City3D.kerbHeight(1080,1260),0);assert.equal(City3D.kerbHeight(1151,1260),1);assert(City3D.kerbHeight(1151,1161)<.4,'Lowered kerb at the crossing');
+`);
+console.log('PASS benches, bins, letter boxes and signs keep houses and doors free');
+
+// The time lock opens by itself, even from the entrance, and never traps anybody.
+run(`
+ for(const [px,py] of [[150,215],[122,60],[150,66]]){
+  mission=interior=null;driving=false;heat=0;cops.length=0;health=100;chooseJob('bank');Object.assign(player,{x:mission.target.x,y:mission.target.y,altitude:0});enterHeist();
+  for(const g of interior.guards){g.hp=0;hitGuard(g,1)}
+  Object.assign(player,{x:150,y:66});heistAction();for(let r=0;r<2;r++)for(const i of [...mission.code])pressSymbol(i);
+  assert.equal(mission.stage,'unlocking');Object.assign(player,{x:px,y:py});
+  for(let i=0;i<75;i++){clock+=.1;tickHeist(.1)}assert.equal(mission.stage,'unlocking','Not too early');
+  for(let i=0;i<8;i++){clock+=.1;tickHeist(.1)}assert.equal(mission.stage,'open','Opens wherever the player waits');
+  assert(!roomBlocked(player.x,player.y,7),'The swinging door traps nobody');
+  Object.assign(player,{x:150,y:66});const before=cash;heistAction();assert(mission.stage==='carry'&&cash>before);leaveRoom();endJob('');
+ }
+`);
+console.log('PASS the time lock of the bank always opens');
+
+// The camera sits straight behind the car and returns there after a look around.
+run(`
+ firstPerson=true;driving=true;interior=null;chaseYaw=null;Object.assign(car,{x:1110,y:1500,a:1.2,speed:80,altitude:0});lookOffset=0;
+ chaseCamera(car,960,600);for(let i=0;i<60;i++){car.a+=.03;clock+=1/60;const v=chaseCamera(car,960,600);assert(Math.abs(angle(v.yaw-car.a))<=.0501,'Camera leaves the axis of the car')}
+ for(let i=0;i<12;i++){clock+=1/60;chaseCamera(car,960,600)}assert(Math.abs(angle(chaseCamera(car,960,600).yaw-car.a))<.01);
+ lookOffset=1;for(let i=0;i<30;i++){clock+=1/60;settleLook(1/60)}assert(lookOffset===1,'A short look to the side stays');
+ for(let i=0;i<120;i++){clock+=1/60;settleLook(1/60)}assert(lookOffset===0,'Then the view swings back');driving=false;car.speed=0;
+`);
+console.log('PASS camera straight behind the car');
