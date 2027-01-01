@@ -111,7 +111,7 @@ cops.splice(0);people.splice(0);driving=false;interior=null;player.x=1080;player
 const targetNPC={x:1080,y:1200,a:0,color:'#ffaa88',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(targetNPC);fireCannon();assert(targetNPC.hp===45,'Cannon hit');fireCannon();assert(targetNPC.hp===45,'Weapon cooldown');clock+=1;
 buildings.push({x:1070,y:1220,w:20,h:10,color:'#aabbcc'});fireCannon();assert(targetNPC.hp===45,'Wall blocks shot');buildings.pop();clock+=1;fireCannon();assert(targetNPC.downUntil>clock,'Second hit knocks NPC down');
 // Door enters an isolated room and returns to the same outdoor doorway.
-player.x=1114;player.y=1260;player.a=0;const entrance=nearestDoor();assert(entrance);useDoor();assert(interior&&player.x===150&&player.y===215);assert(blocked(45,50,7),'Furniture is solid');assert(blocked(5,100,7),'Room boundary is solid');assert(!blocked(150,150,7));keys.w=true;for(let i=0;i<240;i++)update(1/60);keysClear();assert(player.y>=19,'Cannot walk through room wall');useDoor();assert(!interior&&player.x===entrance.x&&player.y===entrance.y,'Door returns outside');
+player.x=1114;player.y=1260;player.a=0;const entrance=nearestDoor();assert(entrance);useDoor();assert(interior&&player.x===150&&player.y===215);assert(blocked(45,50,7),'Furniture is solid');assert(blocked(5,100,7),'Room boundary is solid');assert(!blocked(150,200,7));keys.w=true;for(let i=0;i<240;i++)update(1/60);keysClear();assert(player.y>=19,'Cannot walk through room wall');useDoor();assert(!interior&&player.x===entrance.x&&player.y===entrance.y,'Door returns outside');
 toggleView();assert(firstPerson&&thirdPerson);toggleView();assert(!firstPerson);toggleView();assert(firstPerson&&!thirdPerson);console.log('PASS: first-person ray shooting, wall occlusion, weapon cooldown, interior collisions, enter/exit, view switch');
 `,box);
 const ray=box.City3D.rayBox(0,0,1,0,{x:20,y:-10,w:10,h:20});assert(ray&&ray.d===20);assert(!box.City3D.rayBox(0,20,1,0,{x:20,y:-10,w:10,h:20}));
@@ -259,7 +259,7 @@ console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, chea
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=55'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=56'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -414,7 +414,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v55</small>'));
+assert(html.includes('id="gameVersion">v56</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`

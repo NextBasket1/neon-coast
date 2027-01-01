@@ -120,12 +120,37 @@ run(`
 `);
 console.log('PASS harbour, island, ambulance and roof jobs');
 
-// Eight different kinds of rooms, each with a free way in, .
+// Fourteen different kinds of rooms, each with a free way in, .
 run(`
- const shapes=new Set();for(let i=0;i<8;i++){assert.equal(furnishRoom(i,false),i);shapes.add(JSON.stringify(roomFurniture));interior={index:i,type:i};assert(!blocked(150,215,7),'Entry is free in room '+i);assert(roomBox.height>=38&&roomBox.height<=54&&roomBox.w<=220,'Rooms have real proportions');const guests=seatGuests();assert(guests.length&&guests.every(g=>g.x>roomBox.x&&g.x<roomBox.x+roomBox.w&&g.y>roomBox.y&&g.y<roomBox.y+roomBox.h),'Guests are inside');assert(roomFurniture.every(b=>b.height<=roomBox.height&&b.x>=roomBox.x-1&&b.x+b.w<=roomBox.x+roomBox.w+1&&b.y>=roomBox.y-1&&b.y+b.h<=roomBox.y+roomBox.h+1),'Furniture fits into room '+i);interior=null}
- assert.equal(shapes.size,8);
+ const shapes=new Set();for(let i=0;i<14;i++){assert.equal(furnishRoom(i,false),i);shapes.add(JSON.stringify(roomFurniture));interior={index:i,type:i};assert(!blocked(150,215,7),'Entry is free in room '+i);assert(roomBox.height>=38&&roomBox.height<=54&&roomBox.w<=220,'Rooms have real proportions');const guests=seatGuests();assert(guests.length&&guests.every(g=>g.x>roomBox.x&&g.x<roomBox.x+roomBox.w&&g.y>roomBox.y&&g.y<roomBox.y+roomBox.h),'Guests are inside');assert(roomFurniture.every(b=>b.height<=roomBox.height&&b.x>=roomBox.x-1&&b.x+b.w<=roomBox.x+roomBox.w+1&&b.y>=roomBox.y-1&&b.y+b.h<=roomBox.y+roomBox.h+1),'Furniture fits into room '+i);
+  // Walk through the whole room: most of it, and the space in front of the counter, can be reached.
+  const free=new Set(),todo=[[150,215]];let open=0;while(todo.length){const [x,y]=todo.pop(),k=x+','+y;if(free.has(k)||roomBlocked(x,y,7))continue;free.add(k);for(const [a,b] of [[5,0],[-5,0],[0,5],[0,-5]])todo.push([x+a,y+b])}
+  for(let x=0;x<300;x+=5)for(let y=0;y<260;y+=5)if(!roomBlocked(x,y,7))open++;assert(free.size>=open*.7,'Room '+i+' is walkable');interior=null}
+ assert.equal(shapes.size,14);
 `);
-console.log('PASS eight rooms');
+console.log('PASS fourteen rooms');
+
+// One shop per building: the same sign on every side, and a room that belongs to it.
+run(`
+ const wanted={MARINA:8,LIDO:9,'OCEAN  CLUB':10,PALMA:1,RIVIERA:11,VISTA:12,'24 / 7':3,CIELO:13,FORMA:5,SALUS:6,TORQUE:7,ATLAS:4},seen=new Set();
+ for(const b of buildings){
+  const k=City3D.shopOf(b),room=City3D.insideOf(b);
+  if(b.bank){assert.equal(k,8);continue}
+  if(b.plain||b.villa||b.property){assert.equal(k,-1);continue}
+  if(k<0){assert([0,2,4].includes(room.room),'A house without a shop holds a flat or an office');continue}
+  seen.add(k);assert.equal(room.room,wanted[City3D.shops[k].sign[0]]);assert.equal(room.name,City3D.shops[k].name);
+  assert.equal(City3D.shopOf({...b,height:b.height||95}),k,'Renderer and game agree');
+  if(b.sign==='HOTEL'||b.sign==='MOTEL')assert.equal(k,1);if(b.sign==='CAFE')assert.equal(k,3);if(b.sign==='24/7')assert.equal(k,6);
+ }
+ assert.equal(seen.size,12,'Every shop exists in the city');
+ const b=buildings.find(b=>City3D.shopOf(b)===7&&b.x%360===78),was=[started,driving];started=true;driving=false;interior=null;Object.assign(player,{x:b.x-12,y:b.y+b.h/2,a:0,altitude:0});
+ assert.equal(nearestDoor().name,'Eisdiele Cielo');useDoor();assert.equal(interior.type,13);assert.equal(interior.shop,7);leaveRoom();[started,driving]=was;
+`);
+{
+ // The drawn signs: collect the picture numbers on all four walls of each building.
+ const source=fs.readFileSync('dist/gpu3d.js','utf8');assert(source.includes('const id=trade;')&&!/id=[^;]*side\)/.test(source),'The sign does not depend on the side');
+}
+console.log('PASS one shop per building');
 
 // Street furniture: never inside a house, never in front of a door, free of posts.
 run(`

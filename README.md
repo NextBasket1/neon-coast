@@ -59,6 +59,8 @@ v54 zeigt Autos leer, sobald jemand ausgestiegen ist. Polizisten gehen zu ihrem 
 
 v55 zeigt echte Menschen: 14 Passanten, Polizei, Ärztin und Sanitäter als fotografierte 3D-Modelle aus Microsoft Rocketbox, mit vielen Kleidungs-, Haut- und Haarfarben. Sie gehen, rennen, sitzen, telefonieren, kämpfen, schwimmen und fahren Rad. Auch die eigene Figur sieht so aus und behält die Farben aus dem Skin-Editor.
 
+v56 gibt jedem Gebäude genau einen Laden: Auf allen Seiten hängt dasselbe Schild, und drinnen passt die Einrichtung dazu. Neu sind Restaurant, Hotellobby, Club, Buch- und Plattenladen, Optiker und Eisdiele.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte

@@ -1486,5 +1486,36 @@
  function portrait(ctx,w,h,p){
   return !!root.CityGPU&&root.CityGPU.draw(ctx,w,h,2,{x:0,y:0,yaw:0,eye:12.2,pitch:.06,fov:25,time:0,inside:true,portrait:true,chase:true,driving:false,speed:0,daylight:1,dusk:0,detail:1,boxes:[],gardens:[],pools:[],routePoints:[],sprites:[{...p,altitude:0}]});
  }
- const api={portrait,gunSpecs,ridePlan,propMesh,defaultLook:{shirt:'#8ec6b3',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'},solveLimb,stepTarget,gait,gaitPhase,footPitch,outfit,noise,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
+ // One business per building. Its signs outside and its room inside both come from
+ // here, so they always belong together. room is the number used by furnishRoom.
+ const shops=[
+  {sign:['MARINA','COASTAL   KITCHEN','#10424d','#ffe3ad'],name:'Restaurant Marina',room:8},
+  {sign:['LIDO','HOTEL   &   SUITES','#852b36','#ffdeb1'],name:'Hotel Lido',room:9},
+  {sign:['OCEAN  CLUB','SOUTH   BEACH','#233853','#98eced'],name:'Ocean Club',room:10},
+  {sign:['PALMA','COFFEE   ROASTERS','#1b483d','#fff3d4'],name:'Café Palma',room:1},
+  {sign:['RIVIERA','RECORDS   &   BOOKS','#e6b45e','#37242a'],name:'Riviera Bücher & Platten',room:11},
+  {sign:['VISTA','OPTICAL','#f5ebd7','#1b3544'],name:'Optiker Vista',room:12},
+  {sign:['24 / 7','CORNER   MARKET','#ab412e','#fff6c1'],name:'24/7 Markt',room:3},
+  {sign:['CIELO','GELATERIA','#226373','#fff6d8'],name:'Eisdiele Cielo',room:13},
+  {sign:['NEON  BANK','ANNO   1926','#d9d1c0','#4a3b22'],name:'Neon Bank',room:4},
+  {sign:['FORMA','FITNESS   CLUB','#20282c','#8fe3c4'],name:'Forma Fitness',room:5},
+  {sign:['SALUS','MEDICAL   PRACTICE','#eef5f2','#1f6f6d'],name:'Arztpraxis Salus',room:6},
+  {sign:['TORQUE','AUTO   SERVICE','#23313a','#f2b33d'],name:'Werkstatt Torque',room:7},
+  {sign:['ATLAS','ARCHITECTS','#3b4a52','#f3efe4'],name:'Büro Atlas',room:4}
+ ];
+ // What suits the kind of house: no garage below a tower, no hotel in an office.
+ const trades={tower:[1,2,3,6,0,10,12],office:[12,5,9,10,3,6,4],brick:[11,4,2,7,9,6,3],terrace:[7,3,4,0,5,6,1]},called={HOTEL:1,MOTEL:1,CAFE:3,'24/7':6};
+ // The number of the shop in a building, or -1 for homes and everything without one.
+ function shopOf(b){
+  if(b.bank)return 8;
+  if(b.plain||b.villa||b.property||!trades[b.style]||(b.height||95)<65||b.x%360!==78&&b.y%360!==78&&!b.sign)return -1;
+  return called[b.sign]??trades[b.style][(Math.imul(Math.round(b.x)*31+Math.round(b.y)*17,2654435761)>>>12)%7];
+ }
+ // Room and name behind the door of a building.
+ function insideOf(b){
+  const k=shopOf(b);if(k>=0)return {room:shops[k].room,name:shops[k].name};
+  if(b.style==='office')return {room:4,name:'Büro'};
+  return b.villa||b.style==='cottage'||b.style==='modern'||Math.round(b.x+b.y)%2?{room:0,name:'Wohnzimmer'}:{room:2,name:'Wohnung'};
+ }
+ const api={shops,shopOf,insideOf,portrait,gunSpecs,ridePlan,propMesh,defaultLook:{shirt:'#8ec6b3',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'},solveLimb,stepTarget,gait,gaitPhase,footPitch,outfit,noise,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
 })(typeof window==='undefined'?globalThis:window);
