@@ -110,8 +110,9 @@ function fixedScenery(){
 let renderBuildingCache=null,renderBuildingSources=[];
 function sceneryBuildings(){if(!renderBuildingCache||renderBuildingSources.length!==buildings.length||renderBuildingSources.some((b,i)=>b!==buildings[i])){renderBuildingSources=buildings.slice();renderBuildingCache=buildings.map(b=>({...b,height:b.height||70+Math.round(b.z/12)*18}))}return renderBuildingCache}
 function renderFirstPerson(lighting={}){
- const p=driving?car:player,follow=driving||thirdPerson,view=follow?chaseCamera(p,W,H):{x:p.x,y:p.y,yaw:p.a+lookOffset,eye:22+(p.altitude||0),pitch:lookPitch};
- const level=waterLevel(player),deep=level>=.8;
+ const watching=typeof Spectator!=='undefined'&&Spectator.active;
+ const p=driving?car:player,follow=watching||driving||thirdPerson,view=watching?Spectator.view():follow?chaseCamera(p,W,H):{x:p.x,y:p.y,yaw:p.a+lookOffset,eye:22+(p.altitude||0),pitch:lookPitch};
+ const level=watching?0:waterLevel(player),deep=level>=.8;
  if(!follow)chaseYaw=null;
  if(level>0){
   if(follow){
@@ -124,9 +125,9 @@ function renderFirstPerson(lighting={}){
  }
  // Nothing further away than this is ever drawn.
  const inView=q=>Math.abs(q.x-view.x)<1150&&Math.abs(q.y-view.y)<1150;
- const sprites=interior?(interior.guards||[]).map(g=>({...g,hit:g.hitUntil>clock,punching:g.punchUntil>clock,firing:!!g.heldWeapon&&g.punchUntil>clock})):[...cars.filter(inView).map(c=>({...c,kind:'car',own:driving&&c===car,appearance:driving&&c===car?playerSkin:null,hit:c.hitUntil>clock})),...cops.filter(inView).map(c=>({...c,kind:'car',police:true,hit:c.hitUntil>clock})),...people.filter(inView).map(n=>({...n,kind:'person',firing:n.firingUntil>clock,down:n.downUntil>clock,hit:n.hitUntil>clock,angry:n.angryUntil>clock,punching:n.punchUntil>clock})),...fixedScenery(),...remotePlayers,...(thirdPerson&&!driving?[{...player,jumping:!ride&&player.altitude>1,a:deep&&player.paddling?player.strokeYaw:view.yaw,kind:"person",own:true,heldWeapon:weapons[weaponIndex],firing:clock<shotUntil,color:playerSkin.shirt,appearance:playerSkin,punching:punchUntil>clock,walking:Math.abs(touch.x)+Math.abs(touch.y)>.12||!!(keys.w||keys.a||keys.s||keys.d||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight)}]:[]),...properties.map(p=>({x:p.x+p.w/2,y:p.y+p.h+15,kind:'estate',name:p.name,owned:ownedProperties.includes(p.id)}))];
+ const sprites=interior?(interior.guards||[]).map(g=>({...g,hit:g.hitUntil>clock,punching:g.punchUntil>clock,firing:!!g.heldWeapon&&g.punchUntil>clock})):[...cars.filter(inView).map(c=>({...c,kind:'car',own:driving&&c===car,appearance:driving&&c===car?playerSkin:null,hit:c.hitUntil>clock})),...cops.filter(inView).map(c=>({...c,kind:'car',police:true,hit:c.hitUntil>clock})),...people.filter(inView).map(n=>({...n,kind:'person',firing:n.firingUntil>clock,down:n.downUntil>clock,hit:n.hitUntil>clock,angry:n.angryUntil>clock,punching:n.punchUntil>clock})),...fixedScenery(),...remotePlayers,...((thirdPerson||watching)&&!driving?[{...player,jumping:!ride&&player.altitude>1,a:deep&&player.paddling?player.strokeYaw:watching?player.a:view.yaw,kind:"person",own:true,heldWeapon:weapons[weaponIndex],firing:clock<shotUntil,color:playerSkin.shirt,appearance:playerSkin,punching:punchUntil>clock,walking:Math.abs(touch.x)+Math.abs(touch.y)>.12||!!(keys.w||keys.a||keys.s||keys.d||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight)}]:[]),...properties.map(p=>({x:p.x+p.w/2,y:p.y+p.h+15,kind:'estate',name:p.name,owned:ownedProperties.includes(p.id)}))];
  const swimmers=interior?sprites:sprites.filter(p=>p.kind!=='estate'||!level||Math.hypot(p.x-view.x,p.y-view.y)>65).map(p=>p.kind==='person'?personInWater(p):p);
- City3D.render(ctx,W,H,DPR,{...view,...lighting,swimming:deep,water:level?{x:p.x,y:p.y,dir:p.strokeYaw??p.a,moving:p.paddling,level}:null,fov:cameraFov,appearance:playerSkin,weapon:weapons[weaponIndex],boxes:interior?[...roomWalls,...furnishings()]:sceneryBuildings(),detail:typeof graphicsDetail==='number'?graphicsDetail:1,gardens,pools:[...properties.filter(p=>p.pool).map(p=>p.pool),...gardens.filter(g=>g.pool).map(g=>g.pool)],routePoints:navigation?.points||[],fighting:!driving&&weapons[weaponIndex].melee,punching:clock<punchUntil,punchProgress:1-Math.max(0,punchUntil-clock)/.22,sprites:swimmers,inside:!!interior,driving,speed:car.speed,time:clock,flash:clock<shotUntil});if(interior?.heist)drawRaidHint(view);if(!interior){drawMap();drawPropertyRoute(view);drawJobMarker(view);drawSpeech(view)}
+ City3D.render(ctx,W,H,DPR,{...view,...lighting,swimming:deep,water:level?{x:p.x,y:p.y,dir:p.strokeYaw??p.a,moving:p.paddling,level}:null,fov:cameraFov,appearance:playerSkin,weapon:weapons[weaponIndex],boxes:interior?[...roomWalls,...furnishings()]:sceneryBuildings(),detail:typeof graphicsDetail==='number'?graphicsDetail:1,gardens,pools:[...properties.filter(p=>p.pool).map(p=>p.pool),...gardens.filter(g=>g.pool).map(g=>g.pool)],routePoints:navigation?.points||[],fighting:!driving&&weapons[weaponIndex].melee,punching:clock<punchUntil,punchProgress:1-Math.max(0,punchUntil-clock)/.22,sprites:swimmers,inside:!!interior,driving:driving&&!watching,speed:watching?0:car.speed,time:clock,flash:clock<shotUntil});if(interior?.heist)drawRaidHint(view);if(!interior){drawMap();if(!watching){drawPropertyRoute(view);drawJobMarker(view)}drawSpeech(view)}
 }
 function renderRoomMap(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#192e39';ctx.fillRect(0,0,W,H);const s=Math.min(W/370,H/320);ctx.save();ctx.translate(W/2-150*s,H/2-130*s);ctx.scale(s,s);ctx.fillStyle='#64726f';ctx.fillRect(0,0,300,260);for(const b of [...roomWalls,...furnishings()]){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h)}if(interior.heist){for(const g of interior.guards)drawPerson(g);ctx.fillStyle='#ffeaac';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText(mission.type==='bank'?'TRESOR':'KASSE',150,69);ctx.fillText('AUSGANG',150,240)}drawPerson(player,true);drawLookArrow(player,s);ctx.restore()}
 let lookId=null,lookX=0,lookY=0;
@@ -144,17 +145,17 @@ function aimTopDown(x,y){
 canvas.addEventListener('pointerdown',e=>{
  if(!started||paused||lookId!==null)return;
  lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY;canvas.setPointerCapture(e.pointerId);
- if(!firstPerson)aimTopDown(e.clientX,e.clientY)
+ if(!firstPerson&&!Spectator.active)aimTopDown(e.clientX,e.clientY)
 });
 canvas.addEventListener('pointermove',e=>{
  if(paused||!started)return;
- if(!firstPerson){
+ if(!firstPerson&&!Spectator.active){
   // Free mouse aim on desktop, one captured aiming finger on touch.
   if((e.pointerType==='mouse'&&lookId===null)||e.pointerId===lookId)aimTopDown(e.clientX,e.clientY);
   return
  }
  if(e.pointerId!==lookId)return;
- const delta=(e.clientX-lookX)*.006*lookSensitivity,vertical=(lookY-e.clientY)/Math.max(H,1)*.52*lookSensitivity;lookX=e.clientX;lookY=e.clientY;lookPitch=clamp(lookPitch+vertical,-.34,.42);
+ const delta=(e.clientX-lookX)*.006*lookSensitivity,vertical=(lookY-e.clientY)/Math.max(H,1)*.52*lookSensitivity;lookX=e.clientX;lookY=e.clientY;if(Spectator.active){Spectator.look(delta,vertical);return}lookPitch=clamp(lookPitch+vertical,-.34,.42);
  if(driving)lookOffset=clamp(lookOffset+delta,-Math.PI,Math.PI);else player.a+=delta
 });
 function stopLooking(){lookId=null}

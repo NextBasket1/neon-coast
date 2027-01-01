@@ -478,7 +478,11 @@ jumpButton.onpointerdown=e=>{
  jump();
 };
 jumpButton.onclick=e=>{if(e.detail===0)jump()};
-function update(dt){tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();updateHUD()}
+function update(dt){
+ if(typeof Spectator!=='undefined'&&Spectator.active){
+  tickPeers();Spectator.update(dt,()=>{const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++)updateStep(dt/n)});updateHUD();return;
+ }
+ tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();updateHUD()}
 // Accumulate stride by distance so a slow walk and a sprint share planted feet.
 function stepPose(p,x,y,running){
  const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
@@ -488,7 +492,7 @@ function stepPose(p,x,y,running){
  p.stepPhase=((p.stepPhase||0)+d*Math.PI/(2*.72*(running?4.7:3.1)))%(Math.PI*2);
 }
 function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(mission?.type)endJob('Auftrag gescheitert.');car.speed=0;return}if(interior){updateRoom(dt);return}if(clock>toastUntil)$('toast').classList.remove('show');const target=driving?car:player;const left=keys.ArrowLeft||keys.a,right=keys.ArrowRight||keys.d,up=keys.ArrowUp||keys.w,down=keys.ArrowDown||keys.s;let gas=(up||touch.gas)?1:0,brake=(down||touch.brake)?1:0,steer=(right?1:0)-(left?1:0)+touch.x;
- if(driving){if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90)}car.speed*=-.28}
+ if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90)}car.speed*=-.28}
  if(boost&&['car','motorcycle'].includes(car.vehicleType)&&rand()>.5)burst(car.x-Math.cos(car.a)*24,car.y-Math.sin(car.a)*24,'#92ddff',2);
  }else{const px=player.x,py=player.y;let dx=(right?1:0)-(left?1:0)+touch.x,dy=(down?1:0)-(up?1:0)+touch.y;
  if(firstPerson){moveFirstPerson(dt);dx=dy=0}
@@ -602,6 +606,7 @@ let frameDelta=.016,lastScenePaint=0;
 function frame(t){
  frameDelta=Math.min(.5,(t-last)/1000||.016);const dt=Math.min(.035,frameDelta);last=t;
  const began=typeof performance!=='undefined'?performance.now():0;
+ if(typeof Pad!=='undefined')Pad.poll(dt,t);
  if(!started){
   if(!lastScenePaint||t-lastScenePaint>(Coast.reduced?500:60)){Coast.title(t);lastScenePaint=t}
  }else{
@@ -609,7 +614,7 @@ function frame(t){
   roadSound();
   if(!paused||t-lastScenePaint>200){
    const lighting=Coast.light();
-   if(firstPerson)renderFirstPerson(lighting);
+   if(firstPerson||typeof Spectator!=='undefined'&&Spectator.active)renderFirstPerson(lighting);
    else if(interior)renderRoomMap();
    else {world();Coast.overheadLight(lighting);drawSpeech(null);drawOutdoorLookArrow()}
    lastScenePaint=t
@@ -629,7 +634,7 @@ fireButton.onpointerup=fireButton.onpointercancel=releaseFire;
 fireButton.addEventListener('lostpointercapture',releaseFire);
 fireButton.onclick=e=>{if(e?.detail===0&&started&&!paused&&!driving)fireCannon()};
 $('play').onclick=()=>{document.body.classList.remove('at-title');started=true;$('overlay').style.display='none';cam.x=car.x;cam.y=car.y;updateHUD()};$('pause').onclick=pause;$('resume').onclick=resumeGame;$('pauseDialog').addEventListener('cancel',e=>{e.preventDefault();resumeGame()});$('sound').onclick=()=>{soundOn=!soundOn;startAudio();$('sound').textContent=soundOn?'Ton ausschalten':'Ton einschalten';if(!soundOn&&gain)gain.gain.value=0};$('reset').onclick=()=>{resetPoliceFight();if(interior)leaveRoom();lookOffset=0;car.altitude=0;car.omega=car.slideX=car.slideY=0;lookPitch=0;car.x=1080;car.y=1260;car.speed=0;car.a=-Math.PI/2;driving=true;heat=0;if(!lobby)health=100;cops.length=0;mission=null;paused=false;$('pauseDialog').close();toast('Zurück am Start. Dein Geld bleibt erhalten.')};$('enter').onclick=()=>{if(started&&!paused)toggleCar()};$('mission').onclick=()=>{if(started&&!paused)showJobs()};
-addEventListener('keydown',e=>{if($('helpDialog').open||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||$('propertyDialog').open||$('lobbyDialog').open||$('vehicleDialog').open||$('mapDialog').open||$('pauseDialog').open)return;let k=e.key.length===1?e.key.toLowerCase():e.key;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();if(!e.repeat&&started&&!paused){if(k==='h')$('property').onclick();if(k==='l')$('online').onclick();if(k==='e')toggleCar();if(k==='f')fireCannon();if(k===' '&&!driving)jump();if(k==='q')cycleWeapon();if(k==='r')useDoor();if(k==='v')toggleView();if(k==='m')showJobs();if(k==='p'||k==='Escape'){e.preventDefault();pause()}}keys[k]=true});addEventListener('keyup',e=>keys[e.key.length===1?e.key.toLowerCase():e.key]=false);addEventListener('blur',()=>{keysClear();if(started&&!paused)pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)pause()});
+addEventListener('keydown',e=>{if($('helpDialog').open||['INPUT','TEXTAREA','SELECT'].includes(e.target?.tagName)||$('propertyDialog').open||$('lobbyDialog').open||$('vehicleDialog').open||$('mapDialog').open||$('pauseDialog').open)return;let k=e.key.length===1?e.key.toLowerCase():e.key;if(typeof Spectator!=='undefined'&&Spectator.active){if(k==='Escape')Spectator.stop();else{if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();keys[k]=true}return}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();if(!e.repeat&&started&&!paused){if(k==='h')$('property').onclick();if(k==='l')$('online').onclick();if(k==='e')toggleCar();if(k==='f')fireCannon();if(k===' '&&!driving)jump();if(k==='q')cycleWeapon();if(k==='r')useDoor();if(k==='v')toggleView();if(k==='m')showJobs();if(k==='p'||k==='Escape'){e.preventDefault();pause()}}keys[k]=true});addEventListener('keyup',e=>keys[e.key.length===1?e.key.toLowerCase():e.key]=false);addEventListener('blur',()=>{keysClear();if(started&&!paused)pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)pause()});
 function hold(id,property){const b=$(id);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[property]=true;b.style.filter='brightness(1.3)'};const release=()=>{touch[property]=false;b.style.filter=''};b.onpointerup=b.onpointercancel=release;b.addEventListener('lostpointercapture',release)}hold('gas','gas');hold('brake','brake');hold('boost','boost');let stickId=null;const stick=$('stick');function stickMove(e){if(e.pointerId!==stickId)return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,n=Math.hypot(x,y),m=Math.max(24,(r.width-stick.querySelector('i').offsetWidth)/2-4);if(n>m){x*=m/n;y*=m/n}touch.x=x/m;touch.y=y/m;stick.querySelector('i').style.transform=`translate(${x}px,${y}px)`}stick.onpointerdown=e=>{e.preventDefault();if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)};stick.onpointermove=stickMove;function releaseStick(e){if(e.pointerId!==stickId)return;stickId=null;touch.x=touch.y=0;stick.querySelector('i').style.transform='none'}stick.onpointerup=stick.onpointercancel=releaseStick;stick.addEventListener('lostpointercapture',releaseStick);
 
 // Some mobile browsers still start native selection during multi-touch.

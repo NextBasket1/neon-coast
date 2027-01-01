@@ -40,7 +40,7 @@ const Coast=(()=>{
   return{daylight,dusk,sunYaw:(12-hour)*Math.PI/12,sunElevation:Math.max(.075,sun*1.04)};
  }
  function radar(){
-  const p=driving?car:player,k=.172/(1+(driving?Math.min(1,Math.abs(car.speed)/220)*.32+(car.altitude||0)/95:0));
+  const p=typeof Spectator!=='undefined'&&Spectator.active?{...Spectator.camera,a:Spectator.camera.yaw}:driving?car:player,k=.172/(1+(driving?Math.min(1,Math.abs(car.speed)/220)*.32+(car.altitude||0)/95:0));
   const size=SIZE*k,road=ROAD*k;
   mc.save();mc.setTransform(2,0,0,2,0,0);
   mc.fillStyle='#132530';mc.fillRect(0,0,156,156);
