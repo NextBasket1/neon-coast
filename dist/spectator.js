@@ -3,7 +3,7 @@
    The repository contains a hash, never the code. Code in a browser can always be
    changed by its user, so nothing secret or valuable may depend on this check. */
 const Spectator=(()=>{
- const HASH='0943f8346c0fba5c7ac7d0e367417d91131b4fbf2ac18d65d66b3f418f71b6eb';
+ const HASH='1d5c86f9b3d0ee808c8a002ebd9341b3eda25c29084a6251ccae7b3595f711f1';
  const KEY='neon-coast-spectator';
  const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',2330,2040,70,.35],['Neon Island',3300,1500,170,.75],['Ocean Drive',2160,900,60,1.57]];
  let on=false,cam3=null,kept=null,follow=null,taps=[],wait=0;
