@@ -223,7 +223,7 @@ function enterHeist(){
 }
 function buildHeistRoom(){
  const bank=activities[mission.type].vault,opened=mission.stage==='open'||mission.stage==='carry';
- roomFurniture.length=0;
+ roomFurniture.length=0;setRoomSize({...fullRoom,height:bank?85:46});
  function add(x,y,w,h,z0,height,color){roomFurniture.push({x,y,w,h,z0,height,color,furniture:true})}
  for(const side of [22,230]){
   if(bank){

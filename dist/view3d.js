@@ -614,6 +614,7 @@
    jacket:noise(look,8.8)>.66?pick(wardrobe.jacket,3.3):null,shorts:noise(look,1.9)>.68,skirt:woman&&noise(look,2.3)>.62};
  }
  // 'mid' keeps every garment and face but uses fewer sides and simple hands.
+ const PERSON=.92,HELI=1.262;
  function personMesh(p,time,detail){
   fine=detail!=='mid';try{return figure(p,time,!!detail)}finally{fine=true}
  }
@@ -621,7 +622,7 @@
   const gun=p.heldWeapon&&!p.heldWeapon.melee&&!p.down?p.heldWeapon:null;
   const kick=p.firing?.8:0;
   const out=[],shirt=p.officer?'#30465c':p.appearance?.shirt||p.color||'#6cb0aa';const variant=Array.from(p.color||'default').reduce((n,c)=>n+c.charCodeAt(0),0)%4,fit=Number.isFinite(p.look)&&!p.appearance&&!p.officer?outfit(p.look):null,pants=p.appearance?.pants||fit?.pants||['#283e55','#494943','#3e4850','#2f343d'][variant],skin=p.appearance?.skin||fit?.skin||['#d7aa82','#b58061','#e2bfa2','#875f48'][variant],hair=p.appearance?.hair||fit?.hair||['#45372e','#282a2b','#665042','#302c2a'][variant],woman=!!fit?.woman,coat=fit?.jacket||shirt;
-  const moving=typeof p.walking==='boolean'?p.walking:!p.down&&!p.remote;
+  const ride=!p.down&&p.riding,sits=!!ride||!p.down&&!!p.sitting,moving=!sits&&(typeof p.walking==='boolean'?p.walking:!p.down&&!p.remote);
   if(p.swimming&&!p.down)return swimmerMesh(p,time,detail,shirt,skin,hair,pants,variant,p.paddling??moving);
   const x0=p.x||0,y0=p.y||0,run=p.own||p.angry||p.fleeUntil>time;
   const t=p.stepPhase??(time*(run?10.7:6.25)+(x0+y0)*.016),pace=moving?(run?4.7:3.1):0;
@@ -629,9 +630,12 @@
   const shoulders=3.75*build;
   const stride=moving?Math.cos(t):0;
   const breath=p.down?0:Math.sin(time*2.35+x0*.18)*.14;
-  const airborne=(p.jumping??((p.altitude||0)>1))&&!p.down&&!p.officer;
+  const phone=!p.down&&!gun&&!ride?p.phone:null,unit2=.72*PERSON,raise=sits&&!ride?4.6:0;
+  // A point given on the vehicle, in the coordinates of the unscaled figure.
+  const onBike=([x,y,z])=>{const Z=(z-ride.seat[1])/unit2+12.9;return [(x-ride.seat[0])/unit2-.42,y/unit2,Z<15.18?Z/1.1:Z-1.38]},tilt=ride?[Math.cos(ride.lean),Math.sin(ride.lean)]:null,bend=([x,y,z])=>[x*tilt[0]+(z-13.8)*tilt[1],y,13.8-x*tilt[1]+(z-13.8)*tilt[0]];
+  const airborne=!sits&&(p.jumping??((p.altitude||0)>1))&&!p.down&&!p.officer;
   const gesture=!moving&&!gun&&!p.down&&p.speechUntil>time;
-  const nod=gesture?Math.sin(7*time)*.11:0;
+  const nod=ride?ride.lean*.8:phone==='look'?-.34:gesture?Math.sin(7*time)*.11:0;
   const look=gun||p.down||p.officer?0:(gesture?.12:moving?.06:.23)*Math.sin(time*1.65+y0*.31);
   const c=Math.cos(look),sn=Math.sin(look);
   const waist=woman?.84:1,hips=woman?1.06:1;
@@ -700,15 +704,23 @@
    if(p.officer)boxMesh(out,2.85,-2,21.5,.12,1.6,1.8,'#d2ba77');
   }
   if(!detail)for(let i=worn;i<out.length;i++)out[i].pts=out[i].pts.map(headSize);
+  if(ride){
+   // Helmet, then the whole upper body leans towards the handlebar.
+   const from=out.length,shell=ride.motor?'#c9ccc8':'#d8dedb';
+   if(ride.motor){ellipsoid(out,[-.15,0,29.8],[3.1,2.7,3.35],shell,detail);ellipsoid(out,[.55,0,29.85],[2.72,2.36,1.15],'#1c2930',detail)}
+   else{ellipsoid(out,[-.1,0,30.25],[2.9,2.5,2.45],shell,detail,.1);for(const k of [-.75,0,.75])bodyPart(out,[1.5,k,32.35],[-1.7,k,32.35],[.16,.16],[.16,.16],'#2f7f86',4)}
+   for(let i=from;i<out.length;i++){const f=out[i];f.pts=f.pts.map(([x,y,z])=>[x,y,z+nod*x])}
+   for(const f of out){f.pts=f.pts.map(bend);if(f.normals)f.normals=f.normals.map(([x,y,z])=>[x*tilt[0]+z*tilt[1],y,z*tilt[0]-x*tilt[1]])}
+  }
   const spec=gun&&(gunSpecs[gun.name]||gunSpecs.Pistole),rest=spec&&[spec.rest[0]+(spec.small?0:.9)-kick,spec.rest[1],spec.rest[2]];
   const fists=!gun&&!p.down&&(p.punching||p.own&&p.heldWeapon?.melee&&!moving),blow=p.punching?Math.sin(Math.PI*clampLength(p.punchT??.5,0,1)):0,lead=p.punchSide||1;
   const long=!!fit?.jacket||p.officer||!fit||noise(p.look,7.1)>.66;
   for(const side of [-1,1]){
    const hip=[0,side*1.71,13.8];
-   const foot=p.down?(side>0?[2.2,side*2.5,3.4]:[-.4,side*3,2.2]):stepTarget(p,side,t,pace,airborne);
+   const foot=ride?onBike(ride.foot(side)):sits?[5.7,side*(woman?1.3:2.1),2+raise]:p.down?(side>0?[2.2,side*2.5,3.4]:[-.4,side*3,2.2]):stepTarget(p,side,t,pace,airborne);
    const walk=moving&&!airborne&&!p.down&&!gun,pitch=walk?footPitch(((t/(2*Math.PI)+(side===1?0:.5))%1+1)%1)*(run?1.15:1):0;
    if(walk){foot[2]+=pitch<0?3*Math.sin(-pitch):.9*Math.sin(pitch);foot[0]+=pitch<0?.5*-pitch:0}
-   const still=!moving&&!airborne&&!p.down&&!gun,leg=solveLimb(hip,foot,[1,side*(p.down?.8:.09),0],still?6.22:walk&&!run?6.2:6.65,still?5.72:walk&&!run?5.76:6.12);
+   const still=!sits&&!moving&&!airborne&&!p.down&&!gun,leg=solveLimb(hip,foot,[1,side*(p.down?.8:sits?.12:.09),sits?.4:0],still?6.22:walk&&!run?6.2:6.65,still?5.72:walk&&!run?5.76:6.12);
    const {joint:knee,tip:ankle}=leg,q=ankle[0],lift=ankle[2]-2;
    const bare=fit&&(fit.shorts||fit.skirt),slim=woman?.9:1,shin=bare?skin:pants;
    bodyPart(out,hip,knee,[1.86*slim,1.72*slim],[bare&&!fit.skirt?1.5*slim:1.3*slim,bare&&!fit.skirt?1.46*slim:1.24*slim],fit?.skirt?skin:pants,detail);
@@ -722,10 +734,14 @@
    if(detail&&fine){ellipsoid(out,[q+1.95,ankle[1],.78+lift],[1.12,1.06,.72],shoe,true);
     for(let n=0;n<3;n++)bodyPart(out,[q+1.05+n*.42,ankle[1]-.5,1.62-n*.2+lift],[q+1.05+n*.42,ankle[1]+.5,1.62-n*.2+lift],[.07,.07],[.07,.07],'#e9e6dc',false)}
    if(pitch){const s=Math.sin(pitch),c=Math.cos(pitch);for(let i=sole;i<out.length;i++){const f=out[i];f.pts=f.pts.map(([x,y,z])=>[q+(x-q)*c-(z-ankle[2])*s,y,ankle[2]+(x-q)*s+(z-ankle[2])*c]);if(f.normals)f.normals=f.normals.map(([x,y,z])=>[x*c-z*s,y,x*s+z*c])}}
-   const shoulder=[gun?(side<0?1.3:.1):fists?(side===lead?1.1*blow:.2):-stride*side*.5,side*(shoulders-.42),22.72+breath],sleeve=coat;
+   const shoulder=(ride?bend:v=>v)([gun?(side<0?1.3:.1):fists?(side===lead?1.1*blow:.2):-stride*side*.5,side*(shoulders-.42),22.72+breath]),sleeve=coat;
    const arms=(woman?.84:1)*(build>1?1.04:1);
    let goal=[-q*.9+.75,side*(shoulders+.72),13.1+Math.abs(q)*.42],pole=[-1,side*.36,-.58],mode='open',heading=null,back=[.15,side,.1];
-   if(gun){
+   if(ride){goal=onBike(ride.hand(side));pole=[-.3,side*.8,-.7];mode='fist';heading=[1,-side*.25,-.1];back=[0,side*.3,1]}
+   else if(phone&&side===1){
+    if(phone==='call'){goal=[1.1,3.1,29.2];pole=[.5,1,-.8];heading=[-.25,-.35,1];back=[0,1,.2]}else{goal=[4.9,1.3,22.3];pole=[-.2,.7,-1];heading=[.55,-.4,.75];back=[.7,.3,-.6]}mode='fist';
+   }else if(sits&&!p.speechUntil){goal=[4.3,side*2.3,15.6];pole=[-.6,side*.8,-.4];back=[0,0,1];heading=[1,-side*.2,-.15]}
+   else if(gun){
     pole=[0,side*(side>0?.75:.35),-1];
     if(side>0){goal=[rest[0]-1.62,rest[1]+.42,rest[2]-1.02];heading=[1,-.06,.02];back=[0,1,.15]}
     else{goal=[rest[0]+spec.fore[0]-(spec.small?1.3:.95),rest[1]+(spec.small?-.5:-.1),rest[2]+spec.fore[1]-(spec.small?.75:.72)];heading=spec.small?[1,.28,-.1]:[.9,.35,.12];back=spec.small?[0,-1,-.2]:[0,-.45,-1]}
@@ -753,7 +769,9 @@
     if(long&&p.own)bodyPart(out,elbow.map((v,i)=>v+(hand[i]-v)*.84),wrist,[.9*arms,.96*arms],[.88*arms,.94*arms],blendHex(sleeve,'#1b2430',.45),true);
    }else bodyPart(out,elbow,hand,[1.04*arms,1.06*arms],[.58*arms,.66*arms],long?sleeve:skin,false);
    attach(out,handShape(mode,side,skin,detail),hand,heading||hand.map((v,i)=>v-elbow[i]),back,woman?.9:1);
-   if(detail){
+   if(phone&&side===1){const q=phone==='call'?[hand[0]-.1,hand[1]-.85,hand[2]+.9]:[hand[0]+.9,hand[1]-.3,hand[2]+.9];boxMesh(out,q[0],q[1],q[2]-1.1,phone==='call'?1.05:.28,phone==='call'?.28:1.2,2.3,'#1c2226');if(phone!=='call')boxMesh(out,q[0]-.16,q[1],q[2]-.95,.06,1.02,2,'#9fdcea')}
+   if(p.bag&&side===-1&&!sits&&!p.down){const c=['#c8594f','#e6dcc2','#3f7d86','#c99a3b'][(p.look||0)%4],[x,y,z]=hand;const first=out.length;loft(out,[[z-7.2,x+.1,1.7,.8],[z-6.9,x+.1,1.85,.9],[z-2.4,x+.1,1.9,.95]],c,detail?12:6);for(let i=first;i<out.length;i++)out[i].pts=out[i].pts.map(([a,b,d])=>[a,b+y,d]);for(const k of [-1,1])bodyPart(out,[x+k*1.1,y,z-2.5],[x+k*.25,y,z-.1],[.1,.1],[.1,.1],c,4);}
+   if(detail&&!ride){
     if(!long&&noise(p.look,3.9)>.6&&side<0)bodyPart(out,elbow.map((v,i)=>v+(hand[i]-v)*.84),elbow.map((v,i)=>v+(hand[i]-v)*.93),[.66*arms,.72*arms],[.62*arms,.68*arms],'#2a2d31',true);
     if(p.officer){
      boxMesh(out,2.5,side*1.6,19.75,.42,1.9,1.9,'#22374d');
@@ -779,7 +797,7 @@
   for(const f of out){
    f.pts=f.pts.map(([x,y,z])=>{
     // Longer legs below the same upper body.
-    z=z<13.8?z*1.1:z+1.38;
+    z=(z<13.8?z*1.1:z+1.38)-raise*1.1;
     if(p.down)return [(x*fallC+z*fallS-16*fall)*size,y*size,Math.max(.15,z*fallC-x*fallS+4.2*fall)*size];
     const upper=Math.min(1,Math.max(0,(z-12)/12));
     return [(x+upper*(forward+(gun?0:.42-y*stride*.08)))*size,(y+upper*stride*.44)*size,(z+upper*(breath+bounce))*size-(p.depth||0)*22.75];
@@ -790,18 +808,97 @@
  }
  // Cast-iron promenade lamp: stepped foot, tapered post with collars, swan neck
  // and a bell shaped hood with a flat light panel.
+ // Palms grow between six and nine metres tall, each to its own height.
+ function palmHeight(p){const n=Math.sin((p.x||0)*12.9898+(p.y||0)*78.233)*43758.5453;return 70+36*(n-Math.floor(n))}
+ // Street lamps, about six metres tall. Two designs alternate along the coast:
+ // a curved arm with a bell shade and a promenade post with two glass globes.
  function lampMesh(p){
-  const out=[],iron='#2f3d3c',trim='#45544f';
-  bodyPart(out,[0,0,0],[0,0,1],[1.72,1.72],[1.68,1.68],iron,8);bodyPart(out,[0,0,1],[0,0,4.6],[1.42,1.42],[.95,.95],iron,10);
-  bodyPart(out,[0,0,4.6],[0,0,5.3],[1.15,1.15],[1.1,1.1],trim,10);bodyPart(out,[0,0,5.3],[0,0,38],[.72,.72],[.44,.44],iron,10);
-  for(const [z,r] of [[9.5,.86],[24,.7],[37.6,.66]])bodyPart(out,[0,0,z],[0,0,z+.7],[r,r],[r,r],trim,10);
-  const neck=[[0,0,38],[.35,0,42],[1.6,0,45.2],[4,0,47],[6.6,0,47],[8.5,0,46.1]];
-  for(let i=1;i<neck.length;i++){bodyPart(out,neck[i-1],neck[i],[.44-i*.02,.44-i*.02],[.42-i*.02,.42-i*.02],iron,8);ellipsoid(out,neck[i],[.42,.42,.42],iron,6)}
-  for(const a of [.5,1.1,1.7,2.3,2.9])bodyPart(out,[1.9-1.5*Math.cos(a),0,40.6+1.7*Math.sin(a)],[1.9-1.5*Math.cos(a+.6),0,40.6+1.7*Math.sin(a+.6)],[.17,.17],[.17,.17],trim,6);
-  bodyPart(out,[8.9,0,46.3],[8.9,0,45.4],[.5,.5],[.85,.85],trim,10);bodyPart(out,[8.9,0,45.4],[8.9,0,43.7],[.95,.95],[2.25,2.25],iron,12);
-  bodyPart(out,[8.9,0,43.7],[8.9,0,43.4],[2.3,2.3],[2.3,2.3],trim,12);bodyPart(out,[8.9,0,43.42],[8.9,0,43.05],[1.9,1.9],[1.5,1.5],'#ffefba',12);
+  const out=[],iron='#2b3836',trim='#4b5b55',brass='#a88a4e',glow='#ffefba',twin=Math.abs(Math.floor((p.x||0)/90)+Math.floor((p.y||0)/90))%3===1;
+  const post=(a,b,ra,rb,c=iron,n=12)=>bodyPart(out,a,b,[ra,ra],[rb,rb],c,n);
+  // Anchor plate with bolts, fluted foot and service door.
+  post([0,0,0],[0,0,.7],2.05,2.05,'#6f7672',10);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.78;post([1.62*Math.cos(a),1.62*Math.sin(a),.7],[1.62*Math.cos(a),1.62*Math.sin(a),1.1],.2,.2,trim,6)}
+  post([0,0,.7],[0,0,2],1.6,1.3);post([0,0,2],[0,0,8.6],1.16,1);post([0,0,8.6],[0,0,9.4],1.3,1.24,trim);post([0,0,9.4],[0,0,11.2],1.1,.72);
+  boxMesh(out,1.02,0,5.2,.3,.95,2.6,trim);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4+.39,c=Math.cos(a),q=Math.sin(a);post([1.13*c,1.13*q,2.1],[.98*c,.98*q,8.5],.13,.11,trim,4)}
+  if(twin){
+   const H=54;post([0,0,11.2],[0,0,H],.62,.46);
+   for(const [z,r] of [[22,.72],[38,.66],[H-5,.8]])post([0,0,z],[0,0,z+.8],r,r,trim);
+   post([0,0,H],[0,0,H+2.4],.5,.14,brass);ellipsoid(out,[0,0,H+2.7],[.5,.5,.6],brass,true);
+   for(const k of [-1,1]){
+    const arm=[[0,0,H-4.4],[0,k*2.3,H-5.4],[0,k*4.7,H-4.6],[0,k*5.5,H-2.6]];
+    for(let i=1;i<arm.length;i++){post(arm[i-1],arm[i],.34,.3,iron,8);ellipsoid(out,arm[i],[.33,.33,.33],iron,false)}
+    post([0,k*5.5,H-2.6],[0,k*5.5,H-1.5],.5,1.05,trim);
+    ellipsoid(out,[0,k*5.5,H+.7],[2.05,2.05,2.25],glow,true);post([0,k*5.5,H+2.7],[0,k*5.5,H+3.7],.95,.2,trim);
+   }
+   // Banner with a coloured stripe.
+   post([0,0,H-10],[0,4.9,H-10],.15,.15,trim,5);post([0,0,H-21],[0,4.9,H-21],.15,.15,trim,5);
+   const c=['#c8594f','#2f7f86','#d09a3c'][Math.abs(Math.floor((p.y||0)/90))%3];
+   for(const x of [-.06,.06]){face(out,[[x,.9,H-20.8],[x,4.7,H-20.8],[x,4.7,H-10.2],[x,.9,H-10.2]],c);face(out,[[x*1.7,.9,H-18.6],[x*1.7,4.7,H-18.6],[x*1.7,4.7,H-17],[x*1.7,.9,H-17]],'#f1e7cf')}
+  }else{
+   const H=62;post([0,0,11.2],[0,0,H],.7,.44);
+   for(const [z,r] of [[24,.8],[42,.7],[H-.6,.66]])post([0,0,z],[0,0,z+.8],r,r,trim);
+   const neck=[[0,0,H],[.3,0,H+5.2],[1.7,0,H+9.4],[4.5,0,H+11.9],[7.9,0,H+12.2],[10.4,0,H+10.8]];
+   for(let i=1;i<neck.length;i++){post(neck[i-1],neck[i],.45-i*.02,.43-i*.02,iron,8);ellipsoid(out,neck[i],[.43,.43,.43],iron,false)}
+   for(let i=0;i<7;i++){const a=.35+i*.45,at=q=>[2.35-1.95*Math.cos(q),0,H+3.4+2.3*Math.sin(q)];post(at(a),at(a+.46),.17,.17,trim,5)}
+   post([10.9,0,H+11],[10.9,0,H+9.6],.55,.95,trim);post([10.9,0,H+9.6],[10.9,0,H+7.5],1.05,2.75,iron,14);post([10.9,0,H+7.5],[10.9,0,H+7.1],2.82,2.82,trim,14);
+   ellipsoid(out,[10.9,0,H+7.2],[2.15,2.15,1.25],glow,true);
+  }
   return out;
  }
+ // Motorcycle and bicycle in real proportions, with the same figure as rider.
+ function twoWheeler(out,p,motor,time,detail,color){
+  const R=motor?3.85:4.2,X=motor?8.9:6.5,w=motor?.95:.3,n=detail?18:8,dark='#1d2428',steel='#98aeb4',roll=-((p.x||0)*Math.cos(p.a||0)+(p.y||0)*Math.sin(p.a||0))/R;
+  const tube=(a,b,r=.27,c=color)=>bodyPart(out,a,b,[r,r],[r,r],c,detail?8:4);
+  for(const x of [-X,X]){
+   const at=(a,r,y)=>[x+r*Math.cos(a),y,R+r*Math.sin(a)],wide=motor&&x<0?1.25*w:w,rim=R-(motor?1.05:.5);
+   for(let i=0;i<n;i++){
+    const a=i*2*Math.PI/n,b=a+2*Math.PI/n,na=[Math.cos(a),0,Math.sin(a)],nb=[Math.cos(b),0,Math.sin(b)];
+    face(out,[at(a,R,-wide*.55),at(b,R,-wide*.55),at(b,R,wide*.55),at(a,R,wide*.55)],'#20262a',.85,[na,nb,nb,na]);
+    for(const q of [-1,1]){
+     face(out,[at(a,R,q*wide*.55),at(b,R,q*wide*.55),at(b,R-.45,q*wide),at(a,R-.45,q*wide)],'#242b2f',.9);
+     face(out,[at(a,R-.45,q*wide),at(b,R-.45,q*wide),at(b,rim,q*wide*.9),at(a,rim,q*wide*.9)],'#2b3236',.95);
+     if(detail)face(out,[at(a,rim,q*wide*.85),at(b,rim,q*wide*.85),at(b,rim-.4,q*wide*.6),at(a,rim-.4,q*wide*.6)],steel,1.1);
+    }
+    if(detail)face(out,[at(a,rim-.4,-wide*.6),at(b,rim-.4,-wide*.6),at(b,rim-.4,wide*.6),at(a,rim-.4,wide*.6)],steel,.8);
+   }
+   if(motor){for(let i=0;i<5;i++){const a=roll+i*Math.PI*.4;tube([x,0,R],at(a,rim-.3,0),.33,'#4b555a')}
+    if(detail)for(const q of [-1,1]){const disc=Array.from({length:12},(_,i)=>at(i*Math.PI/6,1.75,q*.62));face(out,disc,steel,1.05)}}
+   else if(detail)for(let i=0;i<14;i++){const a=roll+i*Math.PI/7,q=i%2?.35:-.35;face(out,[[x+.06,q,R],[x-.06,q,R],at(a-.012,rim-.3,0),at(a+.012,rim-.3,0)],'#b8c2c4')}
+   bodyPart(out,[x,-.75,R],[x,.75,R],[.42,.42],[.42,.42],dark,detail?8:5);
+  }
+  if(motor){
+   const bar=[4.7,12.5];
+   for(const q of [-1,1]){tube([X,q*1.05,R],[5.7,q*1.05,11.1],.34,steel);tube([-X,q*1.2,R],[-1.8,q*1.05,4.6],.42,dark);tube([bar[0]+.5,q*.8,bar[1]-.2],[bar[0]-.5,q*3.6,bar[1]],.2,dark);tube([bar[0]-.35,q*2.6,bar[1]],[bar[0]-.55,q*3.9,bar[1]+.02],.34,'#15191c');
+    tube([bar[0]+.3,q*2,bar[1]],[bar[0]+.9,q*3,bar[1]+2],.1,dark);ellipsoid(out,[bar[0]+.9,q*3.3,bar[1]+2.4],[.22,.85,.55],dark,false);
+    tube([.4,q*1.3,3.8],[.4,q*2.6,3.8],.24,dark);
+    bodyPart(out,[2.2,q*1.5,4.3],[-3.5,q*1.75,3.9],[.45,.45],[.5,.5],steel,8);bodyPart(out,[-3.5,q*1.75,3.9],[-8.6,q*1.9,5.2],[.72,.72],[.85,.85],'#8d989c',detail?10:5);
+   }
+   tube([5.4,0,11.3],[-2.6,0,9.1],.5);tube([5.2,0,10.3],[2.6,0,3.6],.42,dark);tube([2.6,0,3.3],[-2.2,0,3.7],.45,dark);tube([-2.6,0,9],[-2.2,0,3.9],.4,dark);
+   // Engine with cooling fins.
+   boxMesh(out,.5,0,2.9,4.6,2.7,2.6,'#565f63');for(const [x,t] of [[1.9,.35],[-.7,-.35]])for(let i=0;i<(detail?5:2);i++)boxMesh(out,x+t*i*.5,0,5.5+i*.62,2.3,2.5,.36,i%2?'#3c4549':'#7d888c');
+   ellipsoid(out,[-.2,1.45,4.2],[1.2,.35,1.2],steel,detail);ellipsoid(out,[1,-1.45,4.2],[1,.35,1],steel,detail);
+   // Tank, seat, tail and mudguards.
+   ellipsoid(out,[1.6,0,10.3],[3.3,1.75,1.75],color,detail);ellipsoid(out,[-3,0,9.7],[3.1,1.6,.75],'#2a2320',detail);ellipsoid(out,[-6.3,0,10.2],[2.6,1.3,.8],'#2a2320',detail);
+   for(const [x,from,to] of [[-X,.5,2.5],[X,.9,2.5]])for(let i=0;i<6;i++){const a=from+(to-from)*i/6,b=from+(to-from)*(i+1)/6,r=R+.55,f=(u,y)=>[x+r*Math.cos(u),y,R+r*Math.sin(u)];face(out,[f(a,-1.25),f(b,-1.25),f(b,1.25),f(a,1.25)],color,1)}
+   bodyPart(out,[6,0,11],[7.1,0,10.9],[1.1,1.1],[1.35,1.35],'#30383c',detail?12:6);bodyPart(out,[7.1,0,10.9],[7.25,0,10.9],[1.2,1.2],[1.15,1.15],'#fff3ce',detail?12:6);
+   boxMesh(out,-9.1,0,9.3,.5,1.5,.9,'#ef4e62');boxMesh(out,-9.6,0,7.2,.15,2.2,1.5,'#e6e3d8');ellipsoid(out,[5.2,0,12.6],[.5,.7,.5],dark,false);
+  }else{
+   const B=[-.4,0,3.6],S=[-2.5,0,10.4],H=[4.3,0,11.2],h=[4.8,0,9.4],turn=roll*.42,pedal=q=>[B[0]+2*Math.cos(turn+(q>0?0:Math.PI)),q*1.35,B[2]+2*Math.sin(turn+(q>0?0:Math.PI))];
+   tube(B,S,.3);tube([S[0]+.2,0,9.9],[H[0]+.1,0,10.6],.28);tube(B,h,.34);tube(H,h,.36);tube(S,[-2.9,0,11.5],.19,steel);
+   for(const q of [-1,1]){tube([-X,q*.5,R],B,.17);tube([-X,q*.5,R],[S[0]+.1,q*.25,9.8],.15);tube(h,[5.2,q*.5,8.8],.22);tube([5.2,q*.5,8.8],[X,q*.5,R],.18);
+    tube([4,0,12.9],[3.9,q*2.9,13.1],.17,dark);tube([3.95,q*2,13.05],[3.3,q*2.95,13.05],.27,'#15191c');
+    const f=pedal(q);tube([B[0],q*.65,B[2]],[f[0],q*.75,f[2]],.14,steel);boxMesh(out,f[0],q*1.45,f[2]-.14,1.1,1,.28,dark)}
+   tube(H,[4,0,13],.2,steel);ellipsoid(out,[-3.1,0,11.7],[1.5,.85,.38],dark,detail);
+   const ring=(c,r,y)=>face(out,Array.from({length:14},(_,i)=>[c[0]+r*Math.cos(i*Math.PI/7),y,c[2]+r*Math.sin(i*Math.PI/7)]),steel,.95);if(detail){ring(B,1.15,.62);ring([-X,0,R],.55,.55);for(const q of [-1,1])tube([B[0],.6,B[2]+q*1.1],[-X,.6,R+q*.5],.06,dark)}
+   boxMesh(out,5,0,11.5,.5,.7,.6,'#fff3ce');boxMesh(out,-3.2,0,10.3,.3,.6,.5,'#ef4e62');
+  }
+  if(!p.own&&!p.occupied&&!p.remote)return;
+  const turn=roll*.42,seat=motor?[-2.8,10.5]:[-3,11.9];
+  const rider=personMesh({x:p.x,y:p.y,a:p.a,color:'#8ec6b3',appearance:p.appearance,walking:false,riding:{motor,lean:motor?.28:.46,seat,hand:q=>motor?[4.3,q*3.2,13]:[3.5,q*2.5,13.5],foot:q=>motor?[.1,q*2.5,4.7]:[-1+2*Math.cos(turn+(q>0?0:Math.PI)),q*1.5,4.9+2*Math.sin(turn+(q>0?0:Math.PI))]}},time,detail&&'mid');
+  for(const f of rider){f.mat??=f.color===rider.skin?13:f.color===rider.hair?14:15;f.pts=f.pts.map(([x,y,z])=>[x*PERSON+seat[0],y*PERSON,z*PERSON+seat[1]-8.55]);out.push(f)}
+ }
+ // One metre is about 12.3 units. People are 1.80 m tall, cars four metres long.
  function transportMesh(p,time,detail){
   const type=p.vehicleType;if(!type||type==='car'){
    const mesh=carMesh(p,detail);
@@ -862,23 +959,15 @@
     for(const [u,w] of [[6,28],[28,49]])face(out,[at(u,-1,droop*(u/49)**2),at(w,-1,droop*(w/49)**2),at(w,1.3,.2+droop*(w/49)**2),at(u,1.3,.2+droop*(u/49)**2)],u>20&&detail?'#33454f':dark);
     if(detail)face(out,[at(46,-1.05,droop+.1),at(49.2,-1.05,droop+.1),at(49.2,1.35,droop+.3),at(46,1.35,droop+.3)],'#e6c24a');
    }
-   for(const f of out)f.pts=f.pts.map(v=>v.map(q=>q*.72));
+   // Real proportions: 3.3 m high, 10.5 m long, mast slightly ahead of the middle.
+   for(const f of out)f.pts=f.pts.map(([x,y,z])=>[x*HELI+12,y*HELI,z*HELI]);
    return out;
   }
   if(type==='skateboard'){
    boxMesh(out,0,0,3.8,29,10,1.8,color);boxMesh(out,0,0,5.6,26,8,.35,'#344753');for(const x of [-10,10])for(const side of [-1,1])boxMesh(out,x,side*5,1.2,4,3,2.5,'#edd7a6');
-  }else{
-   const motor=type==='motorcycle',length=motor?16:14,r=motor?7.5:8;wheel(-length,r,motor?5:2);wheel(length,r,motor?5:2);
-   const tubing=(a,b,c=color)=>bodyPart(out,a,b,[motor?1.8:.8,motor?1.8:.8],[motor?1.8:.8,motor?1.8:.8],c,false);
-   tubing([-length,0,r],[-4,0,20]);tubing([-4,0,20],[4,0,r]);tubing([4,0,r],[-length,0,r]);tubing([-4,0,20],[11,0,20]);tubing([11,0,20],[4,0,r]);tubing([11,0,20],[length,0,r],'#a2b9bc');
-   boxMesh(out,-4,0,20,9,6,2,'#293b45');boxMesh(out,12,0,21,3,15,2,'#3b535d');if(motor){boxMesh(out,2,0,13,15,11,9,color);boxMesh(out,14,0,19,5,7,5,'#e6e1ba');boxMesh(out,-14,0,17,7,9,2,color);boxMesh(out,1,5,6,19,2,2,'#98aeb4')}
-  }
-  if(type==='skateboard')for(const f of out)f.pts=f.pts.map(v=>v.map(q=>q*.72));
-  if(p.own||p.occupied||p.remote){if(type==='skateboard'){const rider=personMesh({x:p.x,y:p.y,color:'#8ec6b3',appearance:p.appearance,walking:false},time,detail&&'mid');for(const f of rider){f.pts=f.pts.map(([x,y,z])=>[x,y,z+4.32]);out.push(f)}}else{
-   const shirt=p.appearance?.shirt||'#8ec6b3',pants=p.appearance?.pants||'#314c61',skin=p.appearance?.skin||'#d7aa82';bodyPart(out,[-4,0,22],[1,0,34],[3.3,4],[3.0,5],shirt,detail);ellipsoid(out,[3,0,38.5],[2.8,2.9,3.8],skin,detail);ellipsoid(out,[3,0,38.5],[3,3.1,4],type==='motorcycle'?'#294251':p.appearance?.hair||'#927754',detail,.2);
-   for(const side of [-1,1]){bodyPart(out,[-4,side*3,22],[5,side*5,14],[1.8,1.9],[1.5,1.6],pants,false);bodyPart(out,[5,side*5,14],[1,side*5,6],[1.5,1.6],[1,1.1],pants,false);bodyPart(out,[0,side*5,32],[8,side*6,27],[1.5,1.5],[1.1,1.1],shirt,false);bodyPart(out,[8,side*6,27],[12,side*6,23],[1.1,1.1],[.8,.8],skin,false)}
-  }}
-  if(type!=='skateboard')for(const f of out)f.pts=f.pts.map(v=>v.map(q=>q*.72));
+  }else twoWheeler(out,p,type==='motorcycle',time,detail,color);
+  if(type==='skateboard')for(const f of out)f.pts=f.pts.map(v=>v.map(q=>q*.44));
+  if((p.own||p.occupied||p.remote)&&type==='skateboard'){const rider=personMesh({x:p.x,y:p.y,color:'#8ec6b3',appearance:p.appearance,walking:false},time,detail&&'mid');for(const f of rider){f.mat??=f.color===rider.skin?13:f.color===rider.hair?14:15;f.pts=f.pts.map(([x,y,z])=>[x*PERSON,y*PERSON,z*PERSON+2.6]);out.push(f)}}
   return out;
  }
 
@@ -887,8 +976,8 @@
  }
  function projectedMesh(p,s,W,horizon,proj,eye,depth){
   const a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),cy=Math.cos(s.yaw),sy=Math.sin(s.yaw),detail=depth<(170+100*(s.detail??1))||p.own,mesh=p.kind==='lamp'?lampMesh(p):p.kind==='car'?transportMesh(p,s.time,detail):personMesh(p,s.time,detail);
-  const faces=[];
-  for(const f of mesh){const transformed=f.pts.map(([x,y,z])=>{const wx=p.x+x*ca-y*sa-s.x,wy=p.y+x*sa+y*ca-s.y;return[wx*cy+wy*sy,-wx*sy+wy*cy,z+(p.altitude||0)-eye]});const q=clipNear(transformed);if(q.length<3)continue;
+  const faces=[],size=p.kind==='person'?PERSON:1;
+  for(const f of mesh){const transformed=f.pts.map(([x,y,z])=>{x*=size;y*=size;z*=size;const wx=p.x+x*ca-y*sa-s.x,wy=p.y+x*sa+y*ca-s.y;return[wx*cy+wy*sy,-wx*sy+wy*cy,z+(p.altitude||0)-eye]});const q=clipNear(transformed);if(q.length<3)continue;
    const d=q.reduce((n,v)=>n+v[0],0)/q.length,pts=q.map(v=>[W/2+v[1]*proj/v[0],horizon-v[2]*proj/v[0]]);
    if(!pts.every(pt=>pt.every(Number.isFinite)))continue;faces.push({pts,d:d-(f.over||0),color:tint(f.color,f.light,Math.min(.62,d/1700))})}
   return faces.sort((a,b)=>b.d-a.d);
@@ -1098,7 +1187,7 @@
   const fx=Math.cos(yaw),fy=Math.sin(yaw);const {z,step,cols,wallTops}=renderScene(ctx,W,H,s,horizon,proj,eye);
   const sprites=s.sprites.map(p=>{const dx=p.x-s.x,dy=p.y-s.y;return{p,depth:dx*fx+dy*fy,side:-dx*fy+dy*fx}}).filter(o=>o.depth>4&&o.depth<1100).sort((a,b)=>b.depth-a.depth);
   for(const o of sprites){const p=o.p,d=o.depth,k=proj/d,sx=W/2+o.side*k,ground=horizon+eye*k;
-   const mesh=p.kind==='car'||p.kind==='person'||p.kind==='lamp',radius=p.kind==='car'?(p.vehicleType==='helicopter'?65:30):p.kind==='person'?(p.down?19:10):p.kind==='palm'?26*(p.crown||1)+Math.hypot(p.leanX||0,p.leanY||0):p.kind==='estate'?19:9;
+   const mesh=p.kind==='car'||p.kind==='person'||p.kind==='lamp',radius=p.kind==='car'?(p.vehicleType==='helicopter'?100:30):p.kind==='person'?(p.down?19:10):p.kind==='palm'?26*(p.crown||1)+Math.hypot(p.leanX||0,p.leanY||0):p.kind==='estate'?19:9;
    const w=Math.min(W*2,2*radius*proj/Math.max(4,d-radius)),h=(p.kind==='car'?24:35)*k;
    if(sx+w<0||sx-w>W||w<2)continue;ctx.save();ctx.beginPath();
    let visibleColumns=0;for(let i=Math.max(0,Math.floor((sx-w/2)/step));i<Math.min(cols,Math.ceil((sx+w/2)/step));i++)if(d-Math.min(radius,5)<z[i]+2){ctx.rect(i*step,0,step+1,H);visibleColumns++}else if((p.altitude||0)>10&&wallTops[i]>0){ctx.rect(i*step,0,step+1,Math.min(H,wallTops[i]));visibleColumns++}if(!visibleColumns){ctx.restore();continue}ctx.clip();
@@ -1119,7 +1208,7 @@
    if(p.kind==='palm'){
     const bend=-(p.leanX||0)*fy+(p.leanY||0)*fx;
     ctx.strokeStyle='#7d6044';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,0);
-    ctx.quadraticCurveTo(bend*.35,-24.5,bend,-49);ctx.stroke();ctx.translate(bend,-49);ctx.scale(p.crown||1,1);ctx.translate(-2,49);
+    const H=palmHeight(p);ctx.quadraticCurveTo(bend*.35,-H/2,bend,-H);ctx.stroke();ctx.translate(bend,-H);ctx.scale(p.crown||1,1);ctx.translate(-2,49);
     for(let j=0;j<7;j++){const a=j*Math.PI*2/7,dx=Math.cos(a)*23,dy=Math.sin(a)*8;ctx.fillStyle=j%2?'#427f59':'#60a96a';ctx.beginPath();ctx.moveTo(2,-48);ctx.quadraticCurveTo(dx*.8,-59+dy,dx,-40+dy);ctx.quadraticCurveTo(dx*.5,-45+dy,2,-48);ctx.fill()}}
    else if(p.kind==='estate'){ctx.fillStyle=p.owned?'#71e6a8':'#ffe0a6';ctx.fillRect(-6,-18,12,12);ctx.fillStyle='#172c32';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText('H',0,-9)}
    else if(p.kind==='tree'){ctx.strokeStyle='#77654d';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-29);ctx.lineTo(-7,-39);ctx.moveTo(0,-24);ctx.lineTo(8,-38);ctx.stroke();for(const [x,y,r,c] of [[0,-37,19,'#365e48'],[-11,-40,13,'#477552'],[10,-43,14,'#5d875a'],[-3,-51,14,'#6c935e'],[-9,-53,7,'#829f69']]){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,r,r*.86,0,0,Math.PI*2);ctx.fill()}}else if(p.kind==='lamp'){ctx.fillStyle='#657f86';ctx.fillRect(-1.5,-50,3,50);ctx.fillRect(-2,-53,15,3);ctx.fillStyle='#eef1d9';ctx.fillRect(6,-51,9,4)}else if(p.kind==='pickup'){ctx.fillStyle='#b8ffc8';ctx.fillRect(-7,-16,14,14);ctx.fillStyle='#173e2c';ctx.font='bold 11px Arial';ctx.textAlign='center';ctx.fillText('$',0,-5)}
@@ -1133,5 +1222,5 @@
   if(s.chase){/* external camera: no dashboard */}else if(s.driving){ctx.fillStyle='#101e2a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*.10,H*.85);ctx.quadraticCurveTo(W*.5,H*.77,W*.9,H*.85);ctx.lineTo(W,H);ctx.closePath();ctx.fill();ctx.strokeStyle='#657777';ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.39,H*1.03,H*.18,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#93c5b5';ctx.font='14px monospace';ctx.textAlign='center';ctx.fillText(Math.round(Math.abs(s.speed)*.72)+' km/h',W*.58,H*.90)}else if(!drawn)drawHeld(ctx,W,H,s);
 
  }
- const api={solveLimb,stepTarget,sky,lampMesh,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
+ const api={solveLimb,stepTarget,sky,lampMesh,palmHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
 })(typeof window==='undefined'?globalThis:window);

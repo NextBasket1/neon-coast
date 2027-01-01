@@ -2,6 +2,16 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(proce
 const store=new Map();const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))},btoa,atob,escape,unescape,encodeURIComponent,decodeURIComponent,setTimeout,location:{reload(){}},console,assert,Math,Date,window:{},VehiclePhysics:P,City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),box);vm.runInContext('globalThis.CityGPU=globalThis.CityGPU||window.CityGPU',box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/life.js','utf8'),box);vm.runInContext('initProperties()',box);
 const run=code=>vm.runInContext('{'+code+'}',box);
 run(`started=true;paused=false;health=100`);
+// Parked cars start off the lanes. Checked before traffic gets a chance to nudge them.
+run(`
+ const parked=cars.filter(c=>c.parked);assert(parked.length>15);
+ for(const c of parked){const lane=c.dir==='h'||Math.abs(Math.sin(c.a))<.5?c.y:c.x,off=Math.abs(lane-Math.round(lane/360)*360);assert(off>50&&off<60,'Parked beside the lane')}
+ const benches=streetBenches(),resting=people.filter(p=>p.sitting);
+ assert(resting.length>12&&resting.every(p=>benches.some(b=>Math.abs(Math.hypot(b.x-p.x,b.y-p.y)-4)<.01)),'Resting people sit on a real bench');
+ const p=resting[0],x=p.x;streetLife(p,.1,{x:0,y:0});assert(p.sitting&&!p.walking&&p.x===x,'Stays seated');
+ p.fleeUntil=clock+1;streetLife(p,.1,{x:0,y:0});assert(!p.sitting,'Gets up when frightened');
+`);
+console.log('PASS parked cars and people on benches');
 
 // Helicopter landing, leaving, walking, jumping, returning and taking the stairs.
 run(`
@@ -77,11 +87,9 @@ run(`
 `);
 console.log('PASS harbour, island, ambulance and roof jobs');
 
-// Eight different kinds of rooms, each with a free way in, and parked cars off the lanes.
+// Eight different kinds of rooms, each with a free way in, .
 run(`
- const shapes=new Set();for(let i=0;i<8;i++){assert.equal(furnishRoom(i,false),i);shapes.add(JSON.stringify(roomFurniture));interior={index:i,type:i};assert(!blocked(150,215,7),'Entry is free in room '+i);interior=null}
+ const shapes=new Set();for(let i=0;i<8;i++){assert.equal(furnishRoom(i,false),i);shapes.add(JSON.stringify(roomFurniture));interior={index:i,type:i};assert(!blocked(150,215,7),'Entry is free in room '+i);assert(roomBox.height>=38&&roomBox.height<=54&&roomBox.w<=220,'Rooms have real proportions');const guests=seatGuests();assert(guests.length&&guests.every(g=>g.x>roomBox.x&&g.x<roomBox.x+roomBox.w&&g.y>roomBox.y&&g.y<roomBox.y+roomBox.h),'Guests are inside');assert(roomFurniture.every(b=>b.height<=roomBox.height&&b.x>=roomBox.x-1&&b.x+b.w<=roomBox.x+roomBox.w+1&&b.y>=roomBox.y-1&&b.y+b.h<=roomBox.y+roomBox.h+1),'Furniture fits into room '+i);interior=null}
  assert.equal(shapes.size,8);
- const parked=cars.filter(c=>c.parked);assert(parked.length>15);
- for(const c of parked){const lane=c.dir==='h'||Math.abs(Math.sin(c.a))<.5?c.y:c.x,off=Math.abs(lane-Math.round(lane/360)*360);assert(off>50&&off<60,'Parked beside the lane')}
 `);
-console.log('PASS eight rooms and parked cars');
+console.log('PASS eight rooms');

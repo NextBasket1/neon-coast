@@ -8,14 +8,15 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 - `dist/game.js` verwaltet Spielschleife, Eingaben, Welt, Schwimmen und Verkehr. `dist/experience.js` steuert Kameras und Innenräume. `dist/life.js` enthält Wetter, Krankenwagen, Umgebungsgeräusche, das Gehen auf Landeplätzen und den Spielstand-Export. Der Spectator-Code darf dort nie exportiert werden.
 - `dist/gpu3d.js` rendert die WebGL-Szene. `dist/view3d.js` enthält Figuren, Fahrzeuge und die Canvas-Ersatzdarstellung. Grafikoptionen stehen in `dist/graphics.js`.
 - `dist/physics.js` und `dist/mobility.js` behandeln Kollisionen und Fahrzeuge. `dist/jobs.js` und `dist/police.js` steuern Aufträge und Polizei.
-- `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur.
+- `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur. `dist/p2p.js` enthält dieselben Lobbyregeln für direkte Verbindungen. Ändere beide gemeinsam, `tests/p2p.test.mjs` vergleicht ihre Antworten.
+- Maßstab: 12,3 Einheiten sind ein Meter. Zimmergrößen und Möbel stehen in `furnishRoom` in `dist/experience.js`, gezeichnet werden sie von `furniturePart` und `roomDecor` in `dist/gpu3d.js`.
 - `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
 - `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.
 
 - `dist/gamepad.js` liest Controller und schreibt in dieselben Eingaben wie die Touch-Tasten. `dist/spectator.js` enthält die freie Kamera. Im Repository steht nur der Hash des Codes, niemals der Code selbst. `dist/mouse.js` steuert Vollbild und feste Maus.
 - Brücke und Insel stehen als `BRIDGE` und `ISLAND` in `dist/game.js` und als `MAP` in `dist/gpu3d.js`. Ändere beide gemeinsam, `tests/world.test.cjs` vergleicht sie. Neue Gebäude müssen vor `function onRoad` entstehen, damit der Worker sie als Deckung kennt.
 - `EDGE` in `dist/game.js` ist die Stadtgrenze. Die sichtbare Mauer zeichnet `cityEdge` in `dist/gpu3d.js`. Flughöhe und Dachhöhen stehen in `dist/mobility.js`.
-- `scripts/build-pages.mjs` baut eine statische Fassung ohne Multiplayer. Die Ausgabe `dist/pages/` wird von Git ignoriert.
+- `scripts/build-pages.mjs` baut eine statische Fassung ohne Server. Sie setzt `data-online="direct"`, dann übernimmt `dist/p2p.js` die Lobby. Die Ausgabe `dist/pages/` wird von Git ignoriert.
 
 ## Ablauf
 

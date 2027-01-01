@@ -126,7 +126,25 @@ for(let i=0;i<22;i++){
  const p={shy:i%3===0,pace:11+i%8,x:ISLAND.x+30+cityRand()*(ISLAND.w-60),y:ISLAND.y+30+cityRand()*(ISLAND.h-60),a:cityRand()*Math.PI*2,color:['#f2efe6','#5f9ea8','#e5a89d','#e6b46f','#9f9fcd','#c8595a'][i%6],t:cityRand()*5,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};
  if(!blocked(p.x,p.y,8)&&!gardens.some(({pool:q})=>q&&p.x>q.x&&p.x<q.x+q.w&&p.y>q.y&&p.y<q.y+q.h))people.push(p);
 }
-people.forEach((p,i)=>{p.look=i});
+people.forEach((p,i)=>{p.look=i;p.bag=i%5===2});
+// Benches along the pavements, at the same places where they are drawn.
+function streetBenches(){
+ const list=[];
+ for(let row=0;row<15;row++)for(let col=1;col<6;col++)for(const vertical of [false,true]){
+  if(!vertical&&!row)continue;
+  const x=col*BLOCK,y=row*BLOCK,k=Math.abs(Math.sin(x*.0131+y*.0177+(vertical?2:0))*43758.5)%1,v=(k>.5?-71.6:69.4)+.6,turn=k>.5?1:-1;
+  list.push({x:vertical?x+v:x+213.5,y:vertical?y+213.5:y+v,a:vertical?(turn>0?0:Math.PI):turn*Math.PI/2});
+ }
+ return list;
+}
+// Some residents rest on a bench, alone or next to each other.
+{
+ const benches=streetBenches(),resting=people.slice(0,110).filter((p,i)=>i%5===4);let n=0;
+ for(const p of resting){
+  const b=benches[(n*37+5)%benches.length],side=n%3===2?-1:1;n++;
+  Object.assign(p,{x:b.x-Math.sin(b.a)*4*side,y:b.y+Math.cos(b.a)*4*side,a:b.a,sitting:true,walking:false,phone:n%2?'look':null,bag:false});
+ }
+}
 // Small parked cars and motorcycles along the kerb. Everybody can take them.
 for(let i=0;i<30;i++){
  const vertical=i%2===0,line=(1+Math.floor(cityRand()*(vertical?5:13)))*BLOCK,block=Math.floor(cityRand()*(vertical?14:5)),side=cityRand()>.5?1:-1,along=block*BLOCK+148+cityRand()*64;
@@ -242,7 +260,7 @@ function replaceDead(p,target){
  for(let n=0;n<12;n++){
   const x=40+rand()*2080,y=40+rand()*(SIZE-80);
   if(blocked(x,y,8)||waterDepth(x,y)||Math.hypot(x-target.x,y-target.y)<600)continue;
-  Object.assign(p,{x,y,a:rand()*Math.PI*2,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,rescued:false,noHelp:false,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3});
+  Object.assign(p,{x,y,a:rand()*Math.PI*2,hp:100,sitting:false,phone:null,downUntil:0,downAt:undefined,diedAt:undefined,rescued:false,noHelp:false,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3});
   if(Number.isFinite(p.look))p.look+=people.length+1;
   return;
  }
@@ -389,7 +407,7 @@ const streetScripts=[
 ];
 let conversation=null,nextMeeting=0,lastScript=-1;
 function availableToTalk(p){
- return !p.officer&&p.hp>0&&!(p.downUntil>clock||p.fleeUntil>clock||p.angryUntil>clock||p.hitUntil>clock);
+ return !p.officer&&!p.sitting&&p.hp>0&&!(p.downUntil>clock||p.fleeUntil>clock||p.angryUntil>clock||p.hitUntil>clock);
 }
 function endMeeting(){
  if(!conversation)return;
@@ -426,6 +444,15 @@ function meetings(target){
 function streetLife(p,dt,target){
  const d=distance(p,target);
  p.t-=dt;
+ if(p.sitting){
+  const near=driving&&d<60&&Math.abs(car.speed)>43&&VehiclePhysics.inPath(car,p);
+  if(!near&&!(p.fleeUntil>clock)&&!(p.angryUntil>clock)&&!p.downUntil){
+   p.walking=false;if(p.t<=0){p.t=6+rand()*12;p.phone=rand()<.5?'look':null}
+   return;
+  }
+  p.sitting=false;p.phone=null;
+ }
+ if(p.fleeUntil>clock||p.angryUntil>clock)p.phone=null;
  if(driving&&d<84&&Math.abs(car.speed)>43&&VehiclePhysics.inPath(car,p)){
   if(!(p.fleeUntil>clock))speak(p,['Augen auf!','Führerschein im Lotto gewonnen?','Brems doch!'],true);
   p.fleeUntil=clock+1.6;
@@ -441,7 +468,8 @@ function streetLife(p,dt,target){
  if(scared||angry)p.a=Math.atan2(target.y-p.y,target.x-p.x)+(scared?Math.PI:0);
  else if(p.t<=0){
   p.t=2+rand()*4;p.a+=rand()*2.6-1.3;
-  if(rand()<.3)p.restUntil=clock+1+rand()*1.5;
+  if(p.phone==='look')p.phone=null;
+  if(rand()<.3){p.restUntil=clock+1+rand()*1.5;if(rand()<.5){p.phone=rand()<.6?'look':'call';p.restUntil+=2+rand()*3;p.t+=3}else p.phone=null}
  }
  if(!conversation&&!scared&&!angry&&d<125&&clock>nextStreetTalk&&!(p.speechUntil>clock)){
   nextStreetTalk=clock+5+rand()*4;
@@ -609,7 +637,7 @@ function drawPerson(p,main=false){const skin=main?playerSkin:p.appearance;ctx.sa
 function drawLookArrow(p,zoom=scale){
  if(!started||firstPerson)return false;
  const yaw=p.a+lookOffset,spec=driving?VehiclePhysics.spec(p):null;
- const gap=driving?(p.vehicleType==='helicopter'?49:Math.hypot(spec.halfLength,spec.halfWidth)+4):16+Math.min(10,(p.altitude||0)*.24);
+ const gap=driving?(p.vehicleType==='helicopter'?66:Math.hypot(spec.halfLength,spec.halfWidth)+4):16+Math.min(10,(p.altitude||0)*.24);
  const unit=1/zoom,tip=gap+28*unit,neck=gap+14*unit,half=10*unit,shaft=3.5*unit;
  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(yaw);ctx.beginPath();
  ctx.moveTo(tip,0);ctx.lineTo(neck,-half);ctx.lineTo(neck,-shaft);ctx.lineTo(gap,-shaft);

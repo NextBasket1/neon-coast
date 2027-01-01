@@ -67,7 +67,7 @@ const Life=(()=>{
  function padUnder(x,y){for(const b of nearBuildings(x,y)){const p=padOf(b);if(p&&x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h)return p}return null}
  function stepOut(){
   const p=padUnder(car.x,car.y);if(!p||Math.abs(car.altitude-p.z)>2.5)return false;
-  for(const s of [1,-1,2,-2]){const a=car.a+(Math.abs(s)>1?0:Math.PI/2),r=Math.abs(s)>1?40:22,x=car.x+Math.cos(a)*r*Math.sign(s),y=car.y+Math.sin(a)*r*Math.sign(s);
+  for(const s of [1,-1,2,-2]){const a=car.a+(Math.abs(s)>1?0:Math.PI/2),r=Math.abs(s)>1?62:30,x=car.x+Math.cos(a)*r*Math.sign(s),y=car.y+Math.sin(a)*r*Math.sign(s);
    if(x<p.x+5||x>p.x+p.w-5||y<p.y+5||y>p.y+p.h-5)continue;
    car.speed=0;car.ai=false;Object.assign(player,{x,y,a:car.a,altitude:p.z,roof:p});driving=false;toast('Du stehst auf dem Dach. Mit „Treppe nach unten“ oder R kommst du zur Straße.');return true}
   toast('Lande etwas weiter in der Mitte.');return true;

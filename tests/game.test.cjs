@@ -11,6 +11,7 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
  assert.equal(trees.filter(old).length,230,'Keep the full palm population');
  assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
  const renderer={};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
+ renderer.City3D=box.City3D;
  const gap=(x,y,b)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
  for(const t of trees){
   const {x,y,leanX:lx,leanY:ly,crown}=t;
@@ -18,7 +19,7 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
    const data=renderer.CityGPU.dynamicScene({x:0,y:0,yaw:0,time,sprites:[{...t,kind:'palm'}]},true);
    assert(data.length>0);
    for(let i=0;i<data.length;i+=10){
-    const u=data[i+2]/49,bend=u*(.7+.3*u);
+    const u=data[i+2]/box.City3D.palmHeight(t),bend=u*(.7+.3*u);
     const trunk=Math.hypot(data[i]-x-lx*bend,data[i+1]-y-ly*bend);
     const frond=Math.hypot(data[i]-x-lx,data[i+1]-y-ly);
     assert((data[i+2]<2.5&&trunk<4.5)||(u<=1&&trunk<2.6)||frond<=32*crown,'Rendered palm must stay inside the checked dimensions');
@@ -28,8 +29,9 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
   assert(!lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14),'Keep the trunk clear of lamp posts');
   for(const b of buildings){
    assert(gap(x+lx,y+ly,b)>=11+32*crown-1e-6,'Reserve room for blowing leaves, shop awnings and roof edges');
-   for(let z=0;z<=49;z++){
-    const u=z/49,offset=u*(.7+.3*u);
+   assert(box.City3D.palmHeight(t)>=70&&box.City3D.palmHeight(t)<=106,'Palms are as tall as real ones');
+   for(let z=0;z<=70;z++){
+    const u=z/70,offset=u*(.7+.3*u);
     assert(gap(x+lx*offset,y+ly*offset,b)>(z<30?3:13),'Trunk outside walls and clear of projecting canopies');
    }
   }
@@ -157,6 +159,10 @@ assert(rear.every(f=>f.pts.every(p=>p.every(Number.isFinite))));
 const person={kind:'person',x:100,y:0,a:0,color:'#79d9af',walking:true};
 assert.notDeepEqual(graphics.personMesh(person,0,true),graphics.personMesh(person,.25,true),'Walking animation changes mesh geometry');
 assert(graphics.projectedMesh({...vehicle,x:7},view,800,125,528,45,7).every(f=>f.pts.every(p=>p.every(Number.isFinite))),'Near-plane clipping avoids infinite projection');
+const tall=faces=>{const z=faces.flatMap(f=>f.pts.map(p=>p[2]));return Math.max(...z)-Math.min(...z)},metre=12.3,human=tall(graphics.personMesh({x:0,y:0,color:'#79d9af',walking:false},0,true))*graphics.PERSON/metre;
+assert(human>1.6&&human<1.95,'People are as tall as real people: '+human);
+const sized=(type,low,high)=>{const h=tall(graphics.transportMesh({kind:'car',vehicleType:type,x:0,y:0,color:'#8c2f33'},0,true))/metre;assert(h>low&&h<high,type+' height '+h)};
+sized('helicopter',2.9,3.9);sized('motorcycle',1,1.5);sized('bicycle',.95,1.35);
 console.log('PASS: oriented 3D car mesh, animated person mesh and near-plane clipping');
 
 // The smooth floor clips geometry crossing the eye plane without infinities.
@@ -245,14 +251,14 @@ gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpu
 // Model detail is bounded, distant models are cheaper, and fallen actors cannot mutate cached heads.
 for(const type of ['car','helicopter','motorcycle','bicycle','skateboard']){
  const p={kind:'car',vehicleType:type,x:1080,y:1200,color:'#91b5a0',own:true};
- const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<1600);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
+ const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<2600);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
 }
 const actor={x:100,y:100,color:'#a2b3c4',walking:false};const headBefore=JSON.stringify(graphics.personMesh(actor,1,true));graphics.personMesh({...actor,down:true},1,true);assert(JSON.stringify(graphics.personMesh(actor,1,true))===headBefore,'Fallen pose does not mutate cached meshes');assert(graphics.personMesh(actor,1,true).length>graphics.personMesh(actor,1,false).length);
 console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, cheaper distance models, cached heads survive knockdown');
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=50'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=51'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -406,7 +412,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v50</small>'));
+assert(html.includes('id="gameVersion">v51</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`

@@ -18,7 +18,7 @@ npm run dev
 
 Nach Änderungen zuerst den Build wiederholen und dann die Vorschau neu starten. Die HTML-Datei allein enthält keinen Multiplayer-Server.
 
-`node scripts/build-pages.mjs` erzeugt unter `dist/pages/` eine Fassung für einfache Webseiten ohne Server. Sie läuft ohne Anmeldung, aber ohne Multiplayer.
+`node scripts/build-pages.mjs` erzeugt unter `dist/pages/` eine Fassung für einfache Webseiten ohne Server. Sie läuft ohne Anmeldung. Der Multiplayer verbindet dort die Browser direkt: Die Lobby läuft bei der Person, die sie erstellt hat, und endet mit deren Seite. Der freie Dienst PeerJS Cloud stellt nur den ersten Kontakt her, ein STUN-Server von Cloudflare ermittelt die Adressen. Mitspieler können gegenseitig ihre IP-Adresse sehen. Manche Netze lassen keine direkte Verbindung zu.
 
 ## Spielen
 
@@ -48,5 +48,7 @@ v48 vergrößert die Karte um Bay City, den Hafen, eine Brücke und Neon Island.
 v49 macht die Stadt natürlicher: neue Figuren, Waffen, Palmen und Laternen, Zimmer hinter den Fenstern, weiche Sonnenschatten, eine neue Bank und eine Ufermauer an der Stadtgrenze.
 
 v50 macht Menschen und Autos lebendiger und füllt die Stadt: Blinzeln, Mimik und natürlicher Gang, sichtbare Fahrer, neuer Hubschrauber, Landeplätze auf Dächern, Regen mit nassen Straßen, Krankenwagen, acht Arten von Innenräumen, vier neue Aufträge, mehr Geräusche und ein Spielstand zum Mitnehmen.
+
+v51 bringt echte Größenverhältnisse: Menschen, Hubschrauber, Motorräder, Fahrräder, Palmen, Laternen und alle Zimmer haben denselben Maßstab. Die Innenräume sind neu eingerichtet, Menschen sitzen, telefonieren und kaufen ein, Fahrer sind auch am Handy zu sehen, und die öffentliche Seite hat Multiplayer.
 
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
