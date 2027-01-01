@@ -12,6 +12,9 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 - `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
 - `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.
 
+- `dist/gamepad.js` liest Controller und schreibt in dieselben Eingaben wie die Touch-Tasten. `dist/spectator.js` enthält die freie Kamera. Im Repository steht nur der Hash des Codes, niemals der Code selbst.
+- Brücke und Insel stehen als `BRIDGE` und `ISLAND` in `dist/game.js` und als `MAP` in `dist/gpu3d.js`. Ändere beide gemeinsam, `tests/world.test.cjs` vergleicht sie. Neue Gebäude müssen vor `function onRoad` entstehen, damit der Worker sie als Deckung kennt.
+
 ## Ablauf
 
 1. Starte für jede Aufgabe einen eigenen Branch vom aktuellen Standardbranch. Bewahre bestehende Funktionen und fremde Änderungen.

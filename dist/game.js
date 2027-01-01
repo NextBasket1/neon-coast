@@ -591,6 +591,9 @@ function overheadIsland(){
  ctx.fillStyle='#e0c49a';ctx.fillRect(x-30,y-30,w+60,h+60);ctx.fillStyle='#6b9270';ctx.fillRect(x+45,y+45,w-90,h-90);
  ctx.fillStyle='#b1b8ad';ctx.fillRect(2215,BRIDGE.y-66,1330,132);for(const q of [3600,3960,4320])ctx.fillRect(q-75,1725,150,870);for(const q of [1800,2160,2520])ctx.fillRect(3525,q-75,870,150);
  ctx.fillStyle='#35434c';ctx.fillRect(2215,BRIDGE.y-50,1330,100);for(const q of [3600,3960,4320])ctx.fillRect(q-66,1734,132,852);for(const q of [1800,2160,2520])ctx.fillRect(3534,q-66,852,132);
+ ctx.strokeStyle='#d6d2b8';ctx.lineWidth=2;ctx.setLineDash([16,22]);ctx.beginPath();
+ for(const q of [3600,3960,4320]){ctx.moveTo(q,1734);ctx.lineTo(q,2586)}for(const q of [1800,2160,2520]){ctx.moveTo(q===2160?2226:3534,q);ctx.lineTo(4386,q)}
+ ctx.stroke();ctx.setLineDash([]);
  ctx.fillStyle='#e8654f';for(const k of [-1,1])ctx.fillRect(2330,BRIDGE.y+k*65-1.5,1100,3);
 }
 function world(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#326d79';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);ctx.fillStyle='#597b72';ctx.fillRect(0,0,2260,SIZE);ctx.fillStyle='#e0c49a';ctx.fillRect(2220,0,100,SIZE);ctx.fillStyle='#5e99a2';ctx.fillRect(2320,0,SIZE,SIZE);for(let y=0;y<SIZE;y+=85){ctx.strokeStyle='#b8e4de44';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(2330+Math.sin(clock+y)*4,y);ctx.lineTo(2370,y+35);ctx.stroke()}

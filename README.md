@@ -20,17 +20,25 @@ Nach Änderungen zuerst den Build wiederholen und dann die Vorschau neu starten.
 
 ## Spielen
 
-| Aktion | Tastatur | Handy |
-| --- | --- | --- |
-| Bewegen und Lenken | WASD | Linker Stick |
-| Ein- und aussteigen | E | Fahrzeugtaste |
-| Springen oder Nitro | Leertaste | Springen oder Nitro |
-| Schwimmen | WASD im Wasser | Stick im Wasser |
-| Ansicht wechseln | V | Menü → Ansicht |
-| Feuern | F | Feuer |
+| Aktion | Tastatur | Handy | Controller |
+| --- | --- | --- | --- |
+| Bewegen und Lenken | WASD | Linker Stick | Linker Stick |
+| Gas und Bremse | W und S | Gas und Bremse | RT und LT |
+| Umsehen und Zielen | Maus ziehen | Über das Bild wischen | Rechter Stick |
+| Ein- und aussteigen | E | Fahrzeugtaste | Y |
+| Springen oder Nitro | Leertaste | Springen oder Nitro | A |
+| Tür benutzen | R | Menü → Gebäude | X |
+| Schwimmen | WASD im Wasser | Stick im Wasser | Linker Stick |
+| Ansicht wechseln | V | Menü → Ansicht | Ansicht-Taste |
+| Feuern | F | Feuer | RT zu Fuß |
+| Karte, Jobs, Fahrzeuge, Heilen | Menü | Menü | Steuerkreuz |
+
+Ein Controller wird beim Verbinden automatisch erkannt. Manche Browser melden ihn erst nach dem ersten Tastendruck.
 
 ## Projekt
 
 Dieses Repository beginnt mit dem Spielstand v47. Die erste Fassung enthält die überarbeiteten Gebäude, Schwimmen, Tag und Nacht, Jobs, Immobilien, Skin-Editor, Multiplayer sowie Text- und Sprachchat.
+
+v48 vergrößert die Karte um Bay City, den Hafen, eine Brücke und Neon Island. Dazu kommen neue Figuren- und Automodelle, flüssigere Mitspieler, Controller-Unterstützung und eine sparsamere Darstellung.
 
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
