@@ -680,3 +680,36 @@ vm.runInContext(`
  }
  console.log('PASS: swimming and treading rigs animate with head above water and legs submerged');
 }
+
+// Friends move smoothly although snapshots are late, uneven and only arrive twice a second.
+vm.runInContext(`{
+ const savedClock=peerNow;let real=0,seed=7;peerNow=()=>real+50;const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ lobby={room:'MOVE01',token:'t'};remotePlayers=[];resetPeerTracks();
+ const path=t=>({x:600+190*t,y:1260,a:0}),events=[];let sent=0;
+ for(let t=0;t<14;t+=.5){const age=random()*.5,delay=.03+random()*.12;events.push({at:t+delay,time:t*1000,age:age*1000,p:path(Math.max(0,t-age))})}
+ let previous=null,worst=0,lag=0,count=0;
+ for(real=0;real<13.4;real+=1/60){
+  while(events.length&&events[0].at<=real){const e=events.shift();applyPeers({room:'MOVE01',count:2,time:e.time,peers:[{id:'car1',name:'F',driving:1,vehicleType:'car',model:'sport',altitude:0,health:100,age:e.age,...e.p}]})}
+  tickPeers();const p=remotePlayers[0];
+  if(real>3&&previous!==null){const step=(p.x-previous)*60;assert(step>=0,'A friend never slides backwards');worst=Math.max(worst,Math.abs(step-190));lag+=path(real).x-p.x;count++}
+  previous=p?.x??null;
+ }
+ assert(worst<60,'Even speed between snapshots, worst deviation '+worst.toFixed(0));
+ assert(lag/count<190*.75,'Shown close to the live position, '+(lag/count).toFixed(0));
+ assert(remotePlayers[0].speed>100&&remotePlayers[0].wheelAngle!==0,'Wheels of a friend roll');
+ // Short way across the angle seam, respawn without sliding, and a calm stop.
+ const send=(time,x,y,a,extra={})=>{real=time;applyPeers({room:'MOVE01',count:2,time:time*1000,peers:[{id:'two',name:'G',driving:0,altitude:0,health:100,age:0,x,y,a,...extra}]})};
+ send(20,100,100,3.1);send(20.5,100,100,-3.1);real=20.8;tickPeers();assert(Math.abs(Math.cos(remotePlayers[0].a)+1)<.01,'Turns the short way round');
+ send(21,2000,1500,0);assert(remotePlayers[0].x===2000&&remotePlayers[0].y===1500,'Respawn jumps directly');
+ send(21.5,2045,1500,0);send(22,2045,1500,0);send(22.5,2045,1500,0);real=24;tickPeers();assert(Math.abs(remotePlayers[0].x-2045)<.5&&!remotePlayers[0].walking,'Stops where the friend stands');
+ send(24.5,2045,1500,0,{inside:1});assert(remotePlayers.length===0&&peerTracks.size===0);
+ peerNow=savedClock;lobby=null;lobbyPeers=[];resetPeerTracks();
+ console.log('PASS: smooth friends under jitter, shortest turn, direct respawn, settled stop and rolling wheels');
+}`,box);
+// Collisions change movement, never the paint.
+{
+ for(const type of ['car','helicopter','motorcycle']){const p={kind:'car',vehicleType:type,x:0,y:0,color:'#3e77c9'};assert.deepEqual(graphics.transportMesh({...p,hit:true},1,true).map(f=>f.color),graphics.transportMesh(p,1,true).map(f=>f.color),'Crash keeps the paint: '+type)}
+ const s={...gpuState,sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#3e77c9',own:true}]},hit={...s,sprites:[{...s.sprites[0],hit:true}]};
+ assert.deepEqual(gpuBox.CityGPU.splitScene(hit).groups[0].rows,gpuBox.CityGPU.splitScene(s).groups[0].rows);
+ console.log('PASS: crashes keep the original colours on every vehicle');
+}

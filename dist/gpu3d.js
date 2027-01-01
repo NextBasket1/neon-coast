@@ -779,7 +779,7 @@
   const co=Math.cos(s.yaw),si=Math.sin(s.yaw),halfAngle=Math.tan((s.fov||74)*Math.PI/360);
   const o=[];for(const p of s.sprites){if(!sceneryOnly&&(p.kind==='palm'||p.kind==='tree'||p.kind==='lamp'))continue;const d=sceneryOnly?0:Math.hypot(p.x-s.x,p.y-s.y);if(d>1100)continue;const depth=sceneryOnly?0:(p.x-s.x)*co+(p.y-s.y)*si;
   if(!sceneryOnly&&!p.own&&(depth< -90||Math.abs((p.y-s.y)*co-(p.x-s.x)*si)>Math.max(depth,0)*halfAngle+145))continue;
-  if(p.kind==='car'||p.kind==='person'){const detail=d<(p.kind==='person'?100+80*(s.detail??1):180+100*(s.detail??1))||p.own,mesh=p.kind==='car'?root.City3D.transportMesh(p,s.time,detail):root.City3D.personMesh(p,s.time,detail),a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),moving=p.kind==='person'&&!p.down&&(typeof p.walking==='boolean'?p.walking:p.remote?Math.hypot((p.tx??p.x)-p.x,(p.ty??p.y)-p.y)>1.2:true),phase=s.time*8+(p.x+p.y)*.035,bob=moving?(1-Math.cos(phase*2))*.18:0,sway=moving?Math.sin(phase)*.12:0;for(const f of mesh){const mat=p.kind==='car'?(f.color==='#31556a'||f.color==='#386b80'?4:f.color==='#fff3ce'||f.color==='#ef4e62'||f.color==='#ffb2b5'?7:f.color===p.color||f.color==='#9aaeb5'||f.color==='#98aeb4'||f.color==='#a5bac1'?5:0):0;face(o,f.pts.map(([x,y,z])=>{y+=sway*Math.max(0,z-9.36)/15.84;return[p.x+x*ca-y*sa,p.y+x*sa+y*ca,z+(p.altitude||0)+bob*Math.min(1,z/10.08)]}),f.color,mat,.84+Math.min(1.2,f.light)*.14,f.normals?.map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]))}}
+  if(p.kind==='car'||p.kind==='person'){const detail=d<(p.kind==='person'?100+80*(s.detail??1):180+100*(s.detail??1))||p.own,mesh=p.kind==='car'?root.City3D.transportMesh(p,s.time,detail):root.City3D.personMesh(p,s.time,detail),a=p.a||0,ca=Math.cos(a),sa=Math.sin(a),moving=p.kind==='person'&&!p.down&&(typeof p.walking==='boolean'?p.walking:!p.remote),phase=s.time*8+(p.x+p.y)*.035,bob=moving?(1-Math.cos(phase*2))*.18:0,sway=moving?Math.sin(phase)*.12:0;for(const f of mesh){const mat=p.kind==='car'?(f.color==='#31556a'||f.color==='#386b80'?4:f.color==='#fff3ce'||f.color==='#ef4e62'||f.color==='#ffb2b5'?7:f.color===p.color||f.color==='#9aaeb5'||f.color==='#98aeb4'||f.color==='#a5bac1'?5:0):0;face(o,f.pts.map(([x,y,z])=>{y+=sway*Math.max(0,z-9.36)/15.84;return[p.x+x*ca-y*sa,p.y+x*sa+y*ca,z+(p.altitude||0)+bob*Math.min(1,z/10.08)]}),f.color,mat,.84+Math.min(1.2,f.light)*.14,f.normals?.map(([x,y,z])=>[x*ca-y*sa,x*sa+y*ca,z]))}}
   else if(p.kind==='palm'){
    const lx=p.leanX||0,ly=p.leanY||0,crown=p.crown||1;
    // Bend the trunk out toward the free side, never move its roots into traffic.
@@ -835,7 +835,7 @@
    if(auto){
     const [sx,sz]=({sport:[1.06,.82],suv:[1.1,1.24],compact:[.83,.95]})[model]||[1,1];
     const phase=p.wheelAngle??(Math.abs(p.speed||0)>.5?-(p.x*Math.cos(p.a||0)+p.y*Math.sin(p.a||0))/(5.25*sz):0);
-    data.push(3,sx,sz,phase,...rgb(p.hit?'#ffcd91':p.color||'#a6f5c5'),p.pitchLoad||0);
+    data.push(3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0);
    }else data.push(p.kind==='palm'?1:2,p.leanX||0,p.leanY||0,p.crown||1,1,1,1,1);
   }
   return {groups:[...groups.values()],rest};
