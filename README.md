@@ -57,4 +57,10 @@ v53 pflanzt alle Palmen auf Gras und Sand statt auf den Gehweg, mit einer Palmen
 
 v54 zeigt Autos leer, sobald jemand ausgestiegen ist. Polizisten gehen zu ihrem Wagen zurück, und der Fahrer eines übernommenen Autos steht daneben. Passanten laufen in Kurven statt mit Ecken, bremsen und starten weich und haben jeweils einen eigenen Gang.
 
+v55 zeigt echte Menschen: 14 Passanten, Polizei, Ärztin und Sanitäter als fotografierte 3D-Modelle aus Microsoft Rocketbox, mit vielen Kleidungs-, Haut- und Haarfarben. Sie gehen, rennen, sitzen, telefonieren, kämpfen, schwimmen und fahren Rad. Auch die eigene Figur sieht so aus und behält die Farben aus dem Skin-Editor.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
+
+## Fremde Inhalte
+
+Die Menschen in `dist/people/` stammen aus [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) und stehen unter der MIT-Lizenz, siehe `dist/people/LICENSE.txt`. Sie wurden für das Spiel verkleinert, das Abzeichen der Polizei ist ersetzt.

@@ -4,6 +4,8 @@
  let canvas,gl,program,skyProgram,surfaceMap,cityMap,signMap,shadowProgram,staticBuffer,dynamicBuffer,restBuffer,shadowMap,shadowFB,nearMap,nearFB,sceneKey='',staticCount=0,lost=false,failed=false;
  // Phones keep the smaller shadow map. Desktops get sharper, softer edged shadows.
  const coarse=!!root.matchMedia?.('(pointer: coarse)').matches;
+ // Layers of the photo stack: body and head of everybody, then hair and masks, four people to a layer.
+ const photoLayers={hair:34,masks:39};
  const STRIDE=10*4,SHADOW=coarse?1024:2048,colors=new Map();
  // Same outline as BRIDGE and ISLAND in game.js. A test compares both.
  const MAP={size:5400,bridge:{y:2160,from:2200,to:3560},island:{x:3450,y:1650,w:1020,h:1020}},GRID={w:512,h:576};
@@ -105,9 +107,16 @@
  layout(location=4) in vec4 placement;
  layout(location=5) in vec4 shape;
  layout(location=6) in vec4 paint;
+ // Photographed people: up to four bones move each point.
+ layout(location=8) in vec4 boneId;layout(location=9) in vec4 boneWeight;uniform highp sampler2D bones;
+ void skinRows(out vec4 a,out vec4 b,out vec4 c){
+  a=b=c=vec4(0.);int row=int(shape.y+.5);
+  for(int i=0;i<4;i++){float w=boneWeight[i];if(w<.002)continue;int x=int(boneId[i]+.5)*3;a+=w*texelFetch(bones,ivec2(x,row),0);b+=w*texelFetch(bones,ivec2(x+1,row),0);c+=w*texelFetch(bones,ivec2(x+2,row),0);}
+ }
  mat2 rotate2(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
  vec3 worldPos(vec3 p,float mat){
   if(shape.x<.5)return p;
+  if(shape.x>8.5){vec4 a,b,c,q=vec4(p*.01,1.);skinRows(a,b,c);p=vec3(dot(a,q),dot(b,q),dot(c,q))*shape.w;p.xy=rotate2(placement.w)*p.xy;return placement.xyz+p;}
   if(shape.x<1.5){
    float t=clamp(p.z/49.,0.,1.);
    if(mat>5.5){
@@ -135,13 +144,13 @@
  uniform vec4 camera;uniform vec4 projection;uniform vec3 shadowCenter;
  out vec3 vWorld;out vec3 vNormal;out vec3 vColor;flat out float vKind;out vec3 vShadow;
  layout(location=7)in vec4 bodyPlace;out vec3 vBody;flat out float vOwner;
- out vec3 vLocal;flat out float vWear;flat out vec3 vCab;
+ out vec3 vLocal;flat out float vWear;flat out vec3 vCab;flat out vec4 vPhoto;
 
  ${basis}
  ${instanceGL}
  void main(){vec3 pos=worldPos(position,material);vec2 delta=pos.xy-camera.xy;float d=dot(delta,vec2(cos(camera.w),sin(camera.w)));float side=dot(delta,vec2(-sin(camera.w),cos(camera.w)));
  gl_Position=vec4(side*projection.x,(pos.z-camera.z)*projection.y+projection.z*d,1.0011117*d-2.0011117,d);
- vWorld=pos;vNormal=normal;if(shape.x>.5)vNormal.xy=rotate2(placement.w)*normal.xy;
+ vWorld=pos;vNormal=normal;if(shape.x>8.5){vec4 a,b,c;skinRows(a,b,c);vNormal=vec3(dot(a.xyz,normal),dot(b.xyz,normal),dot(c.xyz,normal));}if(shape.x>.5)vNormal.xy=rotate2(placement.w)*normal.xy;
  // A signal head right in front of the chase camera would cover the road: leave it out.
  if(shape.x<.5&&camera.z>30.&&pos.z>36.&&pos.z<60.){
   vec2 cross=mod(pos.xy+180.,360.)-180.,a=abs(cross);
@@ -159,12 +168,12 @@
  if(shape.x>2.5&&material==7.&&color.r>color.g&&color.g<.82)
    vColor*=paint.a<-.22?vec3(1.52,1.06,1.02):vec3(.77,.48,.41);
  vBody=bodyPlace.xyz/400.;vOwner=bodyPlace.w/400.;
- vKind=material;vec3 p=pos-shadowCenter;vShadow=lightCoords(p)*${coarse?'vec3(.85,.85,.5)':'.5'}+.5;
+ vKind=material;vPhoto=vec4(0.);if(shape.x>8.5){vBody=vec3(bodyPlace.x,1.-bodyPlace.y,0.);vPhoto=vec4(shape.z,shape.y,color.r,material);vOwner=-1.;vKind=material<.5?15.:material<1.5?13.:14.;vColor=vec3(1.);}vec3 p=pos-shadowCenter;vShadow=lightCoords(p)*${coarse?'vec3(.85,.85,.5)':'.5'}+.5;
  }`;
  const fragment=`#version 300 es
  precision highp float;
  in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;in vec3 vBody;flat in float vOwner;
- float vMaterial;
+ float vMaterial;uniform mediump sampler2DArray people;uniform highp sampler2D bones;flat in vec4 vPhoto;
  uniform vec4 camera;uniform sampler2D shadows,shadowsNear;uniform float nearShadow;uniform float detail;uniform float indoors;
  uniform vec3 sunlight;uniform sampler2D surface,city,signs;uniform vec2 rain;
  uniform vec3 weather; // daylight, sunset blend, scene time
@@ -449,6 +458,23 @@ ${coarse?'':`
    base*=.84+.3*tuft.g+near*.5*(texture(surface,leaf/3.1).r-.5);N=normalize(N+near*.55*(tuft-.5));diffuse=max(0.,dot(N,L));
   }
   }
+ if(vOwner<-.5){
+  // The photo, and a mask that tells cloth, skin and hair apart for other colours.
+  int slot=int(vPhoto.x+.5),row=int(vPhoto.y+.5),part=int(vPhoto.z+.5),kind=int(vPhoto.w+.5);
+  vec2 quarter=(clamp(vBody.xy,.003,.997)+vec2(float(slot&1),float((slot>>1)&1)))*.5;
+  vec4 mask=texture(people,vec3(quarter,float(${photoLayers.masks}+slot/4)));
+  vec3 photo=kind==2?texture(people,vec3(quarter,float(${photoLayers.hair}+slot/4))).rgb:texture(people,vec3(vBody.xy,float(slot*2+kind))).rgb;
+  if(kind==2&&mask.b<.42)discard;
+  float grey=dot(photo,vec3(.3,.59,.11));vec3 skinned=photo*texelFetch(bones,ivec2(81,row),0).rgb;
+  if(kind==0){
+   if(part==3)base=vec3(.045,.05,.058);
+   else{vec4 dye=texelFetch(bones,ivec2(78+part,row),0);base=mix(skinned,mix(photo,dye.rgb*min(grey,1.9/max(.01,max(dye.r,max(dye.g,dye.b)))),dye.a),mask.r);}
+  }else{
+   vec4 dye=texelFetch(bones,ivec2(82,row),0);vec2 tone=texelFetch(bones,ivec2(83,row),0).xy;
+   vec3 dyed=mix(photo,dye.rgb*min(2.2,grey*(kind==2?tone.y:tone.x)),dye.a);
+   base=kind==2?dyed:mix(mix(photo,skinned,mask.g),dyed,mask.a*(1.-mask.g));
+  }
+ }
  // People up close: pores and uneven skin, single strands of hair, folds and weave.
  if(vOwner>.5&&vMaterial>12.5&&vMaterial<15.5){
   vec3 T=vBody;vec2 q=vec2(T.y+T.x*.62,T.z)+vOwner*5.3;float near=1.-smoothstep(40.,130.,distanceToEye),h=0.,strength=0.;
@@ -483,7 +509,7 @@ ${coarse?'':`
   base*=.74+.18*cloud;
   base=mix(base,vec3(.43,.385,.33)*(.8+.3*grain),dirt*.88);
  }
- float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float face2=abs(dot(normalize(cross(dFdx(vWorld),dFdy(vWorld))),L)),bias=.0010+.0016*(1.-min(diffuse,face2))+.0011*smoothstep(.35,.0,face2)+(vMaterial>14.5&&vMaterial<15.5?.0024:vMaterial>12.5&&vMaterial<14.5?.0013:0.)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);${coarse?'':'vec2 close=(vShadow.xy-.5)*4.+.5;float inset=min(min(close.x,close.y),min(1.-close.x,1.-close.y));float far=occlusion(shadows,vShadow,980.,bias);if(nearShadow>.5&&inset>.02)far=mix(far,occlusion(shadowsNear,vec3(close,vShadow.z),245.,bias*.42),smoothstep(.02,.1,inset));vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-far*.84*rim.x*rim.y;}/*'}float hit=0.;vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.084*rim.x*rim.y;}${coarse?'':'*/'}
+ float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float face2=abs(dot(normalize(cross(dFdx(vWorld),dFdy(vWorld))),L)),bias=.0010+.0016*(1.-min(diffuse,face2))+.0011*smoothstep(.35,.0,face2)+(vMaterial>14.5&&vMaterial<15.5?.0024:vMaterial>12.5&&vMaterial<14.5?.0013:0.)+(vOwner<-.5?.0016:0.)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);${coarse?'':'vec2 close=(vShadow.xy-.5)*4.+.5;float inset=min(min(close.x,close.y),min(1.-close.x,1.-close.y));float far=occlusion(shadows,vShadow,980.,bias);if(nearShadow>.5&&inset>.02)far=mix(far,occlusion(shadowsNear,vec3(close,vShadow.z),245.,bias*.42),smoothstep(.02,.1,inset));vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-far*.84*rim.x*rim.y;}/*'}float hit=0.;vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.084*rim.x*rim.y;}${coarse?'':'*/'}
  if(vMaterial>12.5)shade=mix(1.,shade,smoothstep(.06,.36,min(diffuse,dot(normalize(vNormal),L))));
  vec3 ambient=mix(vec3(.41,.50,.61),vec3(.61,.68,.69),max(0.,N.z));
  if(indoors<.5)ambient*=mix(vec3(.64,.67,.72),vec3(.8),dusk);
@@ -706,13 +732,14 @@ ${coarse?'':`
  function init(){
   if(failed)return false;if(gl)return !lost;
   try{canvas=document.createElement('canvas');gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl){failed=true;return false}
-   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;sceneKey='';models.clear();places=new WeakMap()});
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;sceneKey='';root.CityPeople?.reset();models.clear();places=new WeakMap()});
    program=makeProgram(vertex,fragment);skyProgram=makeProgram(skyVertex,skyFragment);
    surfaceMap=makeMap(1,256,256,surfacePixels());cityMap=makeMap(2,GRID.w,GRID.h,null,true);signMap=makeMap(3,0,0,signAtlas());
    gl.useProgram(program);
    for(const [name,unit] of [['surface',1],['city',2],['signs',3]])gl.uniform1i(gl.getUniformLocation(program,name),unit);
+   gl.uniform1i(gl.getUniformLocation(program,'bones'),5);gl.uniform1i(gl.getUniformLocation(program,'people'),6);root.CityPeople?.load(gl,coarse);
    gl.useProgram(skyProgram);gl.uniform1i(gl.getUniformLocation(skyProgram,'surface'),1);
-   shadowProgram=makeProgram(shadowVertex,shadowFragment);staticBuffer=gl.createBuffer();dynamicBuffer=gl.createBuffer();restBuffer=gl.createBuffer();const depthTarget=()=>{const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const target=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');return [map,target]};
+   shadowProgram=makeProgram(shadowVertex,shadowFragment);gl.useProgram(shadowProgram);gl.uniform1i(gl.getUniformLocation(shadowProgram,'bones'),5);staticBuffer=gl.createBuffer();dynamicBuffer=gl.createBuffer();restBuffer=gl.createBuffer();const depthTarget=()=>{const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const target=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');return [map,target]};
    [shadowMap,shadowFB]=depthTarget();if(!coarse)[nearMap,nearFB]=depthTarget();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);return true;
   }catch(e){failed=true;console.warn('3D-Grafik verwendet die kompatible Darstellung:',e.message);return false}
  }
@@ -1628,8 +1655,8 @@ ${coarse?'':`
   return data;
  }
  function personScene(o,p,d,s){
-  const mesh=personPose(p,d,s),size=root.City3D.PERSON,a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);
-  const lift=(p.altitude||0)+(root.City3D.kerbHeight&&!s.inside&&!(p.altitude>.9)?root.City3D.kerbHeight(p.x,p.y):0);
+  const mesh=p.props?packBody(root.City3D.propMesh(p.props,d<150),true,0):personPose(p,d,s),size=root.City3D.PERSON,a=p.a||0,ca=Math.cos(a),sa=Math.sin(a);
+  const lift=(p.altitude||0)+(root.City3D.kerbHeight&&!p.props&&!s.inside&&!(p.altitude>.9)?root.City3D.kerbHeight(p.x,p.y):0);
   const fast=o===pen;if(fast)reserve(mesh.length);
   const to=fast?pen.data:new Float32Array(mesh.length);let k=fast?pen.length:0;
   for(let i=0;i<mesh.length;i+=10,k+=10){
@@ -1805,7 +1832,7 @@ ${coarse?'':`
  function draw(ctx,W,H,dpr,s){if(!init())return false;
   try{
    const resolution=Math.min(dpr,(s.detail??1)<.75?1:1.6),pw=Math.round(W*resolution),ph=Math.round(H*resolution);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
-   if(cachedInside!==s.inside||cachedBoxes.length!==s.boxes.length||cachedBoxes.some((b,i)=>b!==s.boxes[i])||cachedPools.length!==(s.pools||[]).length||sceneKey===''){buildingRanges.length=0;
+   if(!s.portrait&&(cachedInside!==s.inside||cachedBoxes.length!==s.boxes.length||cachedBoxes.some((b,i)=>b!==s.boxes[i])||cachedPools.length!==(s.pools||[]).length||sceneKey==='')){buildingRanges.length=0;
    gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,cityMap);
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GRID.w,GRID.h,gl.RGBA,gl.UNSIGNED_BYTE,districtPixels(s.boxes));gl.activeTexture(gl.TEXTURE0);
    const vertices=staticScene({...s,sprites:s.sprites.filter(p=>p.kind==='tree')},buildingRanges);staticCount=vertices.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,compact(vertices),gl.STATIC_DRAW);cachedBoxes=s.boxes.slice();cachedPools=(s.pools||[]).slice();cachedInside=s.inside;sceneKey='ready'}
@@ -1814,7 +1841,8 @@ ${coarse?'':`
     gl.uniform3fv(at(pr,'sunlight'),sun);
     gl.uniform1f(at(pr,'elapsed'),s.time||0);
    }
-   const {groups,rest}=splitScene(s);prepare(groups);
+   const {groups,rest:others}=splitScene(s);prepare(groups);
+   const crowd=root.CityPeople?.ready&&!s.plainPeople?root.CityPeople.collect(others,s):null,rest=crowd?crowd.rest:others;if(crowd)root.CityPeople.upload(gl,crowd);
    pen.length=0;pen.rest.fill(0);dynamicScene({...s,sprites:rest,pen,viewport:[W,H]});const dynamicCount=pen.length/10;gl.bindBuffer(gl.ARRAY_BUFFER,dynamicBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.data.subarray(0,pen.length),gl.DYNAMIC_DRAW);reserveRest(dynamicCount*4);gl.bindBuffer(gl.ARRAY_BUFFER,restBuffer);gl.bufferData(gl.ARRAY_BUFFER,pen.rest.subarray(0,dynamicCount*4),gl.DYNAMIC_DRAW);// Move the shadow maps in whole texels, so edges do not shimmer while driving.
    const flat=Math.hypot(sun[0],sun[1])||1,right=[-sun[1]/flat,sun[0]/flat,0],rise=[sun[1]*right[2]-sun[2]*right[1],sun[2]*right[0]-sun[0]*right[2],sun[0]*right[1]-sun[1]*right[0]];
    const grid=980/SHADOW,across=Math.round((s.x*right[0]+s.y*right[1])/grid)*grid,above=Math.round((s.x*rise[0]+s.y*rise[1])/grid)*grid,toSun=s.x*sun[0]+s.y*sun[1];
@@ -1822,7 +1850,7 @@ ${coarse?'':`
    const crisp=!coarse&&(s.detail??1)>.74;
    if(!s.inside&&(s.daylight??1)>.06&&(s.detail??1)>.61){
    for(const [target,spread,reach] of crisp?[[shadowFB,1,Math.min(1100,500/Math.max(.2,sun[2])+40)],[nearFB,4,420]]:[[shadowFB,coarse?1.7:1,Math.min(1100,500/Math.max(.2,sun[2])+40)]]){
-   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT);gl.colorMask(false,false,false,false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,3);gl.useProgram(shadowProgram);lightUniforms(shadowProgram);gl.uniform3fv(at(shadowProgram,'shadowCenter'),center);gl.uniform1f(at(shadowProgram,'spread'),spread);drawStatic(s,true,reach);bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);drawInstances(groups);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,SHADOW,SHADOW);gl.clear(gl.DEPTH_BUFFER_BIT);gl.colorMask(false,false,false,false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,3);gl.useProgram(shadowProgram);lightUniforms(shadowProgram);gl.uniform3fv(at(shadowProgram,'shadowCenter'),center);gl.uniform1f(at(shadowProgram,'spread'),spread);drawStatic(s,true,reach);bind(dynamicBuffer);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);drawInstances(groups);if(crowd)root.CityPeople.draw(gl,crowd,true);gl.disable(gl.POLYGON_OFFSET_FILL);gl.colorMask(true,true,true,true);
    }}
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,pw,ph);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);lightUniforms(program);const proj=s.fov?W/(2*Math.tan(s.fov*Math.PI/360)):W*.66,eye=s.eye??22,horizon=H*(.44+(s.pitch||0));gl.uniform4f(at(program,'camera'),s.x,s.y,eye,s.yaw);gl.uniform4f(at(program,'projection'),2*proj/W,2*proj/H,1-2*horizon/H,0);gl.uniform3fv(at(program,'shadowCenter'),center);gl.uniform1f(at(program,'detail'),s.detail??1);gl.uniform1f(at(program,'indoors'),s.inside?1:0);gl.uniform2f(at(program,'rain'),s.inside?0:s.rain||0,s.inside?0:s.wet||0);gl.uniform3f(at(program,'weather'),s.daylight??1,s.dusk??0,s.time||0);
    const own=s.driving&&s.sprites.find(p=>p.kind==='car'&&p.own&&(p.altitude||0)<4&&(!p.vehicleType||['car','motorcycle'].includes(p.vehicleType)));
@@ -1838,7 +1866,7 @@ ${coarse?'':`
    if(beams.length)gl.uniform4fv(at(program,'trafficLights[0]'),beams.flatMap(p=>[p.x,p.y,Math.cos(p.a||0),Math.sin(p.a||0)]));
    const bike=own&&own.vehicleType==='motorcycle';gl.uniform2f(at(program,'carSize'),bike?14:31,bike?5:17);
    gl.uniform4f(at(program,'headlamps'),own?own.x:0,own?own.y:0,own?Math.cos(own.a):0,own?Math.sin(own.a):0);
-   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(at(program,'shadows'),0);if(crisp){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nearMap);gl.activeTexture(gl.TEXTURE0)}if(!coarse){gl.uniform1i(at(program,'shadowsNear'),4);gl.uniform1f(at(program,'nearShadow'),crisp?1:0)}gl.vertexAttrib4f(7,0,0,0,0);drawStatic(s,false);bind(dynamicBuffer);gl.bindBuffer(gl.ARRAY_BUFFER,restBuffer);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,4,gl.SHORT,false,8,0);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);gl.disableVertexAttribArray(7);gl.vertexAttrib4f(7,0,0,0,0);drawInstances(groups);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowMap);gl.uniform1i(at(program,'shadows'),0);if(crisp){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,nearMap);gl.activeTexture(gl.TEXTURE0)}if(!coarse){gl.uniform1i(at(program,'shadowsNear'),4);gl.uniform1f(at(program,'nearShadow'),crisp?1:0)}gl.vertexAttrib4f(7,0,0,0,0);if(!s.portrait)drawStatic(s,false);bind(dynamicBuffer);gl.bindBuffer(gl.ARRAY_BUFFER,restBuffer);gl.enableVertexAttribArray(7);gl.vertexAttribPointer(7,4,gl.SHORT,false,8,0);gl.drawArrays(gl.TRIANGLES,0,dynamicCount);gl.disableVertexAttribArray(7);gl.vertexAttrib4f(7,0,0,0,0);drawInstances(groups);if(crowd)root.CityPeople.draw(gl,crowd,false);
    if(!s.inside){
     // Draw the far plane last so opaque architecture rejects hidden sky pixels.
     gl.useProgram(skyProgram);

@@ -4,6 +4,6 @@
   "scripts": {
     "dev": "node scripts/preview-worker.mjs",
     "build": "node scripts/build-worker.mjs",
-    "test": "node tests/game.test.cjs && node tests/world.test.cjs && node tests/life.test.cjs && node tests/controls.test.cjs && node tests/lobby.test.mjs && node tests/p2p.test.mjs"
+    "test": "node tests/game.test.cjs && node tests/world.test.cjs && node tests/life.test.cjs && node tests/people.test.cjs && node tests/controls.test.cjs && node tests/lobby.test.mjs && node tests/p2p.test.mjs"
   }
 }

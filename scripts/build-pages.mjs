@@ -1,7 +1,7 @@
 // Builds the game as plain files for a static host such as GitHub Pages.
 // Nobody has to sign in. There is no worker on such a page: data-online selects
 // the lobby in dist/p2p.js, where the players' browsers connect directly.
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,copyFileSync,cpSync} from 'node:fs';
 await import('./build-worker.mjs');
 const out=process.argv[2]||'dist/pages',js=readFileSync('dist/bundle.js','utf8'),css=readFileSync('dist/style.css','utf8');
 const page=readFileSync('dist/index.html','utf8')
@@ -15,4 +15,6 @@ writeFileSync(out+'/index.html',page);
 writeFileSync(out+'/404.html','<!doctype html><html lang="de"><meta charset="utf-8"><title>Neon Coast</title><script>location.replace(location.hostname.endsWith("github.io")?"/"+location.pathname.split("/")[1]+"/":"/")</script><p>Das Spiel wird geöffnet …</p></html>');
 writeFileSync(out+'/.nojekyll','');
 for(const name of ['icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','manifest.webmanifest'])copyFileSync('dist/'+name,out+'/'+name);
+// Models and photos of the people are loaded one by one while the game already runs.
+cpSync('dist/people',out+'/people',{recursive:true});
 console.log('Statische Seite: '+out);

@@ -977,6 +977,20 @@
   }
   out.skin=skin;out.hair=hair;return out;
  }
+ // Things people hold, placed where the photographed figures have their hands.
+ function propMesh(list,near){
+  const out=[];for(const q of list){
+   const [x,y,z]=q.at;
+   if(q.type==='gun'){const spec=gunSpecs[q.name]||gunSpecs.Pistole;attach(out,gunShape(q.name in gunSpecs?q.name:'Pistole',near),q.at,[1,-.012,0],[0,0,1]);if(q.firing)muzzleFlash(out,[x+spec.muzzle[0]+.1,y,z+spec.muzzle[1]],spec.small?1.3:1.9)}
+   else if(q.type==='phone'){boxMesh(out,x,y,z-1.1,q.call?1.05:.28,q.call?.28:1.2,2.3,'#1c2226');if(!q.call)boxMesh(out,x-.16,y,z-.95,.06,1.02,2,'#9fdcea')}
+   else if(q.type==='bag'){const c=['#c8594f','#e6dcc2','#3f7d86','#c99a3b'][q.tone],first=out.length;loft(out,[[z-7.2,x+.1,1.7,.8],[z-6.9,x+.1,1.85,.9],[z-2.4,x+.1,1.9,.95]],c,12);for(let i=first;i<out.length;i++)out[i].pts=out[i].pts.map(([a,b,d])=>[a,b+y,d]);for(const k of [-1,1])bodyPart(out,[x+k*1.1,y,z-2.5],[x+k*.25,y,z-.1],[.1,.1],[.1,.1],c,4)}
+   else if(q.type==='helmet'){
+    if(q.motor){ellipsoid(out,[x,y,z],[2.75,2.3,2.75],'#c9ccc8',true);ellipsoid(out,[x+.45,y,z+.05],[2.6,2.22,1.05],'#1c2930',true)}
+    else{ellipsoid(out,[x-.2,y,z+.75],[2.6,2.1,1.75],'#d8dedb',true,.1);for(const k of [-.7,0,.7])bodyPart(out,[x+1.1,y+k,z+2.3],[x-1.5,y+k,z+2.3],[.16,.16],[.16,.16],'#2f7f86',4)}
+   }
+  }
+  for(const f of out)f.pts=f.pts.map(v=>v.map(c=>c*.72));out.skin=out.hair=null;return out;
+ }
  // Cast-iron promenade lamp: stepped foot, tapered post with collars, swan neck
  // and a bell shaped hood with a flat light panel.
  // Palms grow between six and nine metres tall, each to its own height.
@@ -1060,6 +1074,11 @@
   return out;
  }
  // Motorcycle and bicycle in real proportions, with the same figure as rider.
+ // Where somebody sits, holds on and puts their feet on a bicycle or motorcycle.
+ function ridePlan(p){
+  const motor=p.vehicleType==='motorcycle',turn=-((p.x||0)*Math.cos(p.a||0)+(p.y||0)*Math.sin(p.a||0))/(motor?3.85:4.2)*.42;
+  return {seat:motor?[-2.8,10.5]:[-3,11.9],hand:q=>motor?[4.3,q*3.2,13]:[3.5,q*2.5,13.5],foot:q=>motor?[.1,q*2.5,4.7]:[-1+2*Math.cos(turn+(q>0?0:Math.PI)),q*1.5,4.9+2*Math.sin(turn+(q>0?0:Math.PI))]};
+ }
  function twoWheeler(out,p,motor,time,detail,color){
   const R=motor?3.85:4.2,X=motor?8.9:6.5,w=motor?.95:.3,n=detail?motor?22:26:8,dark='#1d2428',steel='#98aeb4',roll=-((p.x||0)*Math.cos(p.a||0)+(p.y||0)*Math.sin(p.a||0))/R;
   const tube=(a,b,r=.27,c=color)=>bodyPart(out,a,b,[r,r],[r,r],c,detail?8:4);
@@ -1114,8 +1133,8 @@
    }
   }
   if(!p.own&&!p.occupied&&!p.remote)return;
-  const turn=roll*.42,seat=motor?[-2.8,10.5]:[-3,11.9];
-  const rider=personMesh({x:p.x,y:p.y,a:p.a,color:'#8ec6b3',appearance:p.appearance,walking:false,riding:{motor,lean:motor?.28:.46,seat,hand:q=>motor?[4.3,q*3.2,13]:[3.5,q*2.5,13.5],foot:q=>motor?[.1,q*2.5,4.7]:[-1+2*Math.cos(turn+(q>0?0:Math.PI)),q*1.5,4.9+2*Math.sin(turn+(q>0?0:Math.PI))]}},time,detail&&'mid');
+  if(p.noRider)return;
+  const rider=personMesh({x:p.x,y:p.y,a:p.a,color:'#8ec6b3',appearance:p.appearance,walking:false,riding:{motor,lean:motor?.28:.46,...ridePlan(p,time)}},time,detail&&'mid'),{seat}=ridePlan(p,time);
   for(const f of rider){f.mat??=f.color===rider.skin?13:f.color===rider.hair?14:15;f.pts=f.pts.map(([x,y,z])=>[x*PERSON+seat[0],y*PERSON,z*PERSON+seat[1]-8.55]);out.push(f)}
  }
  // One metre is about 12.3 units. People are 1.80 m tall, cars four metres long.
@@ -1201,7 +1220,7 @@
    }
   }else twoWheeler(out,p,type==='motorcycle',time,detail,color);
   if(type==='skateboard')for(const f of out)f.pts=f.pts.map(v=>v.map(q=>q*.44));
-  if((p.own||p.occupied||p.remote)&&type==='skateboard'){
+  if((p.own||p.occupied||p.remote)&&!p.noRider&&type==='skateboard'){
    // The rider stands sideways on bent knees, arms out, and leans into the turn.
    const turn=1.22,c=Math.cos(turn),q=Math.sin(turn),lean=clampLength((p.omega||0)*.13,-.24,.24),rider=personMesh({x:p.x,y:p.y,color:'#8ec6b3',appearance:p.appearance,walking:false,skating:{pace:Math.min(1,Math.abs(p.speed||0)/40)}},time,detail&&'mid');
    for(const f of rider){
@@ -1463,5 +1482,9 @@
   if(s.chase){/* external camera: no dashboard */}else if(s.driving){ctx.fillStyle='#101e2a';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*.10,H*.85);ctx.quadraticCurveTo(W*.5,H*.77,W*.9,H*.85);ctx.lineTo(W,H);ctx.closePath();ctx.fill();ctx.strokeStyle='#657777';ctx.lineWidth=7;ctx.beginPath();ctx.arc(W*.39,H*1.03,H*.18,Math.PI,Math.PI*2);ctx.stroke();ctx.fillStyle='#93c5b5';ctx.font='14px monospace';ctx.textAlign='center';ctx.fillText(Math.round(Math.abs(s.speed)*.72)+' km/h',W*.58,H*.90)}else if(!drawn)drawHeld(ctx,W,H,s);
 
  }
- const api={solveLimb,stepTarget,gait,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
+ // One figure on its own, for the skin editor. False when there is no 3D graphics.
+ function portrait(ctx,w,h,p){
+  return !!root.CityGPU&&root.CityGPU.draw(ctx,w,h,2,{x:0,y:0,yaw:0,eye:12.2,pitch:.06,fov:25,time:0,inside:true,portrait:true,chase:true,driving:false,speed:0,daylight:1,dusk:0,detail:1,boxes:[],gardens:[],pools:[],routePoints:[],sprites:[{...p,altitude:0}]});
+ }
+ const api={portrait,gunSpecs,ridePlan,propMesh,defaultLook:{shirt:'#8ec6b3',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'},solveLimb,stepTarget,gait,gaitPhase,footPitch,outfit,noise,sky,lampMesh,palmHeight,streetPlan,streetPosts,kerbHeight,PERSON,drawHeld,viewModel,rayBox,render,projectedMesh,carMesh,personMesh,transportMesh,clipNear,clipSceneNear};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.City3D=api;
 })(typeof window==='undefined'?globalThis:window);

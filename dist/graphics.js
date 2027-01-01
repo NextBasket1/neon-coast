@@ -21,6 +21,8 @@ function drawSkinPreview(){
  pc.clearRect(0,0,w,h);pc.fillStyle='#142a36';pc.fillRect(0,0,w,h);
  pc.fillStyle='#06151e88';pc.beginPath();pc.ellipse(w/2,h-15,37,8,0,0,Math.PI*2);pc.fill();
  const figure={x:48,y:0,a:Math.PI-.42,kind:'person',own:true,walking:false,color:playerSkin.shirt,appearance:playerSkin};
+ // The real figure as it walks through the city; the drawn one only until its photos have arrived.
+ if(typeof CityPeople!=='undefined'&&CityPeople.ready&&City3D.portrait?.(pc,w,h,figure))return;
  for(const f of City3D.projectedMesh(figure,{x:0,y:0,yaw:0,time:0},w,h/2,300,12,48)){
   pc.fillStyle=f.color;pc.beginPath();pc.moveTo(...f.pts[0]);for(const pt of f.pts.slice(1))pc.lineTo(...pt);pc.closePath();pc.fill();pc.strokeStyle=f.color;pc.lineWidth=.4;pc.stroke();
  }
