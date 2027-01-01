@@ -74,7 +74,7 @@ $('property').onclick=()=>{if(!started||paused)return;propertyList();openPanel('
 $('propertyClose').onclick=()=>closePanel('propertyDialog');
 $('propertyDialog').addEventListener('cancel',e=>{e.preventDefault();closePanel('propertyDialog')});
 function stateForLobby(){const p=interior?{x:interior.returnX,y:interior.returnY,a:player.a}:driving?car:player;return{x:p.x,y:p.y,a:p.a,driving,inside:!!interior||typeof Spectator!=='undefined'&&Spectator.active,vehicleType:driving?car.vehicleType||'car':'car',altitude:driving?car.altitude||0:player.altitude||0,appearance:playerSkin,model:driving?car.model||'sedan':'sedan',pvp:pvpEnabled}}
-async function lobbyRequest(action,extra={}){const res=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...stateForLobby(),...extra})});const data=await res.json();if(!res.ok)throw Error(data.error||'Verbindung fehlgeschlagen');return data}
+async function lobbyRequest(action,extra={}){const res=await fetch('/api/lobby',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...stateForLobby(),...extra})});const data=await res.json().catch(()=>null);if(!data)throw Error('Auf dieser Seite gibt es keinen Online-Server. Allein spielen geht hier ganz normal.');if(!res.ok)throw Error(data.error||'Verbindung fehlgeschlagen');return data}
 /* Smooth multiplayer movement. Snapshots arrive about twice a second, so friends
    are drawn slightly in the past, between two known positions. Late updates are
    bridged with a short prediction; corrections fade out instead of jumping. */

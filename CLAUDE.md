@@ -14,6 +14,8 @@ Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentlic
 
 - `dist/gamepad.js` liest Controller und schreibt in dieselben Eingaben wie die Touch-Tasten. `dist/spectator.js` enthält die freie Kamera. Im Repository steht nur der Hash des Codes, niemals der Code selbst. `dist/mouse.js` steuert Vollbild und feste Maus.
 - Brücke und Insel stehen als `BRIDGE` und `ISLAND` in `dist/game.js` und als `MAP` in `dist/gpu3d.js`. Ändere beide gemeinsam, `tests/world.test.cjs` vergleicht sie. Neue Gebäude müssen vor `function onRoad` entstehen, damit der Worker sie als Deckung kennt.
+- `EDGE` in `dist/game.js` ist die Stadtgrenze. Die sichtbare Mauer zeichnet `cityEdge` in `dist/gpu3d.js`. Flughöhe und Dachhöhen stehen in `dist/mobility.js`.
+- `scripts/build-pages.mjs` baut eine statische Fassung ohne Multiplayer. Die Ausgabe `dist/pages/` wird von Git ignoriert.
 
 ## Ablauf
 

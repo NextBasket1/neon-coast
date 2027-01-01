@@ -297,7 +297,7 @@ ${coarse?'':`
     if(near>.01){
      vec2 q=uv/17.;float here=texture(surface,q).g,along=texture(surface,q+vec2(.014,0.)).g-here,rise=texture(surface,q+vec2(0.,.014)).g-here;
      vec3 T=abs(N.x)>.7?vec3(0.,1.,0.):vec3(1.,0.,0.);
-     N=normalize(N-near*1.25*(T*along+vec3(0.,0.,rise)));diffuse=max(0.,dot(N,L));
+     N=normalize(N-near*.6*(T*along+vec3(0.,0.,rise)));diffuse=max(0.,dot(N,L));
     }
    }else if(indoors<.5){float pool=texture(surface,uv/88.).g;base*=.84+.3*pool;base*=1.-.16*smoothstep(.55,.75,texture(surface,uv/29.+.4).b);}
  }
@@ -370,8 +370,9 @@ ${coarse?'':`
  }
  float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float bias=.0010+.0012*(1.-diffuse)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);${coarse?'':'vec2 close=(vShadow.xy-.5)*4.+.5;float inset=min(min(close.x,close.y),min(1.-close.x,1.-close.y));float far=occlusion(shadows,vShadow,980.,bias);if(nearShadow>.5&&inset>.02)far=mix(far,occlusion(shadowsNear,vec3(close,vShadow.z),245.,bias*.42),smoothstep(.02,.1,inset));vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-far*.84*rim.x*rim.y;}/*'}float hit=0.;vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.084*rim.x*rim.y;}${coarse?'':'*/'}
  vec3 ambient=mix(vec3(.41,.50,.61),vec3(.61,.68,.69),max(0.,N.z));
+ if(indoors<.5)ambient*=mix(vec3(.64,.67,.72),vec3(.8),dusk);
  vec3 sun=mix(vec3(1.,.91,.73),vec3(1.18,.56,.27),dusk);
- vec3 light=mix(vec3(.115,.19,.33)+vec3(.06,.08,.15)*max(0.,N.z),ambient+sun*diffuse*.74*shade,day);
+ vec3 light=mix(vec3(.115,.19,.33)+vec3(.06,.08,.15)*max(0.,N.z),ambient+sun*(indoors>.5?diffuse*.74:pow(diffuse,.72)*mix(1.3,1.,dusk))*shade,day);
  // Cook-Torrance microfacet BRDF in linear light. Metallic paint has a dielectric
  // clear coat, bright metal trim and glass use separate reflectance and roughness.
  vec3 albedo=pow(clamp(base,0.,1.),vec3(2.2));

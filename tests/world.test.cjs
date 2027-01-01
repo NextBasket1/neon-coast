@@ -38,3 +38,20 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
  }`,box);
  console.log('PASS: bridge, island, harbour, GPS and fast building lookup');
 }
+// The city ends at the sea wall, towers can be flown over and the dead stay down.
+{
+ vm.runInContext(`{
+  const c=newCar(1080,1260,0,'red');
+  for(let n=0;n<16;n++)for(const d of [-40,0,40])assert(!vehiclePointBlocked(c,-60,n*360+d),'The outermost street is open up to the wall');
+  for(const [x,y] of [[-100,1260],[1080,-100],[1080,SIZE+100]])assert(vehiclePointBlocked(c,x,y)&&footBarrier(x,y),'Nobody leaves the city through the wall');
+  const tower=buildings.reduce((a,b)=>b.height>a.height?b:a),x=tower.x+tower.w/2,y=tower.y+tower.h/2;
+  const heli={...newCar(x,y,0,'red'),vehicleType:'helicopter'};
+  assert(roofAt(tower,x,y)>0&&roofAt(tower,x,y)+4<CEILING,'The tallest roof is below the flight ceiling');
+  assert(!vehiclePointBlocked({...heli,altitude:CEILING},x,y),'Helicopters cross the tallest tower');
+  assert(vehiclePointBlocked({...heli,altitude:20},x,y),'Towers stay solid below the roof');
+  const p=people.find(p=>!p.remote&&p.x<2200);player.x=p.x+60;player.y=p.y;p.hp=0;fallDead(p);assert(fallAmount(p)<1,'Falling takes a moment');
+  for(let i=0;i<60*10;i++)update(1/60);
+  assert(p.diedAt!==undefined&&fallAmount(p)===1,'The dead stay on the ground');
+ }`,box);
+ console.log('PASS: sea wall, flight over towers and staying down');
+}

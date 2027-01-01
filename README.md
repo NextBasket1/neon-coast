@@ -18,6 +18,8 @@ npm run dev
 
 Nach Änderungen zuerst den Build wiederholen und dann die Vorschau neu starten. Die HTML-Datei allein enthält keinen Multiplayer-Server.
 
+`node scripts/build-pages.mjs` erzeugt unter `dist/pages/` eine Fassung für einfache Webseiten ohne Server. Sie läuft ohne Anmeldung, aber ohne Multiplayer.
+
 ## Spielen
 
 | Aktion | Tastatur | Handy | Controller |
@@ -42,5 +44,7 @@ Ein Controller wird beim Verbinden automatisch erkannt. Manche Browser melden ih
 Dieses Repository beginnt mit dem Spielstand v47. Die erste Fassung enthält die überarbeiteten Gebäude, Schwimmen, Tag und Nacht, Jobs, Immobilien, Skin-Editor, Multiplayer sowie Text- und Sprachchat.
 
 v48 vergrößert die Karte um Bay City, den Hafen, eine Brücke und Neon Island. Dazu kommen neue Figuren- und Automodelle, flüssigere Mitspieler, Controller-Unterstützung und eine sparsamere Darstellung.
+
+v49 macht die Stadt natürlicher: neue Figuren, Waffen, Palmen und Laternen, Zimmer hinter den Fenstern, weiche Sonnenschatten, eine neue Bank und eine Ufermauer an der Stadtgrenze.
 
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
