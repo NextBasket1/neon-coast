@@ -1,0 +1,14 @@
+# Reproducible outputs only. The other files under dist are source files.
+/dist/bundle.js
+/dist/server/
+node_modules/
+.openai/
+.env
+.env.*
+.dev.vars*
+.wrangler/
+*.db
+*.db-*
+*.sqlite*
+*.log
+.DS_Store

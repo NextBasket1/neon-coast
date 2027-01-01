@@ -1,0 +1,25 @@
+# Neon Coast weiterentwickeln
+
+Arbeite im bestehenden Repository `NextBasket1/neon-coast`. Der erste öffentliche Stand ist v47. Lies vor jeder Änderung den aktuellen Stand des Standardbranches und diese Datei. Antworte Enno auf Deutsch.
+
+## Wo Änderungen hingehören
+
+- `dist/` enthält die bearbeitbaren Quelldateien. Bewahre diesen Ordner beim Aufräumen und beim Bauen.
+- `dist/game.js` verwaltet Spielschleife, Eingaben, Welt, Schwimmen und Verkehr. `dist/experience.js` steuert Kameras und Innenräume.
+- `dist/gpu3d.js` rendert die WebGL-Szene. `dist/view3d.js` enthält Figuren, Fahrzeuge und die Canvas-Ersatzdarstellung. Grafikoptionen stehen in `dist/graphics.js`.
+- `dist/physics.js` und `dist/mobility.js` behandeln Kollisionen und Fahrzeuge. `dist/jobs.js` und `dist/police.js` steuern Aufträge und Polizei.
+- `dist/features.js`, `dist/chat.js` und `worker.mjs` gehören zu Multiplayer, Lobby und Chat. Die SQL-Dateien unter `drizzle/` beschreiben die Datenbankstruktur.
+- `dist/index.html`, `dist/style.css` und `dist/coast.js` enthalten Oberfläche, Startansicht und Tageszeit.
+- `scripts/build-worker.mjs` legt die Reihenfolge der Skripte und die eingebetteten Dateien fest. Es erzeugt `dist/bundle.js` und `dist/server/index.js`. Ändere die Quellen und generiere beide Dateien neu. Beide Ausgaben werden von Git ignoriert.
+
+## Ablauf
+
+1. Starte für jede Aufgabe einen eigenen Branch vom aktuellen Standardbranch. Bewahre bestehende Funktionen und fremde Änderungen.
+2. Führe unter Node.js 24 im Projektordner `node scripts/build-worker.mjs` und danach `npm test` aus. Bei Änderungen an Spielmechanik oder Multiplayer ergänze passende Tests unter `tests/`.
+3. Prüfe sichtbare Änderungen mit `npm run dev` unter http://127.0.0.1:8025/ auf dem Desktop und im Handy-Querformat. Teste bei Steuerungsänderungen auch gleichzeitige Eingaben. Die Vorschau verwendet eine flüchtige lokale SQLite-Datenbank.
+4. Bei einem neuen Release aktualisiere die sichtbaren Versionsangaben und Asset-Parameter in `dist/index.html`, den Header in `worker.mjs` und die zugehörigen Tests gemeinsam.
+5. Lade den Branch hoch und eröffne einen Pull Request. Berichte, was geändert und getestet wurde, nenne offene Punkte und verlinke den Pull Request. Melde fehlende Schreibrechte ausdrücklich.
+
+## Veröffentlichung
+
+Das Live-Spiel läuft unter https://enno-neon-coast.daintyladle8.chatgpt.site/. Die Übernahme in das bestehende Sites-Projekt erfolgt getrennt. Behalte Hosting und produktive Datenbank unverändert, sofern der Eigentümer keine Änderung beauftragt. Verwende für Tests ausschließlich lokale Daten. Stelle keine Zugangsdaten, echten Chatverläufe oder Spielerinformationen ins Repository.
