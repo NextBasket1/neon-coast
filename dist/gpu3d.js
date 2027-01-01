@@ -117,7 +117,7 @@
    }
    else p.xy+=shape.yz*(t*(.7+.3*t));
   }else if(shape.x>2.5&&mat>8.5){
-   vec2 pivot=vec2(15.*sign(p.x),5.3);
+   vec2 pivot=vec2(15.*sign(p.x),4.8);
    p.xz=(pivot+rotate2(shape.w)*(p.xz/shape.yz-pivot))*shape.yz;
   }
   if(shape.x>2.5&&mat!=9.){
@@ -133,12 +133,14 @@
  layout(location=0) in vec3 position;layout(location=1) in vec3 color;layout(location=2) in float material;layout(location=3) in vec3 normal;
  uniform vec4 camera;uniform vec4 projection;uniform vec3 shadowCenter;
  out vec3 vWorld;out vec3 vNormal;out vec3 vColor;flat out float vMaterial;out vec3 vShadow;
+ out vec3 vLocal;flat out float vWear;
 
  ${basis}
  ${instanceGL}
  void main(){vec3 pos=worldPos(position,material);vec2 delta=pos.xy-camera.xy;float d=dot(delta,vec2(cos(camera.w),sin(camera.w)));float side=dot(delta,vec2(-sin(camera.w),cos(camera.w)));
  gl_Position=vec4(side*projection.x,(pos.z-camera.z)*projection.y+projection.z*d,1.0011117*d-2.0011117,d);
  vWorld=pos;vNormal=normal;if(shape.x>.5)vNormal.xy=rotate2(placement.w)*normal.xy;
+ vLocal=position;vWear=fract(sin(dot(paint.rgb,vec3(41.3,27.1,63.7)))*437.5);
  vColor=material==8.?color*paint.rgb:color;
  if(shape.x>2.5&&material==7.&&color.r>color.g&&color.g<.82)
    vColor*=paint.a<-.22?vec3(1.52,1.06,1.02):vec3(.77,.48,.41);
@@ -146,7 +148,7 @@
  }`;
  const fragment=`#version 300 es
  precision highp float;
- in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vMaterial;in vec3 vShadow;
+ in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vMaterial;in vec3 vShadow;in vec3 vLocal;flat in float vWear;
  uniform vec4 camera;uniform sampler2D shadows;uniform float detail;uniform float indoors;
  uniform vec3 sunlight;uniform sampler2D surface,city,signs;
  uniform vec3 weather; // daylight, sunset blend, scene time
@@ -288,6 +290,19 @@
    vec3 turf=texture(surface,vWorld.xy/210.).rgb;float blades=texture(surface,vWorld.xy/19.).r;
    base*=.72+.5*turf.g+.22*(blades-.5);base=mix(base,base*vec3(1.22,1.06,.72),smoothstep(.5,.72,turf.b)*.7);
   }}
+ // Used paint: road spray behind the wheels and along the sills, dust on flat
+ // panels and slightly uneven gloss. The amount differs from car to car.
+ float dirt=0.;
+ if(vMaterial==8.){
+  vec2 skin=vec2(vLocal.x,vLocal.z+vLocal.y*.8);
+  float cloud=texture(surface,skin*.0075+vWear).g,grain=texture(surface,skin*.045+vWear*3.).r;
+  float spray=exp(-pow(max(0.,abs(abs(vLocal.x+2.)-16.)-3.)/5.,2.));
+  float low=1.-smoothstep(3.,8.5+3.5*spray,vLocal.z);
+  float dust=smoothstep(.35,.95,N.z)*(.10+.34*cloud);
+  dirt=clamp(low*(.55+.8*spray)*(.5+1.2*grain)+dust*(.5+.8*grain),0.,1.)*(.62+.38*vWear);
+  base*=.74+.18*cloud;
+  base=mix(base,vec3(.43,.385,.33)*(.8+.3*grain),dirt*.88);
+ }
  float shade=1.;if(indoors<.5&&day>.06&&detail>.61&&abs(vMaterial-7.)>.1&&all(greaterThan(vShadow,vec3(0.)))&&all(lessThan(vShadow,vec3(1.)))){float hit=0.;float bias=.0010+.0012*(1.-diffuse)+(vMaterial>4.5&&vMaterial<5.5?.0015:0.);vec2 texel=1./vec2(textureSize(shadows,0));float soft=texel.x<.0006?1.35:1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){float depth=textureLod(shadows,vShadow.xy+vec2(x,y)*texel*soft,0.).r;hit+=vShadow.z-bias>depth?1.:0.;}vec2 rim=smoothstep(.0,.06,vShadow.xy)*(1.-smoothstep(.94,1.,vShadow.xy));shade=1.-hit*.079*rim.x*rim.y;}
  vec3 ambient=mix(vec3(.41,.50,.61),vec3(.61,.68,.69),max(0.,N.z));
  vec3 sun=mix(vec3(1.,.91,.73),vec3(1.18,.56,.27),dusk);
@@ -299,8 +314,8 @@
  if((vMaterial>3.5&&vMaterial<5.5)||(vMaterial>7.5&&vMaterial<9.5)){
   bool glass=vMaterial<4.5;
   bool coating=vMaterial>7.5&&vMaterial<8.5;
-  float metal=glass?0.:(coating?.38:.86);
-  rough=glass?.17:(coating?.245:.32);
+  float metal=glass?0.:(coating?.10*(1.-dirt):.62);
+  rough=glass?.17:(coating?mix(.36+.12*vWear,.9,min(1.,dirt*1.4)):.42);
   vec3 H=normalize(L+V);
   float nv=clamp(dot(N,V),.002,1.),nl=max(dot(N,L),0.);
   float nh=max(dot(N,H),0.),vh=clamp(dot(V,H),0.,1.);
@@ -347,7 +362,8 @@
      break;
     }
    }
-   env=mix(env,reflected,weight);
+   // Worn clear coat blurs the street into a soft tone.
+   env=mix(env,reflected,weight*(coating?.34:1.));
   }
   if(glass&&vWorld.z<.5&&abs(N.z)>.9){
    vec2 waveUV=vWorld.xy*.0024;
@@ -357,13 +373,13 @@
   vec3 fresnel=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
   vec3 indirect=mix(vec3(.095,.16,.29),ambient,day)*albedo*(1.-metal*.65);
   lit=indirect+sun*shade*day*nl*(diffuseBRDF*2.85+glossy*1.35);
-  lit+=env*fresnel*(glass?1.18:.97);
+  lit+=env*fresnel*(glass?1.18:coating?.5:.97);
   if(glass&&vWorld.z>.5){
    float rim=pow(1.-nv,3.);
    lit=lit*.52+env*(.16+.31*rim);
    if(vWorld.z<35.)lit*=.62+.25*smoothstep(7.,24.,vWorld.z);
   }
-  if(coating)lit+=env*(.14+.27*pow(1.-nv,4.))+sun*shade*day*pow(nh,196.)*.28;
+  if(coating)lit+=(env*(.025+.2*pow(1.-nv,4.))+sun*shade*day*pow(nh,90.)*.09)*(1.-dirt);
  }
  if(vMaterial==4.&&abs(vWorld.z)<.5&&N.z>.85){
    vec3 R=reflect(-V,N);
@@ -1004,8 +1020,8 @@
    const data=groups.get(key).rows;
    data.push(p.x,p.y,p.altitude||0,p.a||0);
    if(auto){
-    const [sx,sz]=({sport:[1.06,.82],suv:[1.1,1.24],compact:[.83,.95]})[model]||[1,1];
-    const phase=p.wheelAngle??(Math.abs(p.speed||0)>.5?-(p.x*Math.cos(p.a||0)+p.y*Math.sin(p.a||0))/(5.25*sz):0);
+    const [sx,sz]=({sport:[1.06,1.06],suv:[1.1,1.1],compact:[.83,.83]})[model]||[1,1];
+    const phase=p.wheelAngle??(Math.abs(p.speed||0)>.5?-(p.x*Math.cos(p.a||0)+p.y*Math.sin(p.a||0))/(4.8*sz):0);
     data.push(3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0);
    }else data.push(p.kind==='palm'?1:2,p.leanX||0,p.leanY||0,p.crown||1,1,1,1,1);
   }

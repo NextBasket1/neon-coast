@@ -294,7 +294,7 @@ function deck(c){
  const s=VehiclePhysics.spec(c),dx=player.x-c.x,dy=player.y-c.y,co=Math.cos(c.a),si=Math.sin(c.a);
  const u=(dx*co+dy*si)/s.sx,v=Math.abs(dy*co-dx*si)/s.sy;
  if(Math.abs(u)>24||v>12)return 0;
- const [rear,front,top,hood]=({sport:[-5,3,20,9],suv:[-18,4,26,15],compact:[-17,3,25,13]})[c.model]||[-8,4,23,12];
+ const [rear,front,top,hood]=({sport:[-5.5,1.5,16.1,10.6],suv:[-20,4,22.4,14.2],compact:[-17.5,3,23.4,14]})[c.model]||[-9.5,1,19.7,12.7];
  const slope=clamp(Math.max(rear-u,u-front,0)/10,0,1);
  return (top+(hood-top)*slope)*s.sz
 }
@@ -519,7 +519,7 @@ function updateStep(dt){clock+=dt;tickJump(dt);if(lobby&&onlineKnocked){if(missi
    body.lastRoadSpeed=body.speed;
    const load=body===car&&driving&&brake&&body.speed>0?-1:clamp(acceleration/185,-1,1);
    body.pitchLoad=(body.pitchLoad||0)+(load-(body.pitchLoad||0))*(1-Math.exp(-dt*9));
-   const radius=5.25*VehiclePhysics.spec(body).sz;
+   const radius=4.8*VehiclePhysics.spec(body).sz;
    body.wheelAngle=((body.wheelAngle||0)-(body.speed||0)*dt/radius)%(Math.PI*2);
   }
   if(body.omega)VehiclePhysics.rotateAfterImpact(body,dt,vehicleBlocked);

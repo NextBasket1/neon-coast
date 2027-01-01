@@ -264,6 +264,15 @@ vm.runInContext(`
 console.log('PASS: distinct car profiles/collision sizes, car model selection, local healing rules and online knockout guard');
 
 const heights=Object.entries(P.models).map(([model,shape])=>Math.max(...graphics.carMesh({model,color:'#91b5bd'},false).flatMap(f=>f.pts.map(p=>p[2]/shape.sz))));assert(new Set(heights.map(v=>v.toFixed(2))).size===4,'Cars have genuinely different roof profiles, not only scaling');console.log('PASS: traffic model diversity and distinct unscaled cabin silhouettes');
+// Wheels stay round in every model, bodies keep real proportions and nothing leaves the collision box by much.
+for(const [model,shape] of Object.entries(P.models)){
+ assert.equal(shape.sx,shape.sz,'Uniform scale keeps wheels round: '+model);
+ const points=graphics.carMesh({model,color:'#91b5bd'},'high').flatMap(f=>f.pts),max=i=>Math.max(...points.map(p=>Math.abs(p[i])));
+ assert(points.every(p=>p.every(Number.isFinite))&&Math.min(...points.map(p=>p[2]))>-.01);
+ assert(max(0)<shape.halfLength+1.5&&max(0)>shape.halfLength-1.5,'Length '+model);assert(max(1)<shape.halfWidth+2.6,'Width '+model);
+ assert(max(2)<max(0)*1.08,'Cars are low and long: '+model);
+}
+console.log('PASS: round wheels and realistic car proportions');
 vm.runInContext(`
  cars.splice(0);cops.splice(0);car=newCar(1080,1260,-Math.PI/2,'#91b5bd');cars.push(car);driving=true;interior=null;const former=car;assert(chooseVehicle('car','sport'));assert(car.x===former.x&&car.y===former.y);assert(!cars.includes(former),'Safe model swap removes the old camera-blocking vehicle');
 `,box);
