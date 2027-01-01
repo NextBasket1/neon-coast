@@ -112,6 +112,18 @@ for(const [x,y] of [[1146,1188],[668,820],[1492,1540],[1852,460],[308,1890],[210
   people.push({x,y:y+30*side,a:side?-Math.PI/2:Math.PI/2,color:side?'#75c6bc':'#ffb484',shy:!!side,t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0});
  }
 }
+// Bridge traffic commutes between the city and Neon Island. Residents stroll there too.
+for(let i=0;i<12;i++){
+ const along=i<7,positive=i%2===0,c=along?newCar(2300+i*290,BRIDGE.y+(positive?30:-30),positive?0:Math.PI,['#e7be68','#c1ccdf','#d67d72','#b9d1c5'][i%4],true):
+  newCar(3600+(i%3)*BLOCK+(positive?-30:30),1900+(i-7)*110,positive?Math.PI/2:-Math.PI/2,['#7b9ba9','#e7e1d6','#c4bb9b'][i%3],true);
+ c.model=['sedan','suv','compact','sport'][i%4];if(c.model==='sport')c.color='#ed7336';
+ c.cruise=c.speed=44+cityRand()*34;
+ if(!blocked(c.x,c.y,14)&&!cars.some(b=>VehiclePhysics.contact(c,b)))cars.push(c);
+}
+for(let i=0;i<22;i++){
+ const p={shy:i%3===0,pace:11+i%8,x:ISLAND.x+30+cityRand()*(ISLAND.w-60),y:ISLAND.y+30+cityRand()*(ISLAND.h-60),a:cityRand()*Math.PI*2,color:['#f2efe6','#5f9ea8','#e5a89d','#e6b46f','#9f9fcd','#c8595a'][i%6],t:cityRand()*5,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};
+ if(!blocked(p.x,p.y,8)&&!gardens.some(({pool:q})=>q&&p.x>q.x&&p.x<q.x+q.w&&p.y>q.y&&p.y<q.y+q.h))people.push(p);
+}
 people.forEach((p,i)=>{p.look=i});
 
 function toast(t){$('toast').textContent=t;$('toast').classList.add('show');toastUntil=clock+3.4}
@@ -181,11 +193,14 @@ function vehicleBlocked(c,x,y,a=c.a){const fx=Math.cos(a),fy=Math.sin(a),s=Vehic
 function moveSlide(c,dt){c.slideX*=Math.exp(-5*dt);c.slideY*=Math.exp(-5*dt);const x=c.x+c.slideX*dt,y=c.y+c.slideY*dt;if(!vehicleBlocked(c,x,y)){c.x=x;c.y=y}else{c.slideX*=-.2;c.slideY*=-.2}}
 function moveVehicle(c,dt){const x=c.x+Math.cos(c.a)*c.speed*dt,y=c.y+Math.sin(c.a)*c.speed*dt;if(!vehicleBlocked(c,x,y)){c.x=x;c.y=y}else{c.speed*=-.15;if(cops.includes(c)&&!vehicleBlocked(c,c.x,c.y,c.a+Math.PI/2))c.a+=Math.PI/2}moveSlide(c,dt)}
 function wrapTraffic(c,bodies){let x=c.x,y=c.y;if(c.dir==='h'){
- if(x<45&&Math.cos(c.a)<0)x=2120;
- if(x>2160&&Math.cos(c.a)>0)x=45;
+ // The street at y 2160 continues over the bridge to the far end of the island.
+ const end=Math.abs(y-BRIDGE.y)<45?4320:2160;
+ if(x<45&&Math.cos(c.a)<0)x=end-40;
+ if(x>end&&Math.cos(c.a)>0)x=45;
 }else{
- if(y<45&&Math.sin(c.a)<0)y=SIZE-45;
- if(y>SIZE-45&&Math.sin(c.a)>0)y=45;
+ const isle=x>3300,top=isle?1775:45,bottom=isle?2545:SIZE-45;
+ if(y<top&&Math.sin(c.a)<0)y=bottom;
+ if(y>bottom&&Math.sin(c.a)>0)y=top;
 }if(x===c.x&&y===c.y)return;const candidate={...c,x,y};if(!vehicleBlocked(c,x,y)&&!bodies.some(b=>b!==c&&VehiclePhysics.contact(candidate,b))){c.x=x;c.y=y}else c.speed=0}
 function resolveVehicles(bodies){
  for(let iteration=0;iteration<5;iteration++){let touched=false;for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){

@@ -26,5 +26,15 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
   for(const b of town)for(let u=0;u<=1;u+=.25)for(const y of [b.y,b.y+b.h])assert(!onRoad(b.x+b.w*u,y)||b.x>3400,'Roads stay free');
   for(let i=0;i<4000;i++){const x=(i*7919)%5400,y=(i*104729)%5400;if(x<4480)assert(insideBuilding(x,y,8)===buildings.some(b=>x>b.x-8&&x<b.x+b.w+8&&y>b.y-8&&y<b.y+b.h+8),'Cell lookup equals the full search')}
  }`,box);
+ vm.runInContext(`{
+  $('play').onclick();paused=false;
+  const over=()=>cars.filter(c=>c.ai&&c.x>2300).length,town=people.filter(p=>p.x>3400);
+  assert(over()>=8&&town.length>=10,'The new island is inhabited');
+  for(let i=0;i<60*40;i++)update(1/60);
+  assert(over()>=3,'Traffic still uses the bridge');
+  for(const c of cars)if(c.ai&&c.x>2300)assert(!vehiclePointBlocked(c,c.x,c.y),'Nobody drives in the sea');
+  for(const p of town)assert(p.x>3300&&!insideBuilding(p.x,p.y,3),'Residents stay on the island');
+  const stuck=cars.filter(c=>c.ai&&c.x>2300&&Math.abs(c.speed)<1).length;assert(stuck<=over()/2,'Traffic keeps moving: '+stuck+'/'+over());
+ }`,box);
  console.log('PASS: bridge, island, harbour, GPS and fast building lookup');
 }
