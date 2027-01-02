@@ -507,7 +507,7 @@ function streetLife(p,dt,target){
   if(!free(goal,reach)||!free(p.a,reach*.7)){const way=around(reach)??around(5);if(way!==null){goal=way;p.dodgeUntil=clock+.7;p.t=Math.max(p.t,1.5)}}
  }
  p.goalA=goal;
- const want=angle(goal-p.a),rate=scared||angry?6.5:resting?2.6:2.1,step=clamp(want*4.5,-rate,rate);
+ const want=angle(goal-p.a),rate=scared||angry?6.5:resting?2.6:2.1,step=p.spin=(p.spin||0)+(clamp(want*4.5,-rate,rate)-(p.spin||0))*(1-Math.exp(-(scared||angry?24:11)*dt));
  p.a+=step*dt;p.turn=(p.turn||0)+(step-(p.turn||0))*(1-Math.exp(-7*dt));
  // Ease into a walk, slow down in tight bends and come to rest softly.
  const aim=resting?0:top*clamp(1.2-Math.abs(want)*.5,.25,1);p.v=(p.v||0)+(aim-(p.v||0))*(1-Math.exp(-(aim>(p.v||0)?3.2:5.5)*dt));
@@ -642,7 +642,10 @@ function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(d
  const targets=new Map(cars.filter(c=>c.ai).map(c=>[c,Math.min(VehiclePhysics.safeSpeed(c,bodies),c.town?Town.drive(c,dt):VehiclePhysics.signalSpeed(c,clock),VehiclePhysics.walkerSpeed(c,walkers,clock))]));
  for(const c of cars){
   if(c===car&&driving)continue;
-  if(c.ai){const desired=targets.get(c);c.speed+=(desired-c.speed)*(1-Math.exp(-(desired<c.speed?9:1.6)*dt));moveVehicle(c,dt);if(!c.town)wrapTraffic(c,bodies)}
+  if(c.ai){const desired=targets.get(c);
+   // In the town cars brake early and gently. Only a sudden obstacle needs the full brake.
+   if(c.town){const wish=(desired-c.speed)*(desired<c.speed?desired<c.speed*.45?9:3.2:1.5);c.push=(c.push||0)+(wish-(c.push||0))*(1-Math.exp(-9*dt));c.speed=Math.max(0,c.speed+c.push*dt)}
+   else c.speed+=(desired-c.speed)*(1-Math.exp(-(desired<c.speed?9:1.6)*dt));moveVehicle(c,dt);if(!c.town)wrapTraffic(c,bodies)}
   else if(Math.abs(c.speed)>.1||Math.hypot(c.slideX,c.slideY)>.1){c.speed*=Math.exp(-2.5*dt);moveVehicle(c,dt)}
  }
  // Collision impulses also give a parked car or a side impact visible momentum.

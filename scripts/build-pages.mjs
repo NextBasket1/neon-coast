@@ -17,4 +17,5 @@ writeFileSync(out+'/.nojekyll','');
 for(const name of ['icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png','manifest.webmanifest'])copyFileSync('dist/'+name,out+'/'+name);
 // Models and photos of the people are loaded one by one while the game already runs.
 cpSync('dist/people',out+'/people',{recursive:true});
+cpSync('dist/town',out+'/town',{recursive:true});
 console.log('Statische Seite: '+out);

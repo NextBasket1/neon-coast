@@ -18,7 +18,18 @@ const Town=(()=>{
   const A=L.nodes[other(e,to)],B=L.nodes[to],ux=(B.x-A.x)/e.l,uy=(B.y-A.y)/e.l,o=lane(e),cut=Math.min(e.l*.35,26),at=u=>({x:A.x+ux*u-uy*o,y:A.y+uy*u+ux*o});
   return e.l<30?[at(e.l/2)]:[at(cut),at(e.l-cut)];
  }
- function extend(g){while(g.path.length<6){const to=g.to,e=choose(to,g.e,g.guest);g.e=e;g.to=other(e,to);g.path.push(...points(e,g.to))}}
+ // Between two streets the lane is a curve, so nobody turns on the spot.
+ function extend(g){
+  while(g.path.length<8){
+   const to=g.to,from=g.e,N=L.nodes[to],A=L.nodes[other(from,to)],e=choose(to,from,g.guest),B=L.nodes[other(e,to)],ux=(N.x-A.x)/from.l,uy=(N.y-A.y)/from.l,vx=(B.x-N.x)/e.l,vy=(B.y-N.y)/e.l,turn=Math.abs(angle(Math.atan2(vy,vx)-Math.atan2(uy,ux))),next=points(e,other(e,to)),p=g.path.at(-1),q=next[0];
+   if(p&&turn>.3&&turn<2.6){
+    // Where the two lanes meet.
+    const cross=ux*vy-uy*vx,t=((q.x-p.x)*vy-(q.y-p.y)*vx)/cross,c=t>0&&t<90?{x:p.x+ux*t,y:p.y+uy*t}:{x:(p.x+q.x)/2,y:(p.y+q.y)/2};
+    for(const s of [.25,.5,.75])g.path.push({x:(1-s)*(1-s)*p.x+2*s*(1-s)*c.x+s*s*q.x,y:(1-s)*(1-s)*p.y+2*s*(1-s)*c.y+s*s*q.y});
+   }
+   g.e=e;g.to=other(e,to);g.path.push(...next);
+  }
+ }
  function start(c,e,to,share,guest=false){
   const g={e,to,path:[],stuck:0,guest},A=L.nodes[other(e,to)],B=L.nodes[to],ux=(B.x-A.x)/e.l,uy=(B.y-A.y)/e.l,o=lane(e);
   c.x=A.x+ux*e.l*share-uy*o;c.y=A.y+uy*e.l*share+ux*o;c.a=Math.atan2(uy,ux);g.path.push({x:A.x+ux*e.l-uy*o-ux*Math.min(20,e.l*.2),y:A.y+uy*e.l+ux*o-uy*Math.min(20,e.l*.2)});extend(g);
@@ -39,7 +50,7 @@ const Town=(()=>{
  // Speed wanted by the road ahead, and the wheel turned towards the lane.
  function drive(c,dt){
   const g=c.town;let p=g.path[0];
-  while(g.path.length>1){const q=g.path[1],d=Math.hypot(p.x-c.x,p.y-c.y),behind=(p.x-c.x)*(q.x-p.x)+(p.y-c.y)*(q.y-p.y)<0;if(d<20||behind&&d<70){g.path.shift();p=g.path[0]}else break}
+  while(g.path.length>1){const q=g.path[1],d=Math.hypot(p.x-c.x,p.y-c.y),behind=(p.x-c.x)*(q.x-p.x)+(p.y-c.y)*(q.y-p.y)<0;if(d<13||behind&&d<70){g.path.shift();p=g.path[0]}else break}
   if(c.x<3560&&Math.cos(c.a)<-.8&&Math.abs(c.y-BRIDGE.y)<60){leave(c);return c.cruise}
   extend(g);
   const q=g.path[1],d=Math.hypot(p.x-c.x,p.y-c.y),ahead=clamp(1-d/42,0,1)*.5,tx=p.x+(q.x-p.x)*ahead,ty=p.y+(q.y-p.y)*ahead,turn=angle(Math.atan2(ty-c.y,tx-c.x)-c.a),bend=Math.abs(angle(Math.atan2(q.y-p.y,q.x-p.x)-c.a));

@@ -2,7 +2,7 @@
    built when somebody comes near. Same corners and shader as the rest of the city. */
 (function(root){
  const L=root.Lippe||(typeof require==='function'?require('./lippe.js'):null),SIZE=600,FAR=root.matchMedia?.('(pointer: coarse)').matches?2000:3000,hash=L.hash;
- const WALL=['#efe8da','#f4f1e8','#e6d8bd','#e9dccb','#dfe2dc','#f0e3c4','#d9cfc0','#e8c9a8','#a5543f','#b0624a','#cfd6d2','#ead9a8'],TILE=['#8d4434','#a04d38','#7a3a30','#4a4a4c','#55504d','#3f4347','#93503a','#6b4a3e'];
+ const WALL=['#f3f0e8','#f4f1e8','#efeadd','#f1eee6','#f4f2ec','#ebe4d3','#eee9dc','#f0e3c4','#a8705c','#e9dccb','#dfe2dc','#ecdcae'],TILE=['#8d4434','#a04d38','#7a3a30','#4a4a4c','#55504d','#3f4347','#93503a','#6b4a3e'];
  const up=[0,0,1];
  // Ear clipping for squares, ponds and roofs that are not convex.
  function triangles(p){
@@ -36,7 +36,7 @@
  function* surfaces(o,k,mark){
   let n=0;const one=function*(x,y,r,draw){const s=o.length/10;draw();mark(s,x,y,r);if(++n%12===0)yield};
   const mid=p=>{const u=p.map(q=>q[0]),v=p.map(q=>q[1]),x=(Math.min(...u)+Math.max(...u))/2,y=(Math.min(...v)+Math.max(...v))/2;return [x,y,Math.max(...p.map(q=>Math.hypot(q[0]-x,q[1]-y)))+30]};
-  const look={1:['#2c5a55',4,.05],3:['#56585a',20,.03],4:['#c9bda6',2,.04],6:['#5f9350',0,.03],7:['#dcc48c',0,.03],8:['#7d5a3c',0,.04]};
+  const look={1:['#2c5a55',4,.05],3:['#56585a',20,.03],4:['#c9bda6',2,.04],6:null,7:null,8:['#7d5a3c',0,.04]};
   for(const a of L.areas)if(look[a.kind])yield* one(...mid(a.pts),()=>{const [c,m,z]=look[a.kind];flat(o,k,a.pts,c,m,z);
    if(a.kind===8)for(let u=a.x0;u<a.x1;u+=5)for(let v=a.y0;v<a.y1;v+=5){const x=u+hash(u,v)*4,y=v+hash(v,u)*4;if(L.inPoly(x,y,a.pts)){const h=3+3*hash(x,y),c=['#d8455a','#f2c14e','#f4f0e4','#8f6bb8'][Math.floor(hash(y,x)*4)];k.face(o,[[x-1.4,y,0],[x+1.4,y,0],[x,y,h]],'#4f7d3a',6);k.face(o,[[x-1.3,y-1.3,h],[x+1.3,y-1.3,h],[x+1.3,y+1.3,h],[x-1.3,y+1.3,h]],c,0)}}});
   for(const s of L.streams)yield* one(...mid(s.pts),()=>{strip(o,k,s.pts,s.half+3,'#7c7a6c',3,.02);strip(o,k,s.pts,s.half,'#2c5a55',4,.05)});
@@ -56,13 +56,13 @@
  const signOf=h=>h.trade?14+h.trade:({'Rathaus Bad Lippspringe':29,Kongresshaus:30,Prinzenpalais:31})[h.name]??-1;
  function house(o,k,h){
   const r=i=>hash(h.id*3.7+i,h.id*.31),old=h.kind===5,church=h.kind===3,big=h.kind===4,shed=h.kind===1;
-  const wall=church||old?'#b9a98d':shed?['#d8d2c4','#c9bfae','#b7aa98'][Math.floor(r(1)*3)]:WALL[Math.floor(r(1)*WALL.length)],tile=church?'#4b4f54':TILE[Math.floor(r(2)*TILE.length)],door=L.door(h),sign=signOf(h);
-  let garage=null;
+  const wall=church||old?'#b9a98d':h.wall&&!shed?h.wall:shed?['#d8d2c4','#c9bfae','#b7aa98'][Math.floor(r(1)*3)]:WALL[Math.floor(r(1)*WALL.length)],tile=church?'#4b4f54':TILE[Math.floor(r(2)*TILE.length)],door=L.door(h),sign=signOf(h);
+  let garage=null,terrace=null;
   for(const p of h.parts){
    const open=p.open||h.kind===2;let largest=null,size=0;
    for(const q of p.polys){
     const n=normal(q),[x0,y0,x1,y1]=bounds(q),a=(x1-x0)*(y1-y0);if(a>size&&n[2]<.985){size=a;largest={q,n}}
-    for(const t of triangles(q))k.face(o,t.map(i=>q[i]),old?'#9d917b':n[2]>.99?'#77756e':tile,old?3:22,.9+.2*r(5),[n,n,n]);
+    for(const t of triangles(q))k.face(o,t.map(i=>q[i]),old?'#9d917b':q.color||(n[2]>.99?'#77756e':tile),old?3:22,q.color?1:.9+.2*r(5),[n,n,n]);
    }
    if(open){
     const base=p.open?34:0;
@@ -85,21 +85,25 @@
     // Roofs stand out a little, with a gutter along the eaves.
     if(!old&&next<low-4){
      const n=normal(q);
-     if(n[2]<.985){const d=Math.abs(a[2]-b[2])<1?5.5:3.4,A=[a[0]+nx*d,a[1]+ny*d],B=[b[0]+nx*d,b[1]+ny*d],za=Math.max(a[2]-9,Math.min(a[2]+2,L.level(q,...A))),zb=Math.max(b[2]-9,Math.min(b[2]+2,L.level(q,...B)));k.face(o,[a,b,[...B,zb],[...A,za]],tile,22,.95,[n,n,n,n]);k.face(o,[[...A,za],[...B,zb],[...B,zb-1.8],[...A,za-1.8]],d>5?'#7d8385':'#ded8ca',d>5?5:3);
+     if(n[2]<.985){const d=Math.abs(a[2]-b[2])<1?5.5:3.4,A=[a[0]+nx*d,a[1]+ny*d],B=[b[0]+nx*d,b[1]+ny*d],za=Math.max(a[2]-9,Math.min(a[2]+2,L.level(q,...A))),zb=Math.max(b[2]-9,Math.min(b[2]+2,L.level(q,...B)));k.face(o,[a,b,[...B,zb],[...A,za]],q.color||tile,22,.95,[n,n,n,n]);k.face(o,[[...A,za],[...B,zb],[...B,zb-1.8],[...A,za-1.8]],d>5?'#7d8385':'#ded8ca',d>5?5:3);
      }else if(!shed)k.face(o,[[a[0]+nx*.6,a[1]+ny*.6,a[2]-3.5],[b[0]+nx*.6,b[1]+ny*.6,b[2]-3.5],[b[0]+nx*.6,b[1]+ny*.6,b[2]+1.6],[a[0]+nx*.6,a[1]+ny*.6,a[2]+1.6]],'#c9c5b8',5);
     }
     // A pair of windows below the gable.
     if(!plain&&Math.abs(a[2]-b[2])>26&&l>20){const high=a[2]>b[2],e=8.5,u=high?e:l-e;const z=low+5;if(Math.abs(a[2]-b[2])*(1-(e+6)/l)>24){pane(u-5.6,u+5.6,z-1,z+16,.15,'#eeeae0',3);pane(u-4.6,u+4.6,z,z+15,.3,'#31424d',5)}}
+    // Rain pipes at the corners, and a wide glass door towards the garden in the south.
+    if(!old&&!church&&!shed&&l>40&&next<low-4&&Math.abs(a[2]-b[2])<1){const u=2.2;k.box(o,at(u,.9,0)[0]-.45,at(u,.9,0)[1]-.45,.9,.9,0,low-2,'#8a9092',5)}
+    if(h.kind===0&&!h.trade&&!plain&&ny>.35&&l>46&&next<5&&!(door&&L.toLine(door.wx,door.wy,a,b).d<2)&&(!terrace||l>terrace.l))terrace={l,pane,cell:l/cells,n:cells};
     if(shed&&l>22&&l<62&&low>20&&next<5&&(!garage||l<garage.l))garage={l,pane};
    }
    if(largest&&!church&&!old&&!shed){
     const {q,n}=largest,c=[0,1,2].map(i=>q.reduce((s,v)=>s+v[i],0)/q.length),f=Math.hypot(n[0],n[1]),t=[-n[1]/f,n[0]/f,0],s=[-n[0]/f*n[2],-n[1]/f*n[2],f];
     const pos=(u,v,w)=>[0,1,2].map(i=>c[i]+t[i]*u+s[i]*v+n[i]*w),inside=(u,v)=>{const x=pos(u,v,0);return L.inPoly(x[0],x[1],q)},tileQuad=(u,v,a,b,w,col,m)=>k.face(o,[pos(u-a,v-b,w),pos(u+a,v-b,w),pos(u+a,v+b,w),pos(u-a,v+b,w)],col,m,1,[n,n,n,n]),fits=(u,v,a,b)=>[[-a,-b],[a,-b],[a,b],[-a,b]].every(([x,y])=>inside(u+x,v+y));
-    if(r(7)>.72&&n[1]>.1&&fits(0,0,26,15)){for(let i=-2;i<3;i++)for(const j of [-1,1])tileQuad(i*10.4,j*7.6,4.9,7.2,1,'#1b2740',5)}
+    if((h.solar??r(7)>.72)&&n[1]>.1&&fits(0,0,26,15)){for(let i=-2;i<3;i++)for(const j of [-1,1])tileQuad(i*10.4,j*7.6,4.9,7.2,1,'#1b2740',5)}
     else if(r(8)>.35)for(const u of big?[-40,0,40]:[-22,22])if(fits(u,0,8,10)){tileQuad(u,0,5.6,7.6,.7,'#4a4f52',5);tileQuad(u,0,4.6,6.6,1.1,'#5d7c8c',5)}
     if(r(9)>.25){let v=0;while(v<80&&inside(0,v+4))v+=4;const x=pos((r(10)-.5)*18,Math.max(0,v-5),0);if(L.inPoly(x[0],x[1],q))k.box(o,x[0]-3.2,x[1]-3.2,6.4,6.4,x[2]-9,x[2]+13,r(11)>.5?'#8f5a48':'#9b968c',3)}
    }
   }
+  if(terrace){const m=terrace.cell*(Math.floor(terrace.n/2)+.5),p=terrace.pane;p(m-13,m+13,0,26.5,.4,'#eeebe2',3);for(const s of [-1,1])p(m+Math.min(s*.6,s*12),m+Math.max(s*.6,s*12),1.4,25.4,.55,'#27343c',5);p(m+1.2,m+1.7,11,14,.7,'#c9ccca',5)}
   if(garage){const m=garage.l/2,w=Math.min(15,m-3);garage.pane(m-w,m+w,0,19,.35,['#e9e7df','#7b6a55','#8d9497'][Math.floor(r(12)*3)],5);for(const z of [5,9.5,14])garage.pane(m-w,m+w,z,z+.5,.45,'#6e7476',5)}
   if(door){
    const tx=-door.ny,ty=door.nx,at=(u,d,z)=>[door.wx+tx*u+door.nx*d,door.wy+ty*u+door.ny*d,z],n=[door.nx,door.ny,0],quad=(u,v,z,Z,d,c,m=0,nn=[n,n,n,n])=>k.face(o,[at(u,d,z),at(v,d,z),at(v,d,Z),at(u,d,Z)],c,m,1,nn);
@@ -108,7 +112,7 @@
    block(-wide-1.6,wide+1.6,0,.8,0,28.5,'#eeeae0');quad(-wide,wide,0,27,1,h.trade||big?'#2b3b44':church?'#5a3d28':['#5b4030','#2f4a44','#7b2f2a','#e7e4da','#39485a'][Math.floor(r(13)*5)],h.trade||big?5:16);
    if(!h.trade&&!church)quad(-3.4,3.4,15,23,1.15,'#9fb4bd',5);quad(wide-2,wide-1.2,11,13.6,1.3,'#d9c48f',5);block(-wide-3,wide+3,0,7,0,1.3,'#a8a297');
    if(!h.trade&&!church&&r(14)>.4)block(-wide-5,wide+5,0,12,30,31.2,r(15)>.5?'#6f7a7c':'#87563f',5);
-   if(sign>=0){const w=Math.min(30,Math.max(15,door.l/2-3)),z=31;block(-w-.7,w+.7,0,1.2,z-.7,z+8.2,'#2c3236',5);const t=(u,v)=>[u,(sign+v)/32,0],flip=1;quad(-w,w,z,z+7.5,1.4,'#ffffff',10,flip?[t(1,1),t(0,1),t(0,0),t(1,0)]:0);
+   if(sign>=0){const w=Math.min(36,Math.max(16,door.l/2-2)),z=31,tall=w/4;block(-w-.7,w+.7,0,1.2,z-.7,z+tall+.7,'#2c3236',5);const t=(u,v)=>[u,(sign+v)/32,0],flip=1;quad(-w,w,z,z+tall,1.4,'#ffffff',10,flip?[t(1,1),t(0,1),t(0,0),t(1,0)]:0);
     if(h.trade){const c=['#b5483a','#2f6b62','#d9a441','#41597a','#7a4a6b'][Math.floor(r(16)*5)];for(let i=0;i<8;i++){const u=-w+i*w/4,v=u+w/4;k.face(o,[at(u,.6,30),at(v,.6,30),at(v,13,25.5),at(u,13,25.5)],i%2?c:'#f2ede0',0)}}}
    // Cafes put tables outside.
    if((h.trade===1||h.trade===2)&&door.l>40)for(const u of [-30,30]){const q=at(u,20,0);if(!L.solid(q[0],q[1],9)&&!L.roadAt(q[0],q[1],3)?.r.drive){k.box(o,q[0]-4,q[1]-4,8,8,8.6,9.3,'#8d6039',16);k.box(o,q[0]-.5,q[1]-.5,1,1,0,26,'#d9d6cc',5);const ring=i=>[q[0]+15*Math.cos(i*Math.PI/4),q[1]+15*Math.sin(i*Math.PI/4),24];for(let i=0;i<8;i++)k.face(o,[[q[0],q[1],29],ring(i),ring(i+1)],i%2?'#f2ede0':'#c4543f',0)}}
@@ -123,6 +127,16 @@
   else if(kind===7){k.box(o,x-3,y-2,6,4,0,3,'#3a3f41',5);k.box(o,x-4,y-2.6,8,5.2,3,15,'#f0c419',5)}
   else if(kind===8){k.box(o,x-7,y-7,14,14,0,4,'#a49b89',3);k.box(o,x-4,y-4,8,8,4,22,'#b5ab97',3);k.box(o,x-5,y-5,10,10,22,24,'#a49b89',3)}
  }
+ // Blue name plates, readable from both sides. The names are in the right half of the sign texture.
+ function post(o,k,p){
+  k.pipe(o,[[p.x,p.y,0],[p.x,p.y,39.5]],[.55,.5],'#9aa1a3',5,8);
+  p.plates.forEach((t,i)=>{
+   const w=Math.min(482,t.name.length*16+34),W=w/48*4.3,co=Math.cos(t.a),si=Math.sin(t.a),z=i?30:34.9,at=(u,d,h)=>[p.x+co*u-si*d,p.y+si*u+co*d,z+h],v0=t.row*48/4096,v1=(t.row*48+46)/4096,u1=1.004+w/512,uv=(u,v)=>[u,v,0];
+   k.face(o,[at(-.6,-.16,-.2),at(W+.2,-.16,-.2),at(W+.2,-.16,4.5),at(-.6,-.16,4.5)],'#d9dddd',5);k.face(o,[at(-.6,.16,-.2),at(W+.2,.16,-.2),at(W+.2,.16,4.5),at(-.6,.16,4.5)],'#d9dddd',5);
+   k.face(o,[at(0,.3,0),at(W,.3,0),at(W,.3,4.3),at(0,.3,4.3)],'#ffffff',10,1,[uv(1.004,v1),uv(u1,v1),uv(u1,v0),uv(1.004,v0)]);
+   k.face(o,[at(0,-.3,0),at(W,-.3,0),at(W,-.3,4.3),at(0,-.3,4.3)],'#ffffff',10,1,[uv(u1,v1),uv(1.004,v1),uv(1.004,v0),uv(u1,v0)]);
+  });
+ }
  function lines(o,k,i,j){
   for(const f of L.fences)for(let n=1;n<f.pts.length;n++){
    const a=f.pts[n-1],b=f.pts[n];if(Math.floor((a[0]+b[0])/2/SIZE)!==i||Math.floor((a[1]+b[1])/2/SIZE)!==j)continue;
@@ -133,7 +147,7 @@
   }
  }
  const squares=new Map();for(const h of L.houses){const key=Math.floor((h.x0+h.x1)/2/SIZE)+':'+Math.floor((h.y0+h.y1)/2/SIZE);if(!squares.has(key))squares.set(key,[]);squares.get(key).push(h)}
- function* square(o,k,i,j){for(const h of squares.get(i+':'+j)||[]){house(o,k,h);yield}for(const p of L.scenery(i,j).things)thing(o,k,p);yield;lines(o,k,i,j)}
+ function* square(o,k,i,j){for(const h of squares.get(i+':'+j)||[]){house(o,k,h);yield}for(const p of L.scenery(i,j).things)thing(o,k,p);for(const p of L.posts)if(Math.floor(p.x/SIZE)===i&&Math.floor(p.y/SIZE)===j)post(o,k,p);yield;lines(o,k,i,j)}
  // --- what is in graphics memory. Each job works a few milliseconds per frame.
  let ground=null,job=null,live=new Map();
  const now=()=>typeof performance==='undefined'?Date.now():performance.now();

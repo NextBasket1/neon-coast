@@ -76,7 +76,7 @@
   setVelocity(c,v);
  }
  // Intersection priority and following gaps are computed before any traffic moves.
- function safeSpeed(c,vehicles){let target=c.cruise||65;const fx=Math.cos(c.a),fy=Math.sin(c.a);for(const b of vehicles){if(c===b||Math.abs((c.altitude||0)-(b.altitude||0))>14)continue;const dx=b.x-c.x,dy=b.y-c.y,forward=dx*fx+dy*fy,lateral=Math.abs(-dx*fy+dy*fx);if(forward<=0||forward>125||lateral>37||b.parked&&lateral>20&&Math.abs(b.speed)<1)continue;const other=Math.cos(b.a-c.a),gap=forward-52;let limit=Math.max(0,gap*1.1);if(other>.7)limit+=Math.max(0,b.speed)*.5;else if(Math.abs(other)<.7&&c.id<b.id&&forward>65)continue;target=Math.min(target,limit)}return target}
+ function safeSpeed(c,vehicles){let target=c.cruise||65;const fx=Math.cos(c.a),fy=Math.sin(c.a);for(const b of vehicles){if(c===b||Math.abs((c.altitude||0)-(b.altitude||0))>14)continue;const dx=b.x-c.x,dy=b.y-c.y,forward=dx*fx+dy*fy,lateral=Math.abs(-dx*fy+dy*fx);if(forward<=0||forward>125||lateral>37||c.town&&lateral>25&&Math.cos(b.a-c.a)<-.5||b.parked&&lateral>20&&Math.abs(b.speed)<1)continue;const other=Math.cos(b.a-c.a),gap=forward-52;let limit=Math.max(0,gap*1.1);if(other>.7)limit+=Math.max(0,b.speed)*.5;else if(Math.abs(other)<.7&&c.id<b.id&&forward>65)continue;target=Math.min(target,limit)}return target}
  // Stop the front bumper just short of the painted stop line. A car already
  // through the line clears the crossing when the light changes.
  function signalSpeed(c,seconds){

@@ -28,7 +28,7 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
   for(let i=0;i<60*30;i++){health=100;heat=0;if(i%30===0)for(const c of town())if(distance(c,player)<1900){seen++;const r=Lippe.roadAt(c.x,c.y,6);if(!r||!r.r.drive)off++}update(1/60)}
   assert(off/seen<.03,'Cars keep to the streets: '+off+'/'+seen);
   for(const c of town())assert(!vehiclePointBlocked(c,c.x,c.y),'No car in a house');
-  const moving=town().filter(c=>Math.abs(c.speed)>5).length;assert(moving>town().length*.6,'Traffic flows: '+moving+'/'+town().length);
+  const moving=town().filter(c=>Math.abs(c.speed)>5).length;assert(moving>town().length*.7,'Traffic flows: '+moving+'/'+town().length);
   for(const p of walkers())assert(!insideBuilding(p.x,p.y,3),'People stay outside');
   const near=walkers().filter(p=>{const q=Lippe.nearEdges(p.x,p.y,120)[0];return q}).length;assert(near>walkers().length*.8,'People follow the streets');
   // Shops: the sign outside, the name on the button and the room inside belong together.
@@ -44,5 +44,13 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
   const t=Date.now();let found=0;for(const h of Lippe.marks){const d=Lippe.door(h);if(d&&RoadRouter.route({x:1080,y:1260},d,outsideBlocked,buildingsKey()))found++}assert(found>=10,'GPS reaches the landmarks: '+found);assert((Date.now()-t)/found<60);
   go(1080,1260);update(1/60);assert(!town().length&&!walkers().length,'The town rests when nobody is there');
  }`,box);
+ // Colours, trees and ground come from the aerial photo, names stand on posts beside the street.
+ const roofs=L.houses.flatMap(h=>h.parts.flatMap(p=>p.polys));assert(roofs.filter(q=>q.color).length>roofs.length*.9,'Nearly every roof has its real colour');
+ assert(roofs.every(q=>!q.color||q.color.every(n=>n>=0&&n<=1)));assert(L.houses.filter(h=>h.wall).length>380,'Known walls keep their colour');
+ const trees=L.spots.filter(p=>p.size);assert(trees.length>3000);for(const p of trees)assert(Math.hypot(p.x-L.C.x,p.y-L.C.y)<=L.R+5&&!L.solid(p.x,p.y,6)&&!L.roadAt(p.x,p.y,0)?.r.drive,'Trees stand free');
+ const jpg=fs.readFileSync('dist/town/ground.jpg');assert(jpg[0]===255&&jpg[1]===216&&jpg.length>3e5&&jpg.length<1.5e6&&L.GROUND.size>17000);
+ assert(L.streetNames.length*48<=4096&&L.posts.length>80,'Every street name fits on the sign texture');
+ for(const p of L.posts){assert(!L.solid(p.x,p.y,4)&&!L.roadAt(p.x,p.y,0),'Posts stand beside the street');assert.equal(p.plates.length,2);for(const t of p.plates){assert.equal(L.streetNames[t.row],t.name);assert(L.nearEdges(p.x,p.y,240).some(q=>q.e.r.name===t.name),t.name)}}
+ assert(!JSON.stringify(require(process.cwd()+'/dist/lippspringe-colors.js')).match(/stra(ß|ss)e/i),'No address in the colour data');
  console.log('PASS: Bad Lippspringe with real streets, houses, shops, traffic, police and GPS');
 }

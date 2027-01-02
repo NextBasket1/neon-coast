@@ -16,11 +16,22 @@ function tickNavigation(){if(mission){const key=mission.phase+':'+mission.target
 function drawRouteOnMap(c,k,points=navigation?.points){if(!points||points.length<2)return;c.save();c.strokeStyle='#7edff5';c.lineWidth=c===mc?2.4:5;c.lineJoin=c.lineCap='round';c.beginPath();points.forEach((p,i)=>i?c.lineTo(p.x*k,p.y*k):c.moveTo(p.x*k,p.y*k));c.stroke();const end=points.at(-1);c.fillStyle='#ffe0a6';c.beginPath();c.arc(end.x*k,end.y*k,c===mc?3.5:6,0,Math.PI*2);c.fill();c.restore()}
 function drawRouteTopDown(){if(!navigation)return;ctx.save();ctx.strokeStyle='#7edff5';ctx.lineWidth=7;ctx.lineJoin='round';ctx.beginPath();navigation.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore()}
 // The world map has two sheets: the main island with the bridge, and Bad Lippspringe.
-const MAP_SHEETS=[{k:600/6560,x:-960,y:-580},{k:600/19000,x:3130,y:-3840}],MAP_VIEW={...MAP_SHEETS[0],sheet:0};
-function mapSheet(n){Object.assign(MAP_VIEW,MAP_SHEETS[n],{sheet:n});$('mapSheet').textContent=n?'Zur Hauptinsel':'Zu Bad Lippspringe'}
+// Street names run along their streets. Long streets come first, crowded ones are left out.
+function streetLabels(c,k){
+ const close=MAP_VIEW.sheet===2,size=close?10:7.5,used=[],best=new Map();c.save();c.font='bold '+size+'px Arial';c.textAlign='center';c.lineWidth=close?3:2.4;
+ for(const r of Lippe.roads)if(r.name&&(r.drive||r.kind===6)&&!r.link)for(let i=1;i<r.pts.length;i++){
+  const a=r.pts[i-1],b=r.pts[i],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2,l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(x-MAP_VIEW.x)*k,v=(y-MAP_VIEW.y)*k;
+  if(u<45||u>555||v<25||v>575)continue;const old=best.get(r.name);if(!old||l>old.l)best.set(r.name,{l,x,y,a:Math.atan2(b[1]-a[1],b[0]-a[0]),wide:r.half})}
+ for(const [name,s] of [...best].sort((p,q)=>q[1].wide*3+q[1].l-p[1].wide*3-p[1].l)){
+  let a=s.a;if(a>Math.PI/2)a-=Math.PI;if(a<-Math.PI/2)a+=Math.PI;const w=c.measureText(name).width/2,dots=[];for(let d=-w;d<=w;d+=size*.9)dots.push([s.x*k+Math.cos(a)*d,s.y*k+Math.sin(a)*d]);
+  if(!close&&used.length>130||dots.some(p=>used.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])<size*1.35)))continue;used.push(...dots);
+  c.save();c.translate(s.x*k,s.y*k);c.rotate(a);c.strokeStyle='#0c2230';c.fillStyle='#f6edc9';c.strokeText(name,0,size*.35);c.fillText(name,0,size*.35);c.restore()}
+ c.restore();
+}
+const MAP_SHEETS=[{k:600/6560,x:-960,y:-580},{k:600/19000,x:3130,y:-3840},{k:600/6600,x:9200,y:2236}],MAP_VIEW={...MAP_SHEETS[0],sheet:0};
+function mapSheet(n){Object.assign(MAP_VIEW,MAP_SHEETS[n],{sheet:n});if(n===2){const o=routeOrigin();if(o.x>3900){MAP_VIEW.x=clamp(o.x-3300,3500,14900);MAP_VIEW.y=clamp(o.y-3300,-3500,8000)}}$('mapSheet').textContent=n?'Zur Hauptinsel':'Zu Bad Lippspringe';$('mapZoom').hidden=!n;$('mapZoom').textContent=n===2?'Ganzer Ort':'Straßennamen'}
 function drawFullMap(){
- const c=$('worldMap').getContext('2d'),{k}=MAP_VIEW;
- c.setTransform(1,0,0,1,0,0);
+ const c=$('worldMap').getContext('2d'),{k}=MAP_VIEW;c.setTransform(2,0,0,2,0,0);
  const sea=c.createLinearGradient(0,0,600,600);sea.addColorStop(0,'#2b8496');sea.addColorStop(1,'#153e56');
  c.fillStyle=sea;c.fillRect(0,0,600,600);c.save();c.translate(-MAP_VIEW.x*k,-MAP_VIEW.y*k);
  Shore.paintMap(c,k,0,0,'#3b625c','#d5bc8d','#77807c');
@@ -35,12 +46,13 @@ function drawFullMap(){
   c.strokeText(t,x*k,y*k);c.fillText(t,x*k,y*k)
  }
  // Names of well-known places, set apart where they would overlap.
+ if(MAP_VIEW.sheet)streetLabels(c,k);
  if(MAP_VIEW.sheet){c.font='bold 11px Arial';const used=[];for(const h of Lippe.marks){const name=h.name.replace(' Bad Lippspringe','');let y=h.y*k-7;if(used.some(u=>u.name===name))continue;while(used.some(u=>Math.abs(u.y-y)<12&&Math.abs(u.x-h.x*k)<(u.name.length+name.length)*3.1))y+=12;used.push({x:h.x*k,y,name});c.strokeText(name,h.x*k,y);c.fillText(name,h.x*k,y)}}
  c.restore();
  c.save();c.translate(MAP_VIEW.x*k,MAP_VIEW.y*k);c.fillStyle='#dcf9f4';c.font='bold 16px Arial';c.textAlign='center';c.fillText('N',556,30);
  c.beginPath();c.moveTo(556,35);c.lineTo(548,59);c.lineTo(556,55);c.lineTo(564,59);c.fill();
  c.textAlign='left';c.font='bold 14px Arial';
- for(const [i,t,color] of [[0,'Du','#fff'],[1,'Immobilie','#ffe0a6'],[2,'Route','#7edff5']]){
+ if(MAP_VIEW.sheet!==2)for(const [i,t,color] of [[0,'Du','#fff'],[1,'Immobilie','#ffe0a6'],[2,'Route','#7edff5']]){
   c.fillStyle=color;c.beginPath();c.arc(451,495+i*28,5,0,Math.PI*2);c.fill();c.fillText(t,465,500+i*28)
  }
  c.restore();
@@ -50,4 +62,4 @@ function closeMap(){$('mapDialog').close();paused=false;keysClear()}
 function openMap(){if(!started)return;paused=true;keysClear();if(gain)gain.gain.value=0;mapSelection=null;mapPreview=null;$('mapGo').disabled=true;$('mapMessage').textContent='Tippe auf die Karte, um ein Ziel zu wählen.';mapSheet(routeOrigin().x>3300?1:0);refreshMapFriends();drawFullMap();$('mapDialog').showModal()}
 function refreshMapFriends(){const root=$('mapFriends');root.replaceChildren();if(!lobby||!lobbyPeers.length){const p=document.createElement('p');p.textContent=lobby?'Noch keine Freunde in deiner Lobby.':'Freunde erscheinen hier, sobald ihr in derselben Lobby seid.';root.append(p);return}for(const peer of lobbyPeers){const row=document.createElement('div');row.className='friendRow';const label=document.createElement('strong');label.textContent=peer.name+(peer.inside?' · im Gebäude':'');row.append(label);const route=document.createElement('button');route.textContent='Route';route.onclick=()=>selectMapPoint(peer.x,peer.y,peer.name);row.append(route);const tp=document.createElement('button');tp.textContent='Teleportieren';tp.onclick=()=>teleportToFriend(peer.id);row.append(tp);root.append(row)}}
 function teleportToFriend(id){if(interior?.heist){$('mapMessage').textContent='Verlasse zuerst das Gebäude.';return false}const peer=lobbyPeers.find(p=>p.id===id);if(!lobby||!peer){$('mapMessage').textContent='Dieser Freund ist nicht mehr in der Lobby.';return false}if(interior)leaveRoom();let place=null;for(const radius of [44,70,100,150,210]){for(let n=0;n<16;n++){const a=n*Math.PI/8,x=peer.x+Math.cos(a)*radius,y=peer.y+Math.sin(a)*radius,c={...car,x,y,altitude:0};if(driving?vehicleBlocked(c,x,y):blocked(x,y,8))continue;if(cars.some(b=>b!==car&&VehiclePhysics.contact({...c,vehicleType:driving?car.vehicleType:'skateboard'},b)))continue;place={x,y};break}if(place)break}if(!place){$('mapMessage').textContent='Neben deinem Freund ist gerade kein freier Platz.';return false}if(policeDuel)finishPoliceFight('escape');const p=driving?car:player;p.x=place.x;p.y=place.y;p.a=peer.a||0;if(driving){car.altitude=0;car.speed=0;car.slideX=car.slideY=0}cam.x=p.x;cam.y=p.y;lookOffset=lookPitch=0;chaseYaw=null;closeMap();toast('Zu '+peer.name+' teleportiert'+(peer.inside?' – vor das Gebäude.':'.'));syncLobby();return true}
-$('mapOpen').onclick=openMap;$('map').onclick=openMap;$('map').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap()}};$('mapClose').onclick=closeMap;$('mapDialog').addEventListener('cancel',e=>{e.preventDefault();closeMap()});$('worldMap').onpointerdown=e=>{const r=$('worldMap').getBoundingClientRect();selectMapPoint((e.clientX-r.left)/r.width*600/MAP_VIEW.k+MAP_VIEW.x,(e.clientY-r.top)/r.height*600/MAP_VIEW.k+MAP_VIEW.y)};$('mapGo').onclick=()=>{if(mapSelection&&planRoute(mapSelection,mapSelection.name)){closeMap();toast('Route gestartet. Folge der blauen Linie.')}};$('mapClear').onclick=clearRoute;$('mapSheet').onclick=()=>{mapSheet(1-MAP_VIEW.sheet);drawFullMap()};$('mapMission').onclick=()=>{if(mission)mapSheet(mission.target.x>3300?1:0),selectMapPoint(mission.target.x,mission.target.y,mission.target.name);else $('mapMessage').textContent='Starte zuerst einen Auftrag.'};
+$('mapOpen').onclick=openMap;$('map').onclick=openMap;$('map').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openMap()}};$('mapClose').onclick=closeMap;$('mapDialog').addEventListener('cancel',e=>{e.preventDefault();closeMap()});$('worldMap').onpointerdown=e=>{const r=$('worldMap').getBoundingClientRect();selectMapPoint((e.clientX-r.left)/r.width*600/MAP_VIEW.k+MAP_VIEW.x,(e.clientY-r.top)/r.height*600/MAP_VIEW.k+MAP_VIEW.y)};$('mapGo').onclick=()=>{if(mapSelection&&planRoute(mapSelection,mapSelection.name)){closeMap();toast('Route gestartet. Folge der blauen Linie.')}};$('mapClear').onclick=clearRoute;$('mapSheet').onclick=()=>{mapSheet(MAP_VIEW.sheet?0:1);drawFullMap()};$('mapZoom').onclick=()=>{mapSheet(MAP_VIEW.sheet===2?1:2);drawFullMap()};$('mapMission').onclick=()=>{if(mission)mapSheet(mission.target.x>3300?1:0),selectMapPoint(mission.target.x,mission.target.y,mission.target.name);else $('mapMessage').textContent='Starte zuerst einen Auftrag.'};

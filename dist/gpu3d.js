@@ -215,7 +215,7 @@
  in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;in vec3 vBody;in vec2 vBruise;flat in float vOwner;
  float vMaterial;uniform mediump sampler2DArray people;uniform highp sampler2D bones;flat in vec4 vPhoto;
  uniform vec4 camera;uniform sampler2D shadows,shadowsNear;uniform float nearShadow;uniform float detail;uniform float indoors;
- uniform vec3 sunlight;uniform sampler2D surface,city,signs;uniform vec2 rain;
+ uniform vec3 sunlight;uniform sampler2D surface,city,signs,townPhoto;uniform float townReady;uniform vec2 rain;
  uniform vec3 weather; // daylight, sunset blend, scene time
  uniform vec2 townLamps[${coarse?6:12}];uniform vec4 swimmer;uniform vec4 footprints[8];uniform int footCount;
  uniform vec4 trafficLights[8];uniform int vehicleCount;
@@ -280,7 +280,7 @@ ${coarse?'':`
  vec3 glow=vec3(0.);
  // Look through a window into a furnished room: follow the sightline to the first
  // wall, floor or ceiling. Every room has its own colours, curtains and habits.
- vec3 inside=vec3(0.);float grime=0.;
+ vec3 inside=vec3(0.);float grime=0.,pane=0.;
  if(room){
   float cw=vColor.x*100.,z0=vColor.y*400.,sh=length(vNormal);
   bool alongY=abs(N.x)>.7071;
@@ -495,8 +495,16 @@ ${coarse?'':`
    base*=.72+.36*clump.g+near*.62*(blades-.5)+near*.34*(cross2-.5);
    base=mix(base,vec3(.6,.57,.33)*(.7+.5*blades),smoothstep(.56,.76,turf.b)*.5);
    base=mix(base,vec3(.37,.29,.2)*(.7+.5*clump.r),smoothstep(.68,.8,turf.r*.6+clump.b*.42)*.75);
+   float soft=1.;
+   // In Bad Lippspringe gardens, drives and terraces come from an aerial photo.
+   if(townReady>.5&&w.x>3400.){
+    vec3 seen=texture(townPhoto,(w-vec2(${root.Lippe?.GROUND?.x??0}.,${root.Lippe?.GROUND?.y??0}.))/${root.Lippe?.GROUND?.size??1}.).rgb;
+    float town=1.-smoothstep(8360.,8560.,length(w-vec2(12500.,5536.))),lush=smoothstep(-.02,.06,seen.g-max(seen.r,seen.b)*.97);
+    float grit=.86+.26*turf.g+.16*(clump.r-.5)+near*.3*(texture(surface,w/9.).r-.5),turfy=dot(base,vec3(.3,.59,.11))/.45;
+    vec3 tinted=mix(seen*.86*grit*(1.-.16*near*(1.-smoothstep(.02,.07,min(abs(fract(w.x/7.4+.5*mod(floor(w.y/7.4),2.))-.5),abs(fract(w.y/7.4)-.5))))),mix(seen*1.3*turfy,base,.3),lush);base=mix(base,tinted,town);soft=mix(1.,mix(.25,1.,lush),town);
+   }
    float here=clump.g,ex=texture(surface,(w+vec2(1.6,0.))/37.).g-here,ey=texture(surface,(w+vec2(0.,1.6))/37.).g-here;
-   N=normalize(vec3(-2.1*vec2(ex,ey)-near*.5*vec2(blades-.5,cross2-.5),1.));diffuse=max(0.,dot(N,L));
+   N=normalize(vec3((-2.1*vec2(ex,ey)-near*.5*vec2(blades-.5,cross2-.5))*soft,1.));diffuse=max(0.,dot(N,L));
   }else{
    // Leaves: small light and dark tufts instead of one smooth colour.
    vec2 leaf=abs(N.z)>.6?vWorld.xy:abs(N.x)>.7?vWorld.yz:vWorld.xz;vec3 tuft=texture(surface,leaf/13.).rgb;float near=1.-smoothstep(70.,260.,distanceToEye);
@@ -516,14 +524,14 @@ ${coarse?'':`
   }else if(vMaterial<21.5){
    float size=length(vNormal.xy),shop=step(150.,size);size-=200.*shop;N=vec3(normalize(vNormal.xy),0.);if(dot(N,V)<0.)N=-N;diffuse=max(0.,dot(N,L));
    vec2 uv=vec2(dot(vWorld.xy,vec2(-N.y,N.x)),vWorld.z);vec3 p=texture(surface,uv/104.).rgb;float faded=texture(surface,uv/330.+.31).g;
-   bool brick=base.r>base.b*1.9;
+   bool brick=base.r>base.b*1.6&&base.g<base.r*.76;
    if(brick){vec2 b=vec2(uv.x+2.6*mod(floor(uv.y/1.9),2.),uv.y)/vec2(5.2,1.9);vec2 g=abs(fract(b)-.5);float clear2=1.-smoothstep(60.,190.,distanceToEye);base=mix(base*(.95),base*(.8+.3*hash(floor(b))),clear2);base=mix(base,vec3(.66,.62,.56),.45*clear2*smoothstep(.4,.48,max(g.x,g.y)));}
    base*=.84+.2*p.g+.08*(p.r-.5)+.1*faded;base*=.8+.2*smoothstep(0.,14.,vWorld.z);
    base=mix(base,base*vec3(.62,.6,.57),step(vWorld.z,5.5));
    if(vNormal.z>-.5){
     vec2 grid=vec2(vNormal.z,vWorld.z/size),cell=floor(grid),f=fract(grid);bool front=shop>.5&&cell.y<.5;
     float id=hash(cell+floor(vWorld.xy/90.)*3.7),soft=max(fwidth(vNormal.z),.004),softz=max(fwidth(grid.y),.004);
-    vec2 lo=front?vec2(.06,.14):vec2(.28,.3),hi=front?vec2(.94,.82):vec2(.72,.8);
+    vec2 lo=front?vec2(.06,.14):vec2(.28,.3),hi=front?vec2(.94,.82):vec2(.72,min(.8,.3+17./size));
     float w=smoothstep(lo.x-soft,lo.x+soft,f.x)*(1.-smoothstep(hi.x-soft,hi.x+soft,f.x))*smoothstep(lo.y-softz,lo.y+softz,f.y)*(1.-smoothstep(hi.y-softz,hi.y+softz,f.y));
     vec2 e=vec2(.035,.03);float glass=step(lo.x+e.x,f.x)*step(f.x,hi.x-e.x)*step(lo.y+e.y,f.y)*step(f.y,hi.y-e.y);
     if(!front)glass*=step(.018,abs(f.x-.5));
@@ -531,7 +539,14 @@ ${coarse?'':`
     base=mix(base,vec3(.86,.85,.81),max(w*(1.-glass),sill));
     if(w*glass>.5){
      float fold=.8+.2*sin(grid.x*130.),drape=front?0.:step(.35,id)*step(.13+.1*fract(id*7.),abs(f.x-.5)),blind=front?0.:step(.8,id)*step(hi.y-.3*fract(id*13.),f.y),lamp=step(front?.25:.52,fract(id*31.7));
-     base=mix(vec3(.05,.065,.075)+.06*fract(id*5.)*day,vec3(.72,.7,.65)*fold,.75*max(drape,blind));
+     // Behind the pane lies a room: the sightline ends at its back wall, a side, the floor or the ceiling.
+     vec3 D=-V;float du=dot(D.xy,vec2(-N.y,N.x))*(dFdx(vNormal.z)*dFdx(uv.x)+dFdy(vNormal.z)*dFdy(uv.x)>0.?1.:-1.),dn=max(.08,-dot(D,N)),wide=28.,px=f.x*wide,pz=f.y*size,t1=(18.+14.*fract(id*17.))/dn,t2=abs(du)>.001?(du>0.?wide-px:px)/abs(du):999.,t3=abs(D.z)>.001?(D.z>0.?size-pz:pz)/abs(D.z):999.,t0=min(t1,min(t2,t3));
+     vec3 paper=mix(mix(vec3(.78,.74,.64),vec3(.58,.66,.66),step(.5,fract(id*3.))),vec3(.74,.56,.47),step(.8,fract(id*9.)));
+     vec3 tone=t0==t3?(D.z>0.?vec3(.86,.85,.8):vec3(.42,.3,.2)):t0==t2?paper*.75:paper;float qx=(px+du*t0)/wide,qz=(pz+D.z*t0)/size;
+     if(t0==t1&&qz<.34+.2*fract(id*23.)&&abs(qx-.5)<.33)tone=mix(vec3(.3,.2,.13),vec3(.25,.33,.4),step(.5,fract(id*41.)));
+     if(t0==t1&&qz>.5&&qz<.72&&abs(qx-.3-.4*fract(id*29.))<.1)tone=vec3(.3,.42,.5);
+     float deep=exp(-dn*t0/15.);pane=1.;
+     base=mix(tone*(.1+.42*deep),vec3(.84,.82,.77)*fold,.8*max(drape,blind));
      if(front)base=mix(base,mix(vec3(.5,.34,.2),vec3(.26,.34,.38),id)*(.6+.5*p.r),.55*step(f.y,.26+.3*hash(vec2(floor(grid.x*5.),id))));
      glow+=mix(vec3(1.,.66,.33),vec3(.75,.88,1.),step(.86,id))*night*lamp*(front?1.:.8)*(.6+.4*f.y)*(1.-.45*drape);
      vMaterial=4.;
@@ -544,7 +559,7 @@ ${coarse?'':`
     vec2 down=normalize(vNormal.xy);vec2 t=vec2(dot(vWorld.xy,vec2(-down.y,down.x)),dot(vWorld.xy,down)/max(.2,vNormal.z))/vec2(3.7,4.3);float fadeTile=1.-smoothstep(110.,330.,distanceToEye);
     vec2 f=fract(t);float one=hash(floor(t)),wave=sin(f.x*6.2832);
     vec3 moss=texture(surface,vWorld.xy/87.).rgb;base*=.84+.3*moss.g+fadeTile*(.16*(one-.5)-.3*smoothstep(.84,1.,f.y)+.1*wave);
-    base=mix(base,vec3(.3,.33,.22)*(.7+.5*moss.r),.35*smoothstep(.6,.8,moss.b));
+    base=mix(base,base*vec3(.8,.84,.72),.4*smoothstep(.6,.8,moss.b));
     N=normalize(N+fadeTile*.3*vec3(-down.y,down.x,0.)*wave);diffuse=max(0.,dot(N,L));
    }
    vMaterial=0.;
@@ -701,7 +716,7 @@ ${coarse?'':`
    }
   }`}else if(glass&&vWorld.z>.5){
    float rim=pow(1.-nv,3.);
-   lit=lit*.52+env*(.16+.31*rim);
+   if(pane>.5)lit=albedo*(light*.62+.02)+env*(.035+.6*rim)*day;else lit=lit*.52+env*(.16+.31*rim);
    if(vWorld.z<35.)lit*=.62+.25*smoothstep(7.,24.,vWorld.z);
   }
   if(coating)lit+=(env*(.025+.2*pow(1.-nv,4.))+sun*shade*day*pow(nh,90.)*.09)*(1.-dirt);
@@ -789,7 +804,7 @@ ${coarse?'':`
    lit+=vec3(.23,.008,.003)*night*exp(-dot(rear,rear));
  }
  if(vMaterial==10.){
-   vec3 signColor=texture(signs,vNormal.xy).rgb;
+   vec3 signColor=texture(signs,vNormal.xy*vec2(.5,1.)).rgb;
    lit=pow(signColor,vec3(2.2))*(.62+night*.6+day*diffuse*shade*.42);
  }
  if(vMaterial==11.){
@@ -838,11 +853,11 @@ ${coarse?'':`
  function init(){
   if(failed)return false;if(gl)return !lost;
   try{canvas=document.createElement('canvas');gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl){failed=true;return false}
-   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;sceneKey='';root.CityPeople?.reset();root.Effects?.reset();models.clear();places=new WeakMap()});
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;photoAsked=false;photoMap=null;sceneKey='';root.CityPeople?.reset();root.Effects?.reset();models.clear();places=new WeakMap()});
    program=makeProgram(vertex,fragment);skyProgram=makeProgram(skyVertex,skyFragment);
    surfaceMap=makeMap(1,256,256,surfacePixels());cityMap=makeMap(2,GRID.w,GRID.h,null,true);signMap=makeMap(3,0,0,signAtlas());coastMap=gl.createTexture();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,coastMap);gl.texImage2D(gl.TEXTURE_2D,0,gl.RG16F,root.Shore.GRID.w,root.Shore.GRID.h,0,gl.RG,gl.FLOAT,root.Shore.field());for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);
    gl.useProgram(program);
-   for(const [name,unit] of [['surface',1],['city',2],['signs',3],['coastline',7]])gl.uniform1i(gl.getUniformLocation(program,name),unit);
+   for(const [name,unit] of [['surface',1],['city',2],['signs',3],['coastline',7],['townPhoto',8]])gl.uniform1i(gl.getUniformLocation(program,name),unit);
    gl.uniform1i(gl.getUniformLocation(program,'bones'),5);gl.uniform1i(gl.getUniformLocation(program,'people'),6);root.CityPeople?.load(gl,coarse);
    gl.useProgram(skyProgram);gl.uniform1i(gl.getUniformLocation(skyProgram,'surface'),1);
    shadowProgram=makeProgram(shadowVertex,shadowFragment);gl.useProgram(shadowProgram);gl.uniform1i(gl.getUniformLocation(shadowProgram,'bones'),5);staticBuffer=gl.createBuffer();dynamicBuffer=gl.createBuffer();restBuffer=gl.createBuffer();const depthTarget=()=>{const map=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,map);gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,SHADOW,SHADOW,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);const target=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,map,0);gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow framebuffer unavailable');return [map,target]};
@@ -850,18 +865,24 @@ ${coarse?'':`
   }catch(e){failed=true;console.warn('3D-Grafik verwendet die kompatible Darstellung:',e.message);return false}
  }
  function rgb(c){if(Array.isArray(c))return c;if(!/^#[a-f\d]{6}$/i.test(c||''))c='#9cabac';if(!colors.has(c))colors.set(c,[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255));return colors.get(c)}
+ let photoAsked=false,photoMap=null;
  const litColors=new Map(),zeroNormal=[0,0,0];
  function face(out,pts,color,mat=0,light=1,normals=null){const key=color+':'+light;let c=litColors.get(key);if(!c){c=rgb(color).map(v=>Math.min(1,v*light));litColors.set(key,c)}for(let i=1;i<pts.length-1;i++)for(let k=0;k<3;k++){const j=k===0?0:k===1?i:i+1,p=pts[j],n=normals?normals[j]:zeroNormal;out.push(p[0],p[1],p[2],c[0],c[1],c[2],mat,n[0],n[1],n[2])}}
  function quad(o,x,y,w,h,c,mat=0,z=.01){face(o,[[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],c,mat)}
  function box(o,x,y,w,h,z,top,c,mat=0){const a=[x,y,z],b=[x+w,y,z],d=[x,y+h,z],e=[x+w,y+h,z],A=[x,y,top],B=[x+w,y,top],D=[x,y+h,top],E=[x+w,y+h,top];for(const q of [[a,b,B,A],[b,e,E,B],[e,d,D,E],[d,a,A,D],[A,B,E,D]])face(o,q,c,mat)}
  function signAtlas(){
-  const paper=document.createElement('canvas');paper.width=512;paper.height=4096;
+  const paper=document.createElement('canvas');paper.width=1024;paper.height=4096;
   const g=paper.getContext('2d');g.textAlign='center';
   root.City3D.shops.forEach(({sign:[name,sub,bg,ink]},i)=>{
    const y=i*128;g.fillStyle=bg;g.fillRect(0,y,512,128);g.fillStyle=ink;
-   g.font=i%2?'italic 800 72px Georgia':'800 68px Arial';g.fillText(name,256,y+76,460);
-   g.font='bold 20px Arial';g.fillText(sub,256,y+107,448);
+   g.font=i%2?'italic 800 84px Georgia':'800 80px Arial';g.fillText(name,256,y+80,474);
+   g.font='bold 23px Arial';g.fillText(sub,256,y+110,460);
    g.fillRect(13,y+9,486,2);g.fillRect(13,y+117,486,2);
+  });
+  // Street names of Bad Lippspringe, white on blue.
+  (root.Lippe?.streetNames||[]).forEach((name,i)=>{
+   const y=i*48,w=Math.min(482,name.length*16+34);g.fillStyle='#164a94';g.fillRect(512,y,512,48);g.strokeStyle='#f4f6f8';g.lineWidth=2;g.strokeRect(516,y+4,w-4,38);
+   g.fillStyle='#ffffff';g.font='bold 30px Arial Narrow, Arial';g.fillText(name,514+w/2,y+34,w-24);
   });
   return paper;
  }
@@ -1948,6 +1969,8 @@ ${coarse?'':`
    }}
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,pw,ph);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);lightUniforms(program);const proj=s.fov?W/(2*Math.tan(s.fov*Math.PI/360)):W*.66,eye=s.eye??22,horizon=H*(.44+(s.pitch||0));gl.uniform4f(at(program,'camera'),s.x,s.y,eye,s.yaw);gl.uniform4f(at(program,'projection'),2*proj/W,2*proj/H,1-2*horizon/H,s.x>3000?coarse?2200:3600:1800);gl.uniform3fv(at(program,'shadowCenter'),center);gl.uniform1f(at(program,'detail'),s.detail??1);gl.uniform1f(at(program,'indoors'),s.inside?1:0);gl.uniform2f(at(program,'rain'),s.inside?0:s.rain||0,s.inside?0:s.wet||0);gl.uniform3f(at(program,'weather'),s.daylight??1,s.dusk??0,s.time||0);
    const own=s.driving&&s.sprites.find(p=>p.kind==='car'&&p.own&&(p.altitude||0)<4&&(!p.vehicleType||['car','motorcycle'].includes(p.vehicleType)));
+   if(!photoAsked&&s.x>1300&&root.Lippe?.GROUND&&typeof Image!=='undefined'){photoAsked=true;const im=new Image();im.onload=()=>{try{photoMap=makeMap(8,0,0,im);gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,photoMap);for(const edge of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,edge,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0)}catch{}};im.src='town/ground.jpg?v=62'}
+   gl.uniform1f(at(program,'townReady'),photoMap?1:0);
    if((s.daylight??1)<.95&&s.x>3000&&root.Lippe){const n=coarse?6:12,near=root.Lippe.lampsNear(s.x+Math.cos(s.yaw)*120,s.y+Math.sin(s.yaw)*120,n),v=new Float32Array(n*2).fill(-9999);near.forEach((l,i)=>{v[2*i]=l.x;v[2*i+1]=l.y});gl.uniform2fv(at(program,'townLamps[0]'),v)}
    const wake=s.water;
    gl.uniform4f(at(program,'swimmer'),wake?wake.x:-999,wake?wake.y:-999,wake?wake.dir:0,wake?.moving?1:0);

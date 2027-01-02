@@ -71,6 +71,8 @@ v60 gestaltet die Hauptinsel nach Kölner Vorbild: Dom, Hauptbahnhof mit Gleisen
 
 v61 ersetzt die zweite Insel durch das Zentrum von Bad Lippspringe im echten Maßstab: 700 m rund um die Ortsmitte, mit echtem Straßenverlauf, Häusern nach Lage, Höhe und Dachform, Burgruine, Kirchen, Rathaus, Kongresshaus, Kurpark und Gewässern. Verkehr, Passanten, Polizei, Navi und Karte kennen den Ort. Farben, Fenster, Läden, Innenräume und die Küste sind erfunden.
 
+v62 gibt Bad Lippspringe echte Farben: Dächer, Gärten, Einfahrten und fast 5000 Bäume stammen aus freien Luftbildern, bekannte Wandfarben aus OpenStreetMap. An den Kreuzungen stehen Straßenschilder, die Karte zeigt Straßennamen und hat eine Nahansicht. Autos im Ort fahren runder und stehen nur noch halb so oft, Passanten drehen sich weicher.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte
@@ -80,6 +82,7 @@ Die Menschen in `dist/people/` stammen aus [Microsoft Rocketbox](https://github.
 Bad Lippspringe in `dist/lippspringe-data.js` ist aus zwei offenen Quellen verkleinert:
 
 - Straßen, Wege, Flächen und Namen: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Open Database License (ODbL) 1.0. Diese abgeleiteten Daten stehen ebenfalls unter der ODbL.
+- Dachfarben, Bäume und Boden (`dist/lippspringe-colors.js`, `dist/town/ground.jpg`): Digitale Orthophotos von Geobasis NRW, dl-de/zero-2-0. Wandfarben: OpenStreetMap, ODbL.
 - Häuser mit Höhe und Dachform: 3D-Gebäudemodell LoD2 von Geobasis NRW, Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2-0).
 
 Hausnummern und Namen von Bewohnern sind nicht enthalten.
