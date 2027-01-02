@@ -11,6 +11,7 @@ assert.equal(a.status,200);assert.equal(a.count,1);assert.equal(a.room.length,6)
 assert.equal((await req({action:'join',name:'Test',room:'ZZZZZZ'})).status,409);
 const b=await req({action:'join',name:'Tom',room:a.room,x:200,y:300,driving:false});
 assert.equal(b.count,2);assert.equal(b.peers[0].name,'Enno');assert(!('token' in b.peers[0]));
+assert(Number.isFinite(b.time)&&b.peers[0].age>=0&&b.peers[0].age<5000&&!('updated' in b.peers[0]),'Snapshots carry their age');
 const sync=await req({action:'sync',room:a.room,token:a.token,x:400,y:500,driving:true,vehicleType:'helicopter',altitude:120});
 assert.equal(sync.peers[0].x,200);assert.equal(sync.peers[0].name,'Tom');
 const move=await req({action:'sync',room:b.room,token:b.token,x:600,y:700,driving:true});
@@ -82,12 +83,12 @@ await comm(roomB,'sync',{voice:''});
 assert.equal((await comm(roomA,'signal',signalData)).status,409);
 console.log('PASS: messages, room isolation, throttling, voice opt-in, directed signaling and disconnect');
 
-const publishedHome=await worker.fetch(new Request('https://test.site/'),env);assert.equal(publishedHome.headers.get('X-Game-Version'),'47');const liveHtml=await publishedHome.text();
-assert(liveHtml.includes('id="gameVersion">v47</small>'));
+const publishedHome=await worker.fetch(new Request('https://test.site/'),env);assert.equal(publishedHome.headers.get('X-Game-Version'),'63');const liveHtml=await publishedHome.text();
+assert(liveHtml.includes('id="gameVersion">v63</small>'));
 assert.equal(publishedHome.headers.get('Cache-Control'),'no-store');
 for(const asset of ['bundle.js','style.css']){
- const res=await worker.fetch(new Request('https://test.site/'+asset+'?v=47'),env);
- assert.equal(res.headers.get('X-Game-Version'),'47');
+ const res=await worker.fetch(new Request('https://test.site/'+asset+'?v=63'),env);
+ assert.equal(res.headers.get('X-Game-Version'),'63');
  assert.equal(res.headers.get('Cache-Control'),'no-store');
  assert(liveHtml.includes(await res.text()),'Page embeds matching '+asset);
 }

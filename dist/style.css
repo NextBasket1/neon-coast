@@ -69,6 +69,8 @@
 .skinLayout{display:grid;grid-template-columns:minmax(80px,1fr) minmax(120px,1fr);gap:12px;align-items:center}
 #skinPreview{width:100%;height:auto;border-radius:12px;display:block}
 .skinColors label{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#c1d9d8;font-size:14px;margin:5px 0}
+.skinColors .shoeKind{flex-direction:column;align-items:stretch;gap:3px}
+.skinColors select{width:100%;height:34px;padding:2px 4px;font-size:14px;color:#e9f5f3;background:#203d49;border:1px solid #ffffff40;border-radius:7px;touch-action:manipulation!important}
 .skinColors input{width:48px;height:30px;padding:2px;background:#203d49;border:1px solid #ffffff40;border-radius:7px;touch-action:manipulation!important}
 
 /* The menu is independent of the primary movement controls. */
@@ -311,3 +313,34 @@ body.mission-marker #routeStatus{display:none}
 }
 
 body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot.first-person.chase-view.swimming #crosshair{display:none!important}
+
+/* Controller: visible focus in menus, touch controls step aside while it is used. */
+.pad-mode :is(button,select,input,a):focus{outline:3px solid #7edff5;outline-offset:2px}
+.pad-mode :is(#stick,#pedals,#boost,#fight,#jump,#enter,#flight,#desktopHint,#lookHint){opacity:0;pointer-events:none}
+/* Spectator */
+#spectatorBar,#spectatorLift{display:none}
+.spectating #spectatorBar{display:block;position:fixed;z-index:4;top:max(10px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 170px);right:max(12px,env(safe-area-inset-right));text-align:right;pointer-events:none}
+#spectatorBar>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;margin-bottom:6px}
+#spectatorBar b{padding:8px 12px;border-radius:10px;background:#0e2230da;color:#a6f5c5;font-size:13px}
+#spectatorBar button,#spectatorLift button{pointer-events:auto;min-height:38px;padding:7px 12px;border-radius:10px;background:#16333de8;color:#e3f1e7;font-size:13px}
+#spectatorBar #spectatorExit{background:#7c3434e8}
+.spectating #spectatorLift{display:grid;gap:10px;position:fixed;z-index:4;right:max(18px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 16px)}
+#spectatorLift button{width:62px;height:56px;font-size:20px;touch-action:none}
+:root body.spectating.spectating.spectating :is(#hud,#objective,#actions,#pedals,#boost,#fight,#jump,#enter,#flight,#crosshair,#desktopHint,#lookHint,#speed,#raidAction,#routeStatus,#commBar){display:none!important}
+#spectatorForm,#spectatorNewForm{display:flex;gap:10px;margin:14px 0}#spectatorForm input,#spectatorNewForm input{flex:1;min-width:0;font:18px system-ui;padding:12px;border-radius:10px;border:1px solid #ffffff40;background:#203d49;color:#fff;user-select:text}
+#spectatorError,#spectatorNewError{color:#ffb2a5;min-height:20px}
+@media(pointer:fine) and (min-width:901px){.spectating #stick{display:none}}
+
+/* Full screen and captured mouse */
+#overlay #startFullscreen{background:#101f38ab;color:#fff;border:1.5px solid #fff8}
+#startFullscreen[hidden],#fullscreen[hidden]{display:none!important}
+.mouse-locked #game{cursor:none}
+.gamePanel :is(#spectatorForm,#spectatorNewForm) button{width:auto;flex:none;margin:0}
+
+/* Save game code. */
+#saveText{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border:1px solid #4f7f8a;border-radius:10px;background:#0c1c26;color:#dffcf2;font:13px/1.4 ui-monospace,monospace;resize:none;word-break:break-all}
+#saveDialog .voiceRow{display:flex;gap:10px;flex-wrap:wrap}#saveDialog .voiceRow button{flex:1 1 180px;margin:0}
+
+/* Portrait phones: keep the action button above stick and fire button. */
+@media(orientation:portrait) and (max-width:600px){#raidAction{bottom:max(188px,calc(env(safe-area-inset-bottom) + 178px));max-width:70vw}}
+.mapLegend a{color:#8fe6f2}

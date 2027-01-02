@@ -10,13 +10,11 @@ const Coast=(()=>{
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  function title(t){
   if(!titleBoxes){
-   titleBoxes=sceneryBuildings().map(b=>({...b}));titleProps=[];const streetPalms=[];
+   titleBoxes=sceneryBuildings().map(b=>({...b}));titleProps=[];
    for(let i=0;i<10;i++){
-    titleProps.push({kind:'palm',x:2236+(i%3)*6,y:1516-i*115,r:20},
+    titleProps.push({kind:'tree',x:2262+(i%3)*8,y:1236-i*115,r:20,crown:.9},
                     {kind:'lamp',x:2090,y:1475-i*140,a:0});
-    streetPalms.push({kind:'palm',x:2080,y:1530-i*140,r:20});
    }
-   titleProps.push(...placePalms(streetPalms));
   }
   const time=reduced?0:t/1000,portrait=W<H*.94,drift=Math.sin(time*.23);
   const x=2152+drift*2,y=1650+2*Math.cos(time*.23),yaw=-Math.PI/2;
@@ -34,24 +32,23 @@ const Coast=(()=>{
   const p=driving?car:player;
   document.body.classList.toggle('settled',clock>6);
   document.body.classList.toggle('mission-marker',!!(firstPerson&&mission?.type&&navigation?.source==='mission'));
-  const district=interior?'Innenraum':p.x>2000?'Ocean Drive':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Palm Park':'Downtown';
+  const district=interior?'Innenraum':p.x>2800&&p.x<3460&&Math.abs(p.y-BRIDGE.y)<70?'Hohenzollernbrücke':Shore.sea(p.x,p.y)>0?'Meer':p.x>3300?Lippe.place(p.x,p.y)||'Strand von Bad Lippspringe':Shore.quarter(p.x,p.y)?(p.y<2070?'Hauptbahnhof':p.y<2540?'Domplatz':'Altstadt'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Rheinufer':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Stadtgarten':'Innenstadt';
   updateText('district',district);
   updateText('cityClock',[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
   return{daylight,dusk,sunYaw:(12-hour)*Math.PI/12,sunElevation:Math.max(.075,sun*1.04)};
  }
  function radar(){
-  const p=driving?car:player,k=.172/(1+(driving?Math.min(1,Math.abs(car.speed)/220)*.32+(car.altitude||0)/95:0));
+  const p=typeof Spectator!=='undefined'&&Spectator.active?{...Spectator.camera,a:Spectator.camera.yaw}:driving?car:player,k=.172/(1+(driving?Math.min(1,Math.abs(car.speed)/220)*.32+(car.altitude||0)/95:0));
   const size=SIZE*k,road=ROAD*k;
   mc.save();mc.setTransform(2,0,0,2,0,0);
-  mc.fillStyle='#132530';mc.fillRect(0,0,156,156);
+  mc.fillStyle='#2183a0';mc.fillRect(0,0,156,156);
   mc.save();mc.translate(78-p.x*k,78-p.y*k);
-  mc.fillStyle='#466762';mc.fillRect(0,0,2220*k,size);
-  mc.fillStyle='#c5ab7d';mc.fillRect(2220*k,0,100*k,size);
-  mc.fillStyle='#2183a0';mc.fillRect(2320*k,0,size,size);
-  mc.fillStyle='#233743';
-  for(let n=0;n<=10;n++){
-   if(n<7)mc.fillRect(n*BLOCK*k-road/2,0,road,size);
-   mc.fillRect(0,n*BLOCK*k-road/2,2226*k,road);
+  Shore.paintMap(mc,k);
+  mc.fillStyle='#233743';mc.fillRect(2215*k,(BRIDGE.y-62)*k,1330*k,124*k);
+  if(p.x>3000)Lippe.paint(mc,k,p.x-82/k,p.y-82/k,p.x+82/k,p.y+82/k,{road:'#233743',path:'#a99c7f',park:'#4f7f5c',house:'#6d8683',water:'#2f8ea5'});
+  for(let n=0;n<=15;n++){
+   if(n<7)mc.fillRect(n*BLOCK*k-road/2,-66*k,road,size+132*k);
+   mc.fillRect(-66*k,n*BLOCK*k-road/2,2292*k,road);
   }
   mc.fillStyle='#6d8683';
   for(const b of buildings)if(Math.abs(b.x-p.x)<85/k+b.w&&Math.abs(b.y-p.y)<85/k+b.h)mc.fillRect(b.x*k,b.y*k,b.w*k,b.h*k);

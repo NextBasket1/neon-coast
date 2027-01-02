@@ -1,7 +1,7 @@
 /* Shared pure geometry: oriented 48×24 vehicle bodies, not proximity-only hits. */
 (function(root){
- const specs={car:{name:'Auto',halfLength:24,halfWidth:12,accel:155,max:235,reverse:75,turn:2.5,boost:360},skateboard:{name:'Skateboard',halfLength:15,halfWidth:6,accel:42,max:43,reverse:13,turn:3.3,boost:53},bicycle:{name:'Fahrrad',halfLength:20,halfWidth:7,accel:62,max:65,reverse:12,turn:2.9,boost:83},motorcycle:{name:'Motorrad',halfLength:23,halfWidth:8,accel:205,max:290,reverse:35,turn:2.6,boost:335},helicopter:{name:'Helikopter',halfLength:34,halfWidth:15,accel:100,max:185,reverse:65,turn:1.55,boost:200}};
- const models={sedan:{name:'Auron · Executive',halfLength:24,halfWidth:12,accel:155,max:235,reverse:75,turn:2.5,boost:360,sx:1,sy:1,sz:1},sport:{name:'Veloce · GT',halfLength:25.5,halfWidth:12.4,accel:200,max:295,reverse:65,turn:2.65,boost:380,sx:1.06,sy:1.03,sz:.82},suv:{name:'Nord · Trail',halfLength:26.4,halfWidth:13,accel:130,max:205,reverse:65,turn:2.05,boost:270,sx:1.1,sy:1.08,sz:1.24},compact:{name:'Riva · City',halfLength:20,halfWidth:10.8,accel:145,max:185,reverse:65,turn:2.95,boost:245,sx:.83,sy:.9,sz:.95}};
+ const specs={car:{name:'Auto',halfLength:24,halfWidth:12,accel:155,max:235,reverse:75,turn:2.5,boost:360},skateboard:{name:'Skateboard',halfLength:8,halfWidth:4,accel:42,max:43,reverse:13,turn:3.3,boost:53},bicycle:{name:'Fahrrad',halfLength:14,halfWidth:5.5,accel:62,max:65,reverse:12,turn:2.9,boost:83},motorcycle:{name:'Motorrad',halfLength:16,halfWidth:6.5,accel:205,max:290,reverse:35,turn:2.6,boost:335},helicopter:{name:'Helikopter',halfLength:50,halfWidth:19,accel:100,max:185,reverse:65,turn:1.55,boost:200}};
+ const models={sedan:{name:'Auron · Executive',halfLength:24,halfWidth:12,accel:155,max:235,reverse:75,turn:2.5,boost:360,sx:1,sy:1,sz:1},sport:{name:'Veloce · GT',halfLength:25.5,halfWidth:12.4,accel:200,max:295,reverse:65,turn:2.65,boost:380,sx:1.06,sy:1.03,sz:1.06},suv:{name:'Nord · Trail',halfLength:26.4,halfWidth:13,accel:130,max:205,reverse:65,turn:2.05,boost:270,sx:1.1,sy:1.08,sz:1.1},compact:{name:'Riva · City',halfLength:20,halfWidth:10.8,accel:145,max:185,reverse:65,turn:2.95,boost:245,sx:.83,sy:.9,sz:.83}};
  function spec(c){return (!c?.vehicleType||c.vehicleType==='car')?(models[c?.model]||models.sedan):(specs[c.vehicleType]||specs.car)}
  function contact(a,b){
   if(Math.abs((a.altitude||0)-(b.altitude||0))>14)return null;const as=spec(a),bs=spec(b),reach=Math.hypot(as.halfLength,as.halfWidth)+Math.hypot(bs.halfLength,bs.halfWidth);const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>reach||Math.abs(dy)>reach)return null;
@@ -76,7 +76,7 @@
   setVelocity(c,v);
  }
  // Intersection priority and following gaps are computed before any traffic moves.
- function safeSpeed(c,vehicles){let target=c.cruise||65;const fx=Math.cos(c.a),fy=Math.sin(c.a);for(const b of vehicles){if(c===b||Math.abs((c.altitude||0)-(b.altitude||0))>14)continue;const dx=b.x-c.x,dy=b.y-c.y,forward=dx*fx+dy*fy,lateral=Math.abs(-dx*fy+dy*fx);if(forward<=0||forward>125||lateral>37)continue;const other=Math.cos(b.a-c.a),gap=forward-52;let limit=Math.max(0,gap*1.1);if(other>.7)limit+=Math.max(0,b.speed)*.5;else if(Math.abs(other)<.7&&c.id<b.id&&forward>65)continue;target=Math.min(target,limit)}return target}
+ function safeSpeed(c,vehicles){let target=c.cruise||65;const fx=Math.cos(c.a),fy=Math.sin(c.a);for(const b of vehicles){if(c===b||Math.abs((c.altitude||0)-(b.altitude||0))>14)continue;const dx=b.x-c.x,dy=b.y-c.y,forward=dx*fx+dy*fy,lateral=Math.abs(-dx*fy+dy*fx);if(forward<=0||forward>125||lateral>37||c.town&&lateral>25&&Math.cos(b.a-c.a)<-.5||b.parked&&lateral>20&&Math.abs(b.speed)<1)continue;const other=Math.cos(b.a-c.a),gap=forward-52;let limit=Math.max(0,gap*1.1);if(other>.7)limit+=Math.max(0,b.speed)*.5;else if(Math.abs(other)<.7&&c.id<b.id&&forward>65)continue;target=Math.min(target,limit)}return target}
  // Stop the front bumper just short of the painted stop line. A car already
  // through the line clears the crossing when the light changes.
  function signalSpeed(c,seconds){
@@ -84,7 +84,7 @@
   const dir=Math.sign(horizontal?Math.cos(c.a):Math.sin(c.a));
   const across=Math.round(v/360),next=dir>0?Math.ceil(u/360):Math.floor(u/360);
   const x=horizontal?next:across,y=horizontal?across:next;
-  if(!dir||x<1||x>5||y<1||y>7||Math.abs(v-across*360)>64)return Infinity;
+  if(!dir||x<1||x>5||y<1||y>7&&y<10||y>13||Math.abs(v-across*360)>64)return Infinity;
   const phase=(seconds+(horizontal?10:0))%20;
   const gap=(next*360-u)*dir-90-spec(c).halfLength;
   if(phase<7.8||gap< -1||(phase<9.2&&gap<c.speed*c.speed/360))return Infinity;

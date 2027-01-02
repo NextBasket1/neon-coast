@@ -21,6 +21,8 @@ function drawSkinPreview(){
  pc.clearRect(0,0,w,h);pc.fillStyle='#142a36';pc.fillRect(0,0,w,h);
  pc.fillStyle='#06151e88';pc.beginPath();pc.ellipse(w/2,h-15,37,8,0,0,Math.PI*2);pc.fill();
  const figure={x:48,y:0,a:Math.PI-.42,kind:'person',own:true,walking:false,color:playerSkin.shirt,appearance:playerSkin};
+ // The real figure as it walks through the city; the drawn one only until its photos have arrived.
+ if(typeof CityPeople!=='undefined'&&CityPeople.ready&&City3D.portrait?.(pc,w,h,figure))return;
  for(const f of City3D.projectedMesh(figure,{x:0,y:0,yaw:0,time:0},w,h/2,300,12,48)){
   pc.fillStyle=f.color;pc.beginPath();pc.moveTo(...f.pts[0]);for(const pt of f.pts.slice(1))pc.lineTo(...pt);pc.closePath();pc.fill();pc.strokeStyle=f.color;pc.lineWidth=.4;pc.stroke();
  }
@@ -37,6 +39,12 @@ function saveSkin(){
 $('fovRange').oninput=()=>setCameraFov($('fovRange').value);
 $('fovReset').onclick=()=>setCameraFov(74);
 for(const [key,id] of Object.entries(skinFields))$(id).oninput=()=>{playerSkin={...playerSkin,[key]:$(id).value};saveSkin()};
+// The kind of shoe only changes the sound of the steps; three of them are played at once.
+$('shoeKind').innerHTML=Object.entries(Steps.shoes).map(([key,s])=>'<option value="'+key+'">'+s.name+'</option>').join('');$('shoeKind').value=playerShoe;
+$('shoeKind').onchange=()=>{
+ const shoe=$('shoeKind').value;if(!Object.hasOwn(Steps.shoes,shoe))return;playerShoe=shoe;try{localStorage.setItem('neon-coast-shoe',shoe)}catch{}
+ if(soundOn){startAudio();if(ac)for(let i=0;i<4;i++)Steps.play(ac,ac.destination,'road',{shoe,level:.16,foot:i&1,at:ac.currentTime+.08+i*.5})}
+};
 $('skinReset').onclick=()=>{playerSkin={...defaultSkin};saveSkin();refreshSkinEditor()};
 
 function setSensitivity(value,save=true){

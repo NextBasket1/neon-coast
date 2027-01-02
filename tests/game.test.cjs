@@ -3,13 +3,17 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(proce
 const rect=(x,y,a=0,speed=0)=>({x,y,a,speed,cruise:70,id:x,hitUntil:0,slideX:0,slideY:0});
 assert(P.contact(rect(0,0),rect(35,0)));assert(!P.contact(rect(0,0),rect(49,0)));assert(!P.contact(rect(0,0),rect(0,25)));assert(P.contact(rect(0,0),rect(25,0,Math.PI/2)));
 let a=rect(0,0,0,120),b=rect(40,0,Math.PI,70),n=P.contact(a,b);const impact=P.impulse(a,b,n);assert(impact>180);let av=P.velocity(a),bv=P.velocity(b);assert((bv.x-av.x)*n.nx+(bv.y-av.y)*n.ny>=0,'Impact separates velocities');assert(P.safeSpeed(rect(0,0),[rect(0,0),rect(60,0)])<15,'Brake behind parked car');
-const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
+const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),Lippe:require(process.cwd()+'/dist/lippe.js'),Lippe3D:require(process.cwd()+'/dist/lippe3d.js'),City3D:globalThis.City3D=require(process.cwd()+'/dist/view3d.js'),CityPeople:require(process.cwd()+'/dist/people3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/town.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
 // Run against the complete world before any test changes the buildings.
 {
  const {trees,buildings,lamps}=vm.runInContext('({trees,buildings,lamps})',box);
- assert.equal(trees.length,230,'Keep the full palm population');
- assert.equal(buildings.length,173,'Do not remove buildings to make room for palms');
- const renderer={};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
+ const old=b=>b.x<2200&&b.y<3600;
+ const ground=vm.runInContext('softGround',box);
+ assert(trees.length>130,'Enough palms: '+trees.length);assert(trees.every(t=>ground(t.x,t.y)),'Every palm grows out of lawn or sand');
+ for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||t.x<-80||t.y<-80||t.y>5480||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
+ assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
+ const renderer={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js')};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
+ renderer.City3D=box.City3D;
  const gap=(x,y,b)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
  for(const t of trees){
   const {x,y,leanX:lx,leanY:ly,crown}=t;
@@ -17,46 +21,47 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
    const data=renderer.CityGPU.dynamicScene({x:0,y:0,yaw:0,time,sprites:[{...t,kind:'palm'}]},true);
    assert(data.length>0);
    for(let i=0;i<data.length;i+=10){
-    const u=data[i+2]/49,bend=u*(.7+.3*u);
+    const u=data[i+2]/box.City3D.palmHeight(t),bend=u*(.7+.3*u);
     const trunk=Math.hypot(data[i]-x-lx*bend,data[i+1]-y-ly*bend);
     const frond=Math.hypot(data[i]-x-lx,data[i+1]-y-ly);
-    assert((u<=1&&trunk<2.6)||frond<=32*crown,'Rendered palm must stay inside the checked dimensions');
+    assert((data[i+2]<2.5&&trunk<4.5)||(u<=1&&trunk<2.6)||frond<=32*crown,'Rendered palm must stay inside the checked dimensions');
    }
   }
   assert(crown>0&&crown<=1);
   assert(!lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14),'Keep the trunk clear of lamp posts');
   for(const b of buildings){
    assert(gap(x+lx,y+ly,b)>=11+32*crown-1e-6,'Reserve room for blowing leaves, shop awnings and roof edges');
-   for(let z=0;z<=49;z++){
-    const u=z/49,offset=u*(.7+.3*u);
+   assert(box.City3D.palmHeight(t)>=70&&box.City3D.palmHeight(t)<=106,'Palms are as tall as real ones');
+   for(let z=0;z<=70;z++){
+    const u=z/70,offset=u*(.7+.3*u);
     assert(gap(x+lx*offset,y+ly*offset,b)>(z<30?3:13),'Trunk outside walls and clear of projecting canopies');
    }
   }
  }
  {
   // Compare the drawn lamps with the drawn buildings, including projecting awnings.
-  const scene=boxes=>renderer.CityGPU.staticScene({boxes,gardens:[],pools:[],sprites:[],inside:false});
   const bounds=pts=>[0,1,2].map(k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))]);
-  const ground=scene([]).length,solid=[];
+  const solid=[];
   for(const b of vm.runInContext('sceneryBuildings()',box)){
-   const d=scene([b]);
-   for(let i=ground;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
+   const d=renderer.CityGPU.house(b);
+   for(let i=0;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
   }
-  assert.equal(lamps.length,100,'Keep every street lamp');
+  assert.equal(lamps.filter(l=>l.x<2300&&l.y<3600).length,100,'Keep every street lamp');
+  const quarter=l=>l.x>2300&&l.x<3000;assert(lamps.filter(quarter).length>=18,'The old town is lit');assert.equal(lamps.filter(l=>!quarter(l)).length,130,'Bay City and harbour are lit too');
   for(const l of lamps){
-   assert(l.x%360-1.75>=66,'Lamp base stays on the pavement');
+   assert(quarter(l)||l.x%360-1.75>=66,'Lamp base stays on the pavement');
    const ca=Math.cos(l.a),sa=Math.sin(l.a),near=solid.filter(([x,y])=>x[0]<l.x+15&&x[1]>l.x-15&&y[0]<l.y+15&&y[1]>l.y-15);
    for(const f of box.City3D.lampMesh(l)){
     const part=bounds(f.pts.map(([x,y,z])=>[l.x+x*ca-y*sa,l.y+x*sa+y*ca,z]));
     assert(!near.some(s=>s.every((r,k)=>r[0]<part[k][1]&&r[1]>part[k][0])),'Street lamp must not intersect a building or awning');
    }
   }
-  console.log('PASS: all 100 street lamps clear of buildings and awnings');
+  console.log('PASS: all street lamps clear of buildings and awnings');
  }
- console.log('PASS: all 230 palms outside 173 buildings, including whole crowns, roof overhangs and shop awnings');
+ console.log('PASS: every palm outside all buildings, old city unchanged, including whole crowns, roof overhangs and shop awnings');
 }
 {
- const gpu={};vm.createContext(gpu);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpu);
+ const gpu={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js')};vm.createContext(gpu);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpu);
  const buildings=vm.runInContext('sceneryBuildings()',box);
  const outlines=new Set();
  for(const b of buildings){
@@ -83,8 +88,12 @@ vm.runInContext(`
    assert(waterDepth(q.x-1,q.y+q.h/2)===0);
    assert(vehiclePointBlocked(car,q.x+q.w/2,q.y+q.h/2));
   }
-  assert(waterDepth(2319,1300)===0&&waterDepth(2335,1300)>.3&&waterDepth(2351,1300)>=.8&&waterDepth(2357,1300)===1);
-  assert(!footBarrier(2340,1300)&&vehiclePointBlocked(car,2340,1300)&&footBarrier(SEA_LIMIT+1,1300));
+  // East beach: flat sand, shallow water, then deep water.
+  let edge=2260;while(Shore.sea(edge,3700)<0)edge++;
+  assert(edge>2300&&waterDepth(edge-3,3700)===0&&waterDepth(edge+20,3700)>.3&&waterDepth(edge+36,3700)>=.8&&waterDepth(edge+50,3700)===1);
+  assert(!footBarrier(edge+10,3700)&&vehiclePointBlocked(car,edge+10,3700)&&footBarrier(SEA_LIMIT+1,3700));
+  // The quay in the old town has a railing.
+  let quay=2760;while(Shore.sea(quay,2500)<0)quay++;assert(footBarrier(quay,2500)&&!footBarrier(quay-20,2500)&&!vehiclePointBlocked(car,quay-20,2500)&&vehiclePointBlocked(car,quay+5,2500));
   assert(footBarrier(moorings[0].x,moorings[0].y));
   console.log('PASS: sea, pool edges, dry ground, moored boats and vehicle boundaries match the water');
  }
@@ -96,7 +105,7 @@ cars.splice(0);cops.splice(0);car=newCar(1070,1260,-Math.PI/2,'green');const oth
 // Two NPCs must also collide, independent of player distance.
 cars.splice(0);let t1=newCar(360,900,-Math.PI/2,'blue',true),t2=newCar(360,800,Math.PI/2,'white',true);t1.speed=t2.speed=80;cars.push(t1,t2);for(let i=0;i<120;i++){update(1/60);assert(t1.y>t2.y,'NPCs do not drive through each other')}
 // Walking combat, cooldown, knockdown and retaliation.
-driving=false;player.x=1080;player.y=1260;player.a=0;people.splice(0);const npc={x:1108,y:1260,a:Math.PI,color:'red',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(npc);punch();assert(npc.hp===66);punch();assert(npc.hp===66,'Attack cooldown');assert(npc.angryUntil>clock);for(let hit=0;hit<2;hit++){clock+=.5;npc.x=player.x+26;npc.y=player.y;punch()}assert(npc.downUntil>clock&&npc.hp<=0,'Knockdown');clock+=7;npc.hp=65;npc.downUntil=0;npc.x=player.x+20;npc.y=player.y;npc.angryUntil=clock+5;npc.nextHit=0;let before=health;update(.01);assert(health<before,'Attacked NPC can hit back');
+driving=false;player.x=1080;player.y=1260;player.a=0;people.splice(0);const npc={x:1108,y:1260,a:Math.PI,color:'red',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(npc);punch();assert(npc.hp===66);punch();assert(npc.hp===66,'Attack cooldown');assert(npc.angryUntil>clock);for(let hit=0;hit<2;hit++){clock+=.5;npc.x=player.x+26;npc.y=player.y;punch()}assert(npc.downUntil>clock&&npc.hp<=0,'Knockdown');clock+=7;npc.hp=65;npc.downUntil=0;npc.diedAt=undefined;npc.x=player.x+20;npc.y=player.y;npc.angryUntil=clock+5;npc.nextHit=0;let before=health;update(.01);assert(health<before,'Attacked NPC can hit back');
 // Existing mission loop must still work.
 cars.splice(0);cops.splice(0);people.splice(0);car=newCar(1080,1260,0,'green');cars.push(car);driving=true;nextMission();car.x=mission.target.x;car.y=mission.target.y;update(.01);assert(mission.phase==='deliver');const reward=mission.reward;car.x=mission.target.x;car.y=mission.target.y;update(.01);assert(!mission&&cash>=reward);health=-1;update(.01);assert(health===100);pause();assert(paused);$('resume').onclick();assert(!paused);
 console.log('PASS: geometry, momentum, braking, player/NPC and NPC/NPC solid collisions, zoom, combat cooldown/knockdown/retaliation, delivery, recovery, pause');`,box);
@@ -106,7 +115,7 @@ cops.splice(0);people.splice(0);driving=false;interior=null;player.x=1080;player
 const targetNPC={x:1080,y:1200,a:0,color:'#ffaa88',t:3,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};people.push(targetNPC);fireCannon();assert(targetNPC.hp===45,'Cannon hit');fireCannon();assert(targetNPC.hp===45,'Weapon cooldown');clock+=1;
 buildings.push({x:1070,y:1220,w:20,h:10,color:'#aabbcc'});fireCannon();assert(targetNPC.hp===45,'Wall blocks shot');buildings.pop();clock+=1;fireCannon();assert(targetNPC.downUntil>clock,'Second hit knocks NPC down');
 // Door enters an isolated room and returns to the same outdoor doorway.
-player.x=1114;player.y=1260;player.a=0;const entrance=nearestDoor();assert(entrance);useDoor();assert(interior&&player.x===150&&player.y===215);assert(blocked(45,50,7),'Furniture is solid');assert(blocked(5,100,7),'Room boundary is solid');assert(!blocked(150,150,7));keys.w=true;for(let i=0;i<240;i++)update(1/60);keysClear();assert(player.y>=19,'Cannot walk through room wall');useDoor();assert(!interior&&player.x===entrance.x&&player.y===entrance.y,'Door returns outside');
+player.x=1114;player.y=1260;player.a=0;const entrance=nearestDoor();assert(entrance);useDoor();assert(interior&&player.x===150&&player.y===215);assert(blocked(45,50,7),'Furniture is solid');assert(blocked(5,100,7),'Room boundary is solid');assert(!blocked(150,200,7));keys.w=true;for(let i=0;i<240;i++)update(1/60);keysClear();assert(player.y>=19,'Cannot walk through room wall');useDoor();assert(!interior&&player.x===entrance.x&&player.y===entrance.y,'Door returns outside');
 toggleView();assert(firstPerson&&thirdPerson);toggleView();assert(!firstPerson);toggleView();assert(firstPerson&&!thirdPerson);console.log('PASS: first-person ray shooting, wall occlusion, weapon cooldown, interior collisions, enter/exit, view switch');
 `,box);
 const ray=box.City3D.rayBox(0,0,1,0,{x:20,y:-10,w:10,h:20});assert(ray&&ray.d===20);assert(!box.City3D.rayBox(0,20,1,0,{x:20,y:-10,w:10,h:20}));
@@ -155,6 +164,10 @@ assert(rear.every(f=>f.pts.every(p=>p.every(Number.isFinite))));
 const person={kind:'person',x:100,y:0,a:0,color:'#79d9af',walking:true};
 assert.notDeepEqual(graphics.personMesh(person,0,true),graphics.personMesh(person,.25,true),'Walking animation changes mesh geometry');
 assert(graphics.projectedMesh({...vehicle,x:7},view,800,125,528,45,7).every(f=>f.pts.every(p=>p.every(Number.isFinite))),'Near-plane clipping avoids infinite projection');
+const tall=faces=>{const z=faces.flatMap(f=>f.pts.map(p=>p[2]));return Math.max(...z)-Math.min(...z)},metre=12.3,human=tall(graphics.personMesh({x:0,y:0,color:'#79d9af',walking:false},0,true))*graphics.PERSON/metre;
+assert(human>1.6&&human<1.95,'People are as tall as real people: '+human);
+const sized=(type,low,high)=>{const h=tall(graphics.transportMesh({kind:'car',vehicleType:type,x:0,y:0,color:'#8c2f33'},0,true))/metre;assert(h>low&&h<high,type+' height '+h)};
+sized('helicopter',2.9,3.9);sized('motorcycle',1,1.5);sized('bicycle',.95,1.35);
 console.log('PASS: oriented 3D car mesh, animated person mesh and near-plane clipping');
 
 // The smooth floor clips geometry crossing the eye plane without infinities.
@@ -220,6 +233,7 @@ vm.runInContext(`
 `,box);
 
 box.document.documentElement={dataset:{}};
+vm.runInContext(fs.readFileSync('dist/steps.js','utf8'),box);
 vm.runInContext(fs.readFileSync('dist/graphics.js','utf8'),box);
 vm.runInContext(`
  started=true;paused=false;graphicsMode='auto';graphicsSamples=0;lastQualityChange=0;graphicsDetail=1;renderAverage=0;
@@ -233,9 +247,9 @@ vm.runInContext(`
 `,box);
 
 // GPU scene data stays finite and retains the same collision-world dimensions.
-const gpuBox={City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
+const gpuBox={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
 const gpuState={inside:false,x:1080,y:1260,yaw:-Math.PI/2,time:1,detail:1,boxes:[{x:70,y:70,w:120,h:150,height:95,color:'#b7c7c9'}],pools:[],sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#91b5a0',own:true},{kind:'palm',x:1150,y:1200}],routePoints:[{x:1080,y:1260},{x:1080,y:900}]};
-for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||data[i]===10||data[i]===11),'Known surface material');}
+for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||(data[i]>=10&&data[i]<=17)),'Known surface material');}
 console.log('PASS: GPU outdoor/indoor geometry, dynamic vehicle/palm/route buffers and finite material attributes');
 
 gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpuBox.CityGPU.draw({},1280,720,1,gpuState)===false,'Unsupported GPU cleanly requests Canvas fallback');console.log('PASS: unsupported WebGL requests compatible renderer without throwing');
@@ -243,14 +257,14 @@ gpuBox.document={createElement(){return {getContext(){return null}}}};assert(gpu
 // Model detail is bounded, distant models are cheaper, and fallen actors cannot mutate cached heads.
 for(const type of ['car','helicopter','motorcycle','bicycle','skateboard']){
  const p={kind:'car',vehicleType:type,x:1080,y:1200,color:'#91b5a0',own:true};
- const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<1600);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
+ const near=graphics.transportMesh(p,1,true),far=graphics.transportMesh(p,1,false);assert(near.length>far.length&&near.length<2900);for(const f of near)for(const v of f.pts)assert(v.every(Number.isFinite));
 }
 const actor={x:100,y:100,color:'#a2b3c4',walking:false};const headBefore=JSON.stringify(graphics.personMesh(actor,1,true));graphics.personMesh({...actor,down:true},1,true);assert(JSON.stringify(graphics.personMesh(actor,1,true))===headBefore,'Fallen pose does not mutate cached meshes');assert(graphics.personMesh(actor,1,true).length>graphics.personMesh(actor,1,false).length);
 console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, cheaper distance models, cached heads survive knockdown');
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=47'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=63'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -262,6 +276,15 @@ vm.runInContext(`
 console.log('PASS: distinct car profiles/collision sizes, car model selection, local healing rules and online knockout guard');
 
 const heights=Object.entries(P.models).map(([model,shape])=>Math.max(...graphics.carMesh({model,color:'#91b5bd'},false).flatMap(f=>f.pts.map(p=>p[2]/shape.sz))));assert(new Set(heights.map(v=>v.toFixed(2))).size===4,'Cars have genuinely different roof profiles, not only scaling');console.log('PASS: traffic model diversity and distinct unscaled cabin silhouettes');
+// Wheels stay round in every model, bodies keep real proportions and nothing leaves the collision box by much.
+for(const [model,shape] of Object.entries(P.models)){
+ assert.equal(shape.sx,shape.sz,'Uniform scale keeps wheels round: '+model);
+ const points=graphics.carMesh({model,color:'#91b5bd'},'high').flatMap(f=>f.pts),max=i=>Math.max(...points.map(p=>Math.abs(p[i])));
+ assert(points.every(p=>p.every(Number.isFinite))&&Math.min(...points.map(p=>p[2]))>-.01);
+ assert(max(0)<shape.halfLength+1.5&&max(0)>shape.halfLength-1.5,'Length '+model);assert(max(1)<shape.halfWidth+2.6,'Width '+model);
+ assert(max(2)<max(0)*1.08,'Cars are low and long: '+model);
+}
+console.log('PASS: round wheels and realistic car proportions');
 vm.runInContext(`
  cars.splice(0);cops.splice(0);car=newCar(1080,1260,-Math.PI/2,'#91b5bd');cars.push(car);driving=true;interior=null;const former=car;assert(chooseVehicle('car','sport'));assert(car.x===former.x&&car.y===former.y);assert(!cars.includes(former),'Safe model swap removes the old camera-blocking vehicle');
 `,box);
@@ -294,6 +317,7 @@ vm.runInContext(`
  const custom=City3D.personMesh({x:0,y:0,walking:false,appearance:playerSkin},0,true);
  for(const key of ['shirt','skin','pants','shoes'])assert(custom.some(f=>f.color===playerSkin[key]),'Character mesh applies '+key);
  $('skinReset').onclick();assert(playerSkin.shirt===defaultSkin.shirt);
+ $('shoeKind').value='boots';$('shoeKind').onchange();assert(playerShoe==='boots');$('shoeKind').value='toString';$('shoeKind').onchange();assert(playerShoe==='boots','Only known shoes');
  console.log('PASS: independent keyboard/touch movement + held fire, pointer release, FOV projection and custom character mesh');
 `,box);
 
@@ -332,8 +356,9 @@ vm.runInContext(`
  const one={x:1132,y:1188,hp:100,t:0,downUntil:0},two={...one,y:1218};
  people.push(one,two);const observer={x:1080,y:1188};
  meetings(observer);assert(conversation&&one.speechUntil>clock&&!two.speech);
- streetLife(one,.01,observer);streetLife(two,.01,observer);
- assert(!one.walking&&!two.walking&&one.a===Math.PI/2&&two.a===-Math.PI/2);
+ // They turn towards each other smoothly, never in one jump.
+ for(let i=0;i<120;i++)for(const p of [one,two]){const a=p.a||0;streetLife(p,.01,observer);assert(Math.abs(angle(p.a-a))<.05,'No sudden turn')}
+ assert(!one.walking&&!two.walking&&Math.abs(angle(one.a-Math.PI/2))<1e-6&&Math.abs(angle(two.a+Math.PI/2))<1e-6);
  clock+=2.81;meetings(observer);assert(two.speech===conversation.lines[1]&&one.speechUntil<clock);
  upset(two);assert(!conversation&&two.urgent);meetings(observer);assert(!conversation);
  clock+=30;meetings(observer);assert(conversation);
@@ -395,7 +420,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v47</small>'));
+assert(html.includes('id="gameVersion">v63</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`
@@ -416,10 +441,10 @@ vm.runInContext(`
  const view=chaseCamera(player,W,H);assert(view.yaw===player.a&&view.shoulder>0);
  const victim={x:view.x,y:player.y-125,hp:100,downUntil:0,nextHit:0};
  people.push(victim);weaponIndex=0;nextShot=0;fireCannon();assert(victim.hp===45,'Shoulder camera hits reticle target');
- const base=City3D.personMesh(player,0,true);
+ const base=City3D.personMesh(player,0,true),models=[];
  for(const w of weapons){
   const mesh=City3D.personMesh({...player,heldWeapon:w,firing:true},0,true);
-  assert(w.melee?mesh.length===base.length:mesh.some(f=>f.color===w.color)&&mesh.some(f=>f.color==='#ffcf65'));
+  const shape=mesh.length;assert(w.melee?shape===base.length:shape>base.length+60&&mesh.some(f=>f.mat===7)&&!models.includes(shape),'Every weapon has its own model');models.push(shape);
  }
  const lane=newCar(1100,30,0,'blue',true);wrapTraffic(lane,[lane]);assert(lane.y===30);
  const vertical=newCar(30,1100,Math.PI/2,'red',true);wrapTraffic(vertical,[vertical]);assert(vertical.x===30);
@@ -505,7 +530,7 @@ mission=interior=null;people.length=cops.length=cars.length=0;resetPoliceFight()
 
 vm.runInContext(`{
 mission=interior=null;driving=paused=onlineKnocked=false;started=true;health=100;resetPoliceFight();cops.length=cars.length=0;player.altitude=0;
-assert(SIZE===3600&&buildings.some(b=>b.y>3000)&&gardens.length>=12&&gardens.some(g=>g.pool),'Larger city includes gardens and pools');assert(RoadRouter.YS.at(-1)>3500);const south=RoadRouter.route({x:1080,y:1260},{x:1080,y:3240},outsideBlocked);assert(south&&south.points.at(-1).y===3240,'GPS reaches southern district');
+assert(SIZE===5400&&buildings.some(b=>b.y>3000)&&gardens.length>=12&&gardens.some(g=>g.pool),'Larger city includes gardens and pools');assert(RoadRouter.YS.at(-1)>3500);const south=RoadRouter.route({x:1080,y:1260},{x:1080,y:3240},outsideBlocked);assert(south&&south.points.at(-1).y===3240,'GPS reaches southern district');
 Object.assign(player,{...bankSite.entry,a:-Math.PI/2});const before=cash;useDoor();assert(interior?.heist&&mission.type==='bank','Bank can be entered without selecting a job');for(const g of interior.guards)hitGuard(g,999);mission.stage='open';Object.assign(player,counterPos);heistAction();assert(cash===before+activities.bank.reward&&mission.paid,'Cash paid immediately');heistAction();assert(cash===before+activities.bank.reward,'Loot cannot be paid twice');mission.timer=.01;clock+=2;updateRoom(.1);assert(interior&&mission.paid,'Paid loot does not expire');Object.assign(player,exitPos);heistAction();assert(!mission&&!interior&&cash===before+activities.bank.reward,'No escape zone required');
 Object.assign(player,{x:1080,y:1260});car=newCar(1080,1260,0,'blue');cars.push(car);driving=true;chooseJob('taxi');assert(car.taxi&&car.color==='#efbb35'&&driving&&mission.type==='taxi','Taxi job supplies a taxi');endJob('test');
 cops.length=0;resetPoliceFight();policeRestUntil=0;driving=false;Object.assign(player,{x:1080,y:1260});const patrol=newCar(1080,1160,0,'white');cops.push(patrol);spawnOfficer(patrol);const cop=policeDuel.officer;assert(cop.heldWeapon===weapons[1],'Officer visibly carries pistol');cop.x=1080;cop.y=1160;const hp=health;clock+=2;updatePolice(.01,player);clock+=.7;updatePolice(.01,player);assert(health<hp&&cop.firingUntil>clock,'Police shoots from range');finishPoliceFight('escape');policeRestUntil=0;patrol.officer=null;patrol.x=1080;patrol.y=1160;patrol.a=.7;heat=2;const heading=patrol.a;player.a+=1;updatePolice(.01,player);assert(patrol.a===heading,'Stopped patrol does not rotate to face player');resetPoliceFight();console.log('PASS: expanded GPS, garden district, walk-in bank, instant single loot payment, taxi vehicle, ranged police and stationary heading');
@@ -600,8 +625,8 @@ vm.runInContext(`
  const car={kind:'car',model:'sport',x:82,y:0,a:0,color:'#334456',wheelAngle:.43};
  const {groups}=gpuBox.CityGPU.splitScene({...gpuState,x:0,y:0,yaw:0,sprites:[car,{...car,x:110,y:32,color:'#ddeeff',wheelAngle:1.9},{kind:'lamp',x:140,y:40},{kind:'palm',x:164,y:45}]});
  const g=groups.find(g=>g.kind==='car');
- assert(groups.length===3&&g.rows.length===24&&g.lod==='high');
- assert(g.rows[7]!==g.rows[19]&&g.rows[8]!==g.rows[20]);
+ assert(groups.length===3&&g.rows.length===56&&g.lod==='high');
+ assert(g.rows[7]!==g.rows[35]&&g.rows[8]!==g.rows[36]);
  const high=gpuBox.CityGPU.modelData(g),low=gpuBox.CityGPU.modelData({...g,lod:false});
  assert(high.length>low.length*2&&high.every(Number.isFinite)&&low.every(Number.isFinite));
  const materials=new Set();for(let i=6;i<high.length;i+=10)materials.add(high[i]);
@@ -628,7 +653,7 @@ vm.runInContext(`
 {
  const api=gpuBox.CityGPU,tex=api.surfacePixels(),city=api.districtPixels(gpuState.boxes);
  assert(tex.length===256*256*4&&tex[51]===255&&tex[80]!==tex[88]);
- assert(city[(25*256+25)*4+3]===95&&city[3]===0);
+ assert(city[(25*512+25)*4+3]===95&&city[3]===0);
  for(const a of [-1.25,0,1.25]){
   const dir=api.solar({sunYaw:a,sunElevation:.27});
   assert(Math.abs(Math.hypot(...dir)-1)<1e-6&&Math.abs(Math.atan2(dir[1],dir[0])-a)<1e-5);
@@ -651,16 +676,16 @@ vm.runInContext(`
  {
   started=firstPerson=true;interior=ride=mission=lobby=null;onlineKnocked=driving=paused=false;health=100;
   people.length=cars.length=cops.length=0;heat=0;keysClear();
-  Object.assign(player,{x:2250,y:1310,a:0,altitude:0});jumpVelocity=0;
+  let edge=2260;while(Shore.sea(edge,3710)<0)edge++;Object.assign(player,{x:edge-60,y:3710,a:0,altitude:0});jumpVelocity=0;
   keys.w=true;for(let i=0;i<120;i++)update(.016);keys.w=false;
-  assert(swimming()&&player.x>2350&&player.paddling&&footSpeed(84)<50);
+  assert(swimming()&&player.x>edge+30&&player.paddling&&footSpeed(84)<50);
   const x=player.x;update(.016);assert(!player.paddling&&player.x===x&&!jump());
   const shot=nextShot;fireCannon();assert(nextShot===shot);
-  assert(personInWater({kind:'person',remote:true,x,y:1310}).swimming);
-  assert(!personInWater({kind:'person',remote:true,x,y:1310,altitude:12}).swimming);
-  assert(personInWater({kind:'person',x,y:1310,heldWeapon:weapons[0]}).heldWeapon===null);
+  assert(personInWater({kind:'person',remote:true,x,y:3710}).swimming);
+  assert(!personInWater({kind:'person',remote:true,x,y:3710,altitude:12}).swimming);
+  assert(personInWater({kind:'person',x,y:3710,heldWeapon:weapons[0]}).heldWeapon===null);
   keys.s=true;for(let i=0;i<158;i++)update(.016);keys.s=false;
-  assert(!swimming()&&player.x<2320&&footSpeed(84)===84&&jump());
+  assert(!swimming()&&player.x<edge&&footSpeed(84)===84&&jump());
   player.altitude=jumpVelocity=0;firstPerson=false;
   Object.assign(player,{x:1966,y:910});touch.y=1;
   for(let i=0;i<46;i++)update(.016);
@@ -679,4 +704,37 @@ vm.runInContext(`
   assert(a.some((p,i)=>Math.abs(p[0]-b[i][0])>1));
  }
  console.log('PASS: swimming and treading rigs animate with head above water and legs submerged');
+}
+
+// Friends move smoothly although snapshots are late, uneven and only arrive twice a second.
+vm.runInContext(`{
+ const savedClock=peerNow;let real=0,seed=7;peerNow=()=>real+50;const random=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ lobby={room:'MOVE01',token:'t'};remotePlayers=[];resetPeerTracks();
+ const path=t=>({x:600+190*t,y:1260,a:0}),events=[];let sent=0;
+ for(let t=0;t<14;t+=.5){const age=random()*.5,delay=.03+random()*.12;events.push({at:t+delay,time:t*1000,age:age*1000,p:path(Math.max(0,t-age))})}
+ let previous=null,worst=0,lag=0,count=0;
+ for(real=0;real<13.4;real+=1/60){
+  while(events.length&&events[0].at<=real){const e=events.shift();applyPeers({room:'MOVE01',count:2,time:e.time,peers:[{id:'car1',name:'F',driving:1,vehicleType:'car',model:'sport',altitude:0,health:100,age:e.age,...e.p}]})}
+  tickPeers();const p=remotePlayers[0];
+  if(real>3&&previous!==null){const step=(p.x-previous)*60;assert(step>=0,'A friend never slides backwards');worst=Math.max(worst,Math.abs(step-190));lag+=path(real).x-p.x;count++}
+  previous=p?.x??null;
+ }
+ assert(worst<60,'Even speed between snapshots, worst deviation '+worst.toFixed(0));
+ assert(lag/count<190*.75,'Shown close to the live position, '+(lag/count).toFixed(0));
+ assert(remotePlayers[0].speed>100&&remotePlayers[0].wheelAngle!==0,'Wheels of a friend roll');
+ // Short way across the angle seam, respawn without sliding, and a calm stop.
+ const send=(time,x,y,a,extra={})=>{real=time;applyPeers({room:'MOVE01',count:2,time:time*1000,peers:[{id:'two',name:'G',driving:0,altitude:0,health:100,age:0,x,y,a,...extra}]})};
+ send(20,100,100,3.1);send(20.5,100,100,-3.1);real=20.8;tickPeers();assert(Math.abs(Math.cos(remotePlayers[0].a)+1)<.01,'Turns the short way round');
+ send(21,2000,1500,0);assert(remotePlayers[0].x===2000&&remotePlayers[0].y===1500,'Respawn jumps directly');
+ send(21.5,2045,1500,0);send(22,2045,1500,0);send(22.5,2045,1500,0);real=24;tickPeers();assert(Math.abs(remotePlayers[0].x-2045)<.5&&!remotePlayers[0].walking,'Stops where the friend stands');
+ send(24.5,2045,1500,0,{inside:1});assert(remotePlayers.length===0&&peerTracks.size===0);
+ peerNow=savedClock;lobby=null;lobbyPeers=[];resetPeerTracks();
+ console.log('PASS: smooth friends under jitter, shortest turn, direct respawn, settled stop and rolling wheels');
+}`,box);
+// Collisions change movement, never the paint.
+{
+ for(const type of ['car','helicopter','motorcycle']){const p={kind:'car',vehicleType:type,x:0,y:0,color:'#3e77c9'};assert.deepEqual(graphics.transportMesh({...p,hit:true},1,true).map(f=>f.color),graphics.transportMesh(p,1,true).map(f=>f.color),'Crash keeps the paint: '+type)}
+ const s={...gpuState,sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#3e77c9',own:true}]},hit={...s,sprites:[{...s.sprites[0],hit:true}]};
+ assert.deepEqual(gpuBox.CityGPU.splitScene(hit).groups[0].rows,gpuBox.CityGPU.splitScene(s).groups[0].rows);
+ console.log('PASS: crashes keep the original colours on every vehicle');
 }
