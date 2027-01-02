@@ -32,7 +32,7 @@ const Coast=(()=>{
   const p=driving?car:player;
   document.body.classList.toggle('settled',clock>6);
   document.body.classList.toggle('mission-marker',!!(firstPerson&&mission?.type&&navigation?.source==='mission'));
-  const district=interior?'Innenraum':p.x>2800&&p.x<3460&&Math.abs(p.y-BRIDGE.y)<70?'Hohenzollernbrücke':Shore.sea(p.x,p.y)>0?'Meer':p.x>3300?'Neon Island':Shore.quarter(p.x,p.y)?(p.y<2070?'Hauptbahnhof':p.y<2540?'Domplatz':'Altstadt'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Rheinufer':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Stadtgarten':'Innenstadt';
+  const district=interior?'Innenraum':p.x>2800&&p.x<3460&&Math.abs(p.y-BRIDGE.y)<70?'Hohenzollernbrücke':Shore.sea(p.x,p.y)>0?'Meer':p.x>3300?Lippe.place(p.x,p.y)||'Strand von Bad Lippspringe':Shore.quarter(p.x,p.y)?(p.y<2070?'Hauptbahnhof':p.y<2540?'Domplatz':'Altstadt'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Rheinufer':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Stadtgarten':'Innenstadt';
   updateText('district',district);
   updateText('cityClock',[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
   return{daylight,dusk,sunYaw:(12-hour)*Math.PI/12,sunElevation:Math.max(.075,sun*1.04)};
@@ -45,7 +45,7 @@ const Coast=(()=>{
   mc.save();mc.translate(78-p.x*k,78-p.y*k);
   Shore.paintMap(mc,k);
   mc.fillStyle='#233743';mc.fillRect(2215*k,(BRIDGE.y-62)*k,1330*k,124*k);
-  for(const q of [3600,3960,4320])mc.fillRect((q-66)*k,1734*k,road,852*k);for(const q of [1800,2160,2520])mc.fillRect(3534*k,(q-66)*k,852*k,road);
+  if(p.x>3000)Lippe.paint(mc,k,p.x-82/k,p.y-82/k,p.x+82/k,p.y+82/k,{road:'#233743',path:'#a99c7f',park:'#4f7f5c',house:'#6d8683',water:'#2f8ea5'});
   for(let n=0;n<=15;n++){
    if(n<7)mc.fillRect(n*BLOCK*k-road/2,-66*k,road,size+132*k);
    mc.fillRect(-66*k,n*BLOCK*k-road/2,2292*k,road);

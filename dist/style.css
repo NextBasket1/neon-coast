@@ -343,3 +343,4 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
 
 /* Portrait phones: keep the action button above stick and fire button. */
 @media(orientation:portrait) and (max-width:600px){#raidAction{bottom:max(188px,calc(env(safe-area-inset-bottom) + 178px));max-width:70vw}}
+.mapLegend a{color:#8fe6f2}

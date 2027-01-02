@@ -69,8 +69,17 @@ v59 macht die Laufgeräusche leise und kurz. Jeder Untergrund klingt mit jeder S
 
 v60 gestaltet die Hauptinsel nach Kölner Vorbild: Dom, Hauptbahnhof mit Gleisen und Zügen, Musical Dome, Fernsehturm, Groß St. Martin, Altstadthäuser mit Schieferdächern und eine grüne Bogenbrücke über den Fluss. Beide Inseln haben geschwungene Küsten mit Buchten, Stränden, Grüngürtel und Kaimauer.
 
+v61 ersetzt die zweite Insel durch das Zentrum von Bad Lippspringe im echten Maßstab: 700 m rund um die Ortsmitte, mit echtem Straßenverlauf, Häusern nach Lage, Höhe und Dachform, Burgruine, Kirchen, Rathaus, Kongresshaus, Kurpark und Gewässern. Verkehr, Passanten, Polizei, Navi und Karte kennen den Ort. Farben, Fenster, Läden, Innenräume und die Küste sind erfunden.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte
 
 Die Menschen in `dist/people/` stammen aus [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) und stehen unter der MIT-Lizenz, siehe `dist/people/LICENSE.txt`. Sie wurden für das Spiel verkleinert, das Abzeichen der Polizei ist ersetzt.
+
+Bad Lippspringe in `dist/lippspringe-data.js` ist aus zwei offenen Quellen verkleinert:
+
+- Straßen, Wege, Flächen und Namen: © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), Open Database License (ODbL) 1.0. Diese abgeleiteten Daten stehen ebenfalls unter der ODbL.
+- Häuser mit Höhe und Dachform: 3D-Gebäudemodell LoD2 von Geobasis NRW, Datenlizenz Deutschland Zero 2.0 (dl-de/zero-2-0).
+
+Hausnummern und Namen von Bewohnern sind nicht enthalten.

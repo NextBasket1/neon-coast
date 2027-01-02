@@ -9,7 +9,7 @@ activities.fuel={name:'Tankstelle',reward:1800,seconds:150,stars:2,guards:1,guar
 activities.jewels={name:'Juwelier',reward:3800,seconds:185,stars:3,vault:true,guards:2,guardHP:90,steps:['Juwelier betreten','Beute nehmen'],places:[{x:1440,y:380,name:'Aurora Schmuck'},2]};
 activities.warehouse={name:'Lagerhaus',reward:2700,seconds:180,stars:3,guards:2,guardHP:90,steps:['Lagerhaus betreten','Beute nehmen'],places:[{x:1080,y:1800,name:'Southside Depot'},4]};
 activities.harbor={name:'Hafenschicht',reward:1500,seconds:230,steps:['Container prüfen · 1/3','Container prüfen · 2/3','Container prüfen · 3/3'],places:[{x:720,y:4740,name:'Kai West'},{x:1440,y:5040,name:'Kranplatz'},{x:360,y:5040,name:'Lagerhalle'}]};
-activities.island={name:'Inselpost',reward:2100,seconds:260,steps:['Post abholen','Strandhotel beliefern','Inselmarkt beliefern'],places:[{x:1800,y:2160,name:'Postamt'},{x:3600,y:1800,name:'Strandhotel'},{x:3960,y:2520,name:'Inselmarkt'}]};
+activities.island={name:'Kurpost',reward:3400,seconds:420,steps:['Post abholen','Rathaus beliefern','Kongresshaus beliefern'],places:[{x:1800,y:2160,name:'Postamt'},{...Town.spotOf('Rathaus'),name:'Rathaus Bad Lippspringe'},{...Town.spotOf('Kongresshaus'),name:'Kongresshaus'}]};
 activities.medic={name:'Krankentransport',reward:1700,seconds:170,steps:['Patient abholen','Zur Klinik fahren'],places:[{x:720,y:1620,name:'Patient'},{x:1440,y:2520,name:'Klinik Southside'}]};
 activities.roof={name:'Dachkurier',reward:2600,seconds:300,fly:true,steps:['Auf Dach 1 landen','Auf Dach 2 landen'],places:[]};
 function roofPlaces(){
@@ -69,7 +69,7 @@ function tickRace(m,dt){
 // Project the actual gate plane so that its posts match the checkpoint bounds.
 function raceGate(view,gate,finish){
  const dx=gate.x-view.x,dy=gate.y-view.y;
- if(Math.hypot(dx,dy)>480||buildings.some(b=>{const hit=City3D.rayBox(view.x,view.y,dx,dy,b);return hit&&hit.d<1}))return;
+ if(Math.hypot(dx,dy)>480||buildings.some(b=>{const hit=City3D.rayBox(view.x,view.y,dx,dy,b);return hit&&hit.d<1})||Lippe.ray(view.x,view.y,dx,dy,1)<1)return;
  const c=Math.cos(view.yaw),s=Math.sin(view.yaw),proj=cameraProjection(W),horizon=H*(.44+view.pitch);
  function point(side,h){
   const x=dx+(gate.acrossX?side:0),y=dy+(gate.acrossX?0:side),z=x*c+y*s;

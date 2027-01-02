@@ -28,9 +28,9 @@ function initProperties(){
 // Plan after the bank and villas have replaced their blocks. Palms root in lawn or
 // sand only, never in the pavement. Never change the city RNG.
 function softGround(x,y){
- if(!(x>-80&&x<2240&&y>-80&&y<5480||x>3520&&x<4400&&y>1720&&y<2600))return Shore.sea(x,y)<-12&&Shore.ground(x,y)!=='stone'; // beach and green belt
- const u=((x%BLOCK)+BLOCK)%BLOCK,v=((y%BLOCK)+BLOCK)%BLOCK,city=x>0&&y>0&&x<2160&&y<5400,isle=x>3600&&x<4320&&y>1800&&y<2520;
- return (city||isle)&&u>=86&&u<=274&&v>=86&&v<=274;
+ if(!(x>-80&&x<2240&&y>-80&&y<5480))return Shore.sea(x,y)<-12&&(x>3560?Lippe.ground(x,y)==='grass':Shore.ground(x,y)!=='stone'); // beach and green belt
+ const u=((x%BLOCK)+BLOCK)%BLOCK,v=((y%BLOCK)+BLOCK)%BLOCK,city=x>0&&y>0&&x<2160&&y<5400;
+ return city&&u>=86&&u<=274&&v>=86&&v<=274;
 }
 function placePalms(seeds,beach=true){
  const planted=[],pools=[...properties,...gardens].map(g=>g.pool).filter(Boolean);
@@ -60,7 +60,8 @@ function placePalms(seeds,beach=true){
   if(best)planted.push(best);
  }
  // A loose row along the whole beach, always between two parasols.
- if(beach)for(const {back:{x,y},i} of Shore.umbrellas()){
+ if(beach)for(const {back:{x,y},i,island} of Shore.umbrellas()){
+  if(island)continue;
   const n=Math.sin(i*12.9)*43758.5,r=n-Math.floor(n);
   if(r<.2||x<2200&&y<3600||!softGround(x,y)||lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14))continue;
   planted.push({x,y,r:13,leanX:(r-.3)*13,leanY:(r-.5)*14,crown:.82+.18*r});

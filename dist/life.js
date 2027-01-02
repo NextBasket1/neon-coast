@@ -108,7 +108,8 @@ const Life=(()=>{
  function ground(p){
   if(interior)return p.x>104&&p.x<200&&p.y>104&&p.y<192?'carpet':'wood';
   if(p.roof)return 'stone';
-  if(!(p.x>-79&&p.x<2238&&p.y>-79&&p.y<SIZE+79||p.x>3520&&p.x<4400&&p.y>1720&&p.y<2600)){
+  if(!(p.x>-79&&p.x<2238&&p.y>-79&&p.y<SIZE+79)){
+   if(p.x>3540){const town=Lippe.ground(p.x,p.y);return town==='water'||town==='grass'&&Shore.ground(p.x,p.y)!=='grass'?'sand':town}
    if(p.x>2200&&p.x<3560&&Math.abs(p.y-BRIDGE.y)<66)return Math.abs(p.y-BRIDGE.y)<52?'road':'stone';
    const land=Shore.ground(p.x,p.y);return land==='water'?'sand':land;
   }

@@ -93,7 +93,7 @@
    p+=(a*q.x+b*q.y*(.45+.5*extra.y))*place.w*.5;
   }else{vec2 o=mat2(c,s,-s,c)*q*place.w;p+=right*o.x+vec3(0.,0.,o.y);}
   vec2 delta=p.xy-camera.xy;float d=dot(delta,ahead.xy),side=dot(delta,right.xy);
-  gl_Position=vec4(side*projection.x,(p.z-camera.z)*projection.y+projection.z*d,1.0011117*d-2.0011117,d);
+  gl_Position=vec4(side*projection.x,(p.z-camera.z)*projection.y+projection.z*d,((projection.w+1.)*d-2.*projection.w)/(projection.w-1.),d);
   vUV=q;vTint=tint;if(kind!=3.&&kind!=1.)vTint.a*=smoothstep(6.,34.,d);vInfo=vec3(kind,extra.y,extra.z);vHeight=p.z/max(1.,place.w);
   if(kind==3.)vTint.rgb*=.7+.5*abs(sin(extra.x*2.+extra.y*5.));
  }`;

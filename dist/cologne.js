@@ -212,7 +212,7 @@
    // Canopy and name over the passage between both pavilions.
    k.box(o,cx-36,y-2,72,b.h+12,38,42,'#f4f2ea',3);for(const u of [-31,31])k.box(o,cx+u-1,Y+6,2,2,0,38,'#9aa5a8',5);
    const z=43,w=64,a=[[cx-w/2,z+9],[cx+w/2,z+9],[cx+w/2,z],[cx-w/2,z]].map(([u,v])=>[u,Y+9.6,v]);k.box(o,cx-w/2-1,Y+7,w+2,2.4,z-1,z+10,'#1f3a70',5);
-   k.face(o,a,'#ffffff',10,1,[[0,13/16,0],[1,13/16,0],[1,14/16,0],[0,14/16,0]]);
+   k.face(o,a,'#ffffff',10,1,[[0,13/32,0],[1,13/32,0],[1,14/32,0],[0,14/32,0]]);
    for(const u of [-24,0,24])k.box(o,cx+u-5,Y-10,10,3,37.4,38,'#fff1cf',7);
   }
  }
@@ -243,7 +243,7 @@
    }
   }
   const Y=y0+len+2.4;for(let u=-44;u<=44;u+=11)k.box(o,cx+u-.5,Y-2.3,1,1,4,4+68*Math.sqrt(1-(u/58)**2),'#dfe3e6',5);k.box(o,cx-50,Y-2.3,100,1,24,25.4,'#dfe3e6',5);
-  const a=[[cx-26,36],[cx+26,36],[cx+26,27],[cx-26,27]].map(([u,v])=>[u,Y+.3,v]);k.box(o,cx-27,Y-1,54,1.1,26,37,'#14245a',5);k.face(o,a,'#ffffff',10,1,[[0,14/16,0],[1,14/16,0],[1,15/16,0],[0,15/16,0]]);
+  const a=[[cx-26,36],[cx+26,36],[cx+26,27],[cx-26,27]].map(([u,v])=>[u,Y+.3,v]);k.box(o,cx-27,Y-1,54,1.1,26,37,'#14245a',5);k.face(o,a,'#ffffff',10,1,[[0,14/32,0],[1,14/32,0],[1,15/32,0],[0,15/32,0]]);
  }
  // Television tower: slender concrete shaft, round pod and a red and white mast.
  function tv(o,k,b){
@@ -296,7 +296,7 @@
   }
   if(shop>=0)late(()=>{
    const len=Math.min(36,W-6),z=27.4,u=(W-len)/2;block(at,u-.6,u+len+.6,.2,1.5,z-.4,z+6.6,'#2b3237',5);
-   k.face(o,[at(u,1.62,z+6.2),at(u+len,1.62,z+6.2),at(u+len,1.62,z),at(u,1.62,z)],'#ffffff',10,1,[[1,shop/16,0],[0,shop/16,0],[0,(shop+1)/16,0],[1,(shop+1)/16,0]]);
+   k.face(o,[at(u,1.62,z+6.2),at(u+len,1.62,z+6.2),at(u+len,1.62,z),at(u,1.62,z)],'#ffffff',10,1,[[1,shop/32,0],[0,shop/32,0],[0,(shop+1)/32,0],[1,(shop+1)/32,0]]);
    const awn=['#8c3a33','#2f5a4c','#33506e','#c2a25a'][Math.floor(noise(b.y,b.x)*4)];if(noise(b.x*3,b.y)>.45)for(const [a,e] of [[3,mid-8],[mid+8,W-3]]){k.face(o,[at(a,.5,27),at(e,.5,27),at(e,8,22.6),at(a,8,22.6)],awn,15);k.face(o,[at(a,8,22.6),at(e,8,22.6),at(e,8,21),at(a,8,21)],awn,15,1.2)}
    });
   // Upper floors. The glass leads into furnished rooms, like everywhere in the city.

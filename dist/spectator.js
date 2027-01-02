@@ -5,7 +5,7 @@
 const Spectator=(()=>{
  const HASH='1d5c86f9b3d0ee808c8a002ebd9341b3eda25c29084a6251ccae7b3595f711f1';
  const KEY='neon-coast-spectator';
- const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',3040,1900,90,2.4],['Neon Island',3300,1500,170,.75],['Dom',2160,2250,60,.45],['Hauptbahnhof',2470,2130,40,-1.57],['Rheinufer',2800,2960,60,-1.75]];
+ const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',3040,1900,90,2.4],['Marktplatz',12380,5700,60,-.9],['Kurpark',14450,5050,70,.6],['Über dem Ort',9300,2500,420,.78],['Dom',2160,2250,60,.45],['Hauptbahnhof',2470,2130,40,-1.57],['Rheinufer',2800,2960,60,-1.75]];
  let on=false,cam3=null,kept=null,follow=null,taps=[],wait=0;
  async function check(text){
   const sum=await hash(text);if(!sum)return false;

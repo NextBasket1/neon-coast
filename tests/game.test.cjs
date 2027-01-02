@@ -3,14 +3,14 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(proce
 const rect=(x,y,a=0,speed=0)=>({x,y,a,speed,cruise:70,id:x,hitUntil:0,slideX:0,slideY:0});
 assert(P.contact(rect(0,0),rect(35,0)));assert(!P.contact(rect(0,0),rect(49,0)));assert(!P.contact(rect(0,0),rect(0,25)));assert(P.contact(rect(0,0),rect(25,0,Math.PI/2)));
 let a=rect(0,0,0,120),b=rect(40,0,Math.PI,70),n=P.contact(a,b);const impact=P.impulse(a,b,n);assert(impact>180);let av=P.velocity(a),bv=P.velocity(b);assert((bv.x-av.x)*n.nx+(bv.y-av.y)*n.ny>=0,'Impact separates velocities');assert(P.safeSpeed(rect(0,0),[rect(0,0),rect(60,0)])<15,'Brake behind parked car');
-const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
+const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),Lippe:require(process.cwd()+'/dist/lippe.js'),Lippe3D:require(process.cwd()+'/dist/lippe3d.js'),City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/town.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
 // Run against the complete world before any test changes the buildings.
 {
  const {trees,buildings,lamps}=vm.runInContext('({trees,buildings,lamps})',box);
  const old=b=>b.x<2200&&b.y<3600;
  const ground=vm.runInContext('softGround',box);
  assert(trees.length>130,'Enough palms: '+trees.length);assert(trees.every(t=>ground(t.x,t.y)),'Every palm grows out of lawn or sand');
- for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||t.x<-80||t.y<-80||t.y>5480||t.x>4400||t.y>2600&&t.x>3400||t.x>3400&&t.y<1720||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
+ for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||t.x<-80||t.y<-80||t.y>5480||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
  assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
  const renderer={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js')};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
  renderer.City3D=box.City3D;
@@ -47,7 +47,7 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
    for(let i=0;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
   }
   assert.equal(lamps.filter(l=>l.x<2300&&l.y<3600).length,100,'Keep every street lamp');
-  const quarter=l=>l.x>2300&&l.x<3000;assert(lamps.filter(quarter).length>=18,'The old town is lit');assert.equal(lamps.filter(l=>!quarter(l)).length,136,'Bay City, harbour and island are lit too');
+  const quarter=l=>l.x>2300&&l.x<3000;assert(lamps.filter(quarter).length>=18,'The old town is lit');assert.equal(lamps.filter(l=>!quarter(l)).length,130,'Bay City and harbour are lit too');
   for(const l of lamps){
    assert(quarter(l)||l.x%360-1.75>=66,'Lamp base stays on the pavement');
    const ca=Math.cos(l.a),sa=Math.sin(l.a),near=solid.filter(([x,y])=>x[0]<l.x+15&&x[1]>l.x-15&&y[0]<l.y+15&&y[1]>l.y-15);
@@ -264,7 +264,7 @@ console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, chea
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=60'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=61'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -420,7 +420,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v60</small>'));
+assert(html.includes('id="gameVersion">v61</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`

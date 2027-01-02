@@ -2,16 +2,25 @@
    maps and sounds all ask this file, so land ends at the same place everywhere. */
 (function(root){
  // Control points, clockwise: x, y and the width of the beach. Nought is a stone quay.
+ const TOWN={x:12500,y:5536,r:8610};
+ function town(){
+  const out=[],n=52,turn=Math.atan2(2160-TOWN.y,3436-TOWN.x);
+  for(let i=0;i<n;i++){
+   const a=turn+i*Math.PI*2/n,near=Math.max(0,1-Math.min(i,n-i)/2.2),bay=430+190*Math.sin(a*5+1.3)+120*Math.sin(a*9+.4)+70*Math.sin(a*14),r=TOWN.r+bay*(1-near)+1062*near;
+   out.push([TOWN.x+Math.cos(a)*r,TOWN.y+Math.sin(a)*r,i?Math.round(54+34*Math.sin(a*7+2)+16*Math.sin(a*3)):26]);
+  }
+  return out;
+ }
  const COASTS=[
   // The main island: bays and headlands around the street grid, the river bank in the east.
   [[-260,-240,46],[120,-420,70],[560,-330,90],[900,-180,58],[1300,-260,40],[1720,-470,64],[2080,-400,84],[2380,-220,92],[2475,90,96],[2420,400,104],[2385,680,92],[2450,900,60],[2590,1080,34],
    [2712,1230,0],[2806,1400,0],[2838,1700,0],[2836,2000,0],[2832,2160,0],[2836,2400,0],[2822,2700,0],[2766,2950,0],[2650,3130,0],
    [2450,3270,52],[2345,3470,78],[2376,3760,104],[2482,4030,112],[2440,4330,80],[2352,4560,36],[2338,4760,0],[2352,5080,0],[2340,5400,0],[2225,5630,30],
    [1900,5770,74],[1500,5690,88],[1100,5610,62],[760,5720,54],[380,5860,80],[0,5770,76],[-280,5540,58],[-420,5200,84],[-330,4850,70],[-196,4500,48],[-240,4100,52],[-430,3780,76],[-560,3400,96],[-470,3020,80],[-250,2740,54],[-180,2420,42],[-280,2080,50],[-460,1800,72],[-500,1440,88],[-360,1120,70],[-196,860,50],[-220,560,48],[-360,250,66],[-400,-40,60]],
-  // Neon Island: a wide southern bay and a headland for the lighthouse.
-  [[3436,2160,26],[3408,1850,50],[3462,1610,64],[3680,1490,76],[3960,1566,70],[4200,1606,56],[4390,1510,40],[4560,1556,32],[4610,1760,40],[4532,2000,72],[4580,2260,84],[4720,2480,76],[4704,2720,64],[4480,2800,72],[4200,2706,70],[3930,2724,66],[3680,2836,84],[3450,2770,78],[3366,2540,60],[3420,2330,34]]
+  // Bad Lippspringe: the town is a disc of 700 m, the shore swings around it.
+  town()
  ];
- const GRID={x:-1024,y:-1024,cell:32,w:200,h:236};
+ const GRID={x:-1024,y:-4608,cell:32,w:744,h:632};
  const mix=(a,b,t)=>a+(b-a)*t;
  // A smooth closed curve through the points, about 30 units between two samples.
  function smooth(points){
@@ -32,21 +41,36 @@
  // Distance to the nearest shore on a grid: positive in the water, negative on land.
  let table=null;
  function build(){
-  const {w,h,cell}=GRID,data=new Float32Array(w*h*2),segments=[];
+  const {w,h,cell}=GRID,data=new Float32Array(w*h*2),segments=[],B=8,reach=B*cell*.7072;
   outlines.forEach(line=>line.forEach((a,i)=>{const b=line[(i+1)%line.length];segments.push([a.x,a.y,b.x-a.x,b.y-a.y,1/((b.x-a.x)**2+(b.y-a.y)**2),a.sand,b.sand])}));
+  // Large blocks first, then blocks of 8 x 8 points: each keeps only the few pieces of
+  // shore that can be nearest to it.
+  const length=new Float64Array(segments.length);
+  let low=0;
+  const close=(list,X,Y,reach)=>{
+   low=Infinity;
+   for(let k=0;k<list.length;k++){const s=list[k],u=X-s[0],v=Y-s[1];let t=(u*s[2]+v*s[3])*s[4];t=t<0?0:t>1?1:t;const p=u-t*s[2],q=v-t*s[3],d=p*p+q*q;length[k]=d;if(d<low)low=d}
+   const limit=(Math.sqrt(low)+reach*2)**2;return list.filter((s,k)=>length[k]<=limit);
+  };
+  const A=B*8;
+  for(let JJ=0;JJ<h;JJ+=A)for(let II=0;II<w;II+=A){
+   // Far out at sea and deep inland the rough distance will do.
+   const some=close(segments,GRID.x+(II+(A-1)/2)*cell,GRID.y+(JJ+(A-1)/2)*cell,A*cell*.7072);
+   for(let J=JJ;J<Math.min(h,JJ+A);J+=B)for(let I=II;I<Math.min(w,II+A);I+=B){
+    const near=close(some,GRID.x+(I+(B-1)/2)*cell,GRID.y+(J+(B-1)/2)*cell,reach),rough=low>1440000?Math.sqrt(low):0;
+    for(let j=J;j<Math.min(h,J+B);j++)for(let i=I;i<Math.min(w,I+B);i++){
+     if(rough){data[2*(j*w+i)]=rough;data[2*(j*w+i)+1]=50;continue}
+     const x=GRID.x+i*cell,y=GRID.y+j*cell;let best=Infinity,sand=0;
+     for(let k=0;k<near.length;k++){const s=near[k],u=x-s[0],v=y-s[1];let t=(u*s[2]+v*s[3])*s[4];t=t<0?0:t>1?1:t;const p=u-t*s[2],q=v-t*s[3],d=p*p+q*q;if(d<best){best=d;sand=s[5]+(s[6]-s[5])*t}}
+     data[2*(j*w+i)]=Math.sqrt(best);data[2*(j*w+i)+1]=sand;
+    }
+   }
+  }
   for(let j=0;j<h;j++){
    const y=GRID.y+j*cell,cross=[];
    for(const [x0,y0,dx,dy] of segments)if((y0>y)!==(y0+dy>y))cross.push(x0+dx*(y-y0)/dy);
    cross.sort((a,b)=>a-b);let n=0;
-   for(let i=0;i<w;i++){
-    const x=GRID.x+i*cell;while(n<cross.length&&cross[n]<x)n++;
-    let best=Infinity,sand=0;
-    for(const s of segments){
-     const u=x-s[0],v=y-s[1];let t=(u*s[2]+v*s[3])*s[4];t=t<0?0:t>1?1:t;
-     const p=u-t*s[2],q=v-t*s[3],d=p*p+q*q;if(d<best){best=d;sand=s[5]+(s[6]-s[5])*t}
-    }
-    data[2*(j*w+i)]=Math.sqrt(best)*(n%2?-1:1);data[2*(j*w+i)+1]=sand;
-   }
+   for(let i=0;i<w;i++){const x=GRID.x+i*cell;while(n<cross.length&&cross[n]<x)n++;if(n%2)data[2*(j*w+i)]*=-1}
   }
   return data;
  }
@@ -140,7 +164,7 @@
  function umbrellas(){
   if(shades)return shades;shades=[];
   outlines.forEach((line,n)=>{let last=null;line.forEach((p,i)=>{
-   if(p.sand<46||last&&Math.hypot(p.x-last.x,p.y-last.y)<112)return;
+   if(p.sand<46||last&&Math.hypot(p.x-last.x,p.y-last.y)<(n?330:112))return;
    const a=line[(i+line.length-1)%line.length],b=line[(i+1)%line.length],l=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/l,ny=(b.x-a.x)/l;last=p;
    shades.push({x:p.x+nx*p.sand*.52,y:p.y+ny*p.sand*.52,back:{x:p.x+nx*p.sand*.86+(b.x-a.x)/l*40,y:p.y+ny*p.sand*.86+(b.y-a.y)/l*40},island:n===1,i:shades.length});
   })});
@@ -173,6 +197,6 @@
  }
  let green=null;
  const inland=()=>green||(green=outlines.map(line=>line.map((p,i)=>{const a=line[(i+line.length-2)%line.length],b=line[(i+2)%line.length],l=Math.hypot(b.x-a.x,b.y-a.y)||1;return {x:p.x-(b.y-a.y)/l*p.sand,y:p.y+(b.x-a.x)/l*p.sand}})));
- const api={COASTS,GRID,outlines,field,sea,sand,ground,quarter,QUARTER,mesh,ashore,moorings,canopy,paintMap,umbrellas,inland,buildings,beds,lights,wood,PATHS,DOM,HALL,TRACKS,WORLD:{left:-900,top:-900,right:5240,bottom:6300}};
+ const api={COASTS,GRID,outlines,field,sea,sand,ground,quarter,QUARTER,mesh,ashore,moorings,canopy,paintMap,umbrellas,inland,buildings,beds,lights,wood,PATHS,DOM,HALL,TRACKS,TOWN,WORLD:{left:-900,top:-4400,right:22500,bottom:15400}};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;root.Shore=api;
 })(typeof window==='undefined'?globalThis:window);
