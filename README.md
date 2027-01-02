@@ -67,6 +67,8 @@ v58 hat neue Laufgeräusche: Straße, Gehweg, Gras, Sand, Holz, Teppich und Wass
 
 v59 macht die Laufgeräusche leise und kurz. Jeder Untergrund klingt mit jeder Schuhart anders: Turnschuhe, Lederschuhe, Stiefel, Absätze, Ballerinas, Sandalen und barfuß. Die eigene Schuhart wählt man in der Pause beim Aussehen, Passanten klingen nach den Schuhen, die sie tragen.
 
+v60 gestaltet die Hauptinsel nach Kölner Vorbild: Dom, Hauptbahnhof mit Gleisen und Zügen, Musical Dome, Fernsehturm, Groß St. Martin, Altstadthäuser mit Schieferdächern und eine grüne Bogenbrücke über den Fluss. Beide Inseln haben geschwungene Küsten mit Buchten, Stränden, Grüngürtel und Kaimauer.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte

@@ -12,7 +12,7 @@ const Coast=(()=>{
   if(!titleBoxes){
    titleBoxes=sceneryBuildings().map(b=>({...b}));titleProps=[];
    for(let i=0;i<10;i++){
-    titleProps.push({kind:'palm',x:2249+(i%3)*5,y:1516-i*115,r:20},
+    titleProps.push({kind:'tree',x:2262+(i%3)*8,y:1236-i*115,r:20,crown:.9},
                     {kind:'lamp',x:2090,y:1475-i*140,a:0});
    }
   }
@@ -32,7 +32,7 @@ const Coast=(()=>{
   const p=driving?car:player;
   document.body.classList.toggle('settled',clock>6);
   document.body.classList.toggle('mission-marker',!!(firstPerson&&mission?.type&&navigation?.source==='mission'));
-  const district=interior?'Innenraum':p.x>3400?'Neon Island':p.x>2320?(Math.abs(p.y-BRIDGE.y)<70?'Neon Bridge':'Meer'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Ocean Drive':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Palm Park':'Downtown';
+  const district=interior?'Innenraum':p.x>2800&&p.x<3460&&Math.abs(p.y-BRIDGE.y)<70?'Hohenzollernbrücke':Shore.sea(p.x,p.y)>0?'Meer':p.x>3300?'Neon Island':Shore.quarter(p.x,p.y)?(p.y<2070?'Hauptbahnhof':p.y<2540?'Domplatz':'Altstadt'):p.y>4680?'Hafen':p.y>3600?'Bay City':p.x>2000?'Rheinufer':p.y>2500?'Southside':p.y<725?'North End':p.x<710?'West End':p.x>1490?'Stadtgarten':'Innenstadt';
   updateText('district',district);
   updateText('cityClock',[Math.floor(hour),Math.floor(hour*60)%60].map(n=>String(n).padStart(2,'0')).join(':'));
   return{daylight,dusk,sunYaw:(12-hour)*Math.PI/12,sunElevation:Math.max(.075,sun*1.04)};
@@ -41,18 +41,14 @@ const Coast=(()=>{
   const p=typeof Spectator!=='undefined'&&Spectator.active?{...Spectator.camera,a:Spectator.camera.yaw}:driving?car:player,k=.172/(1+(driving?Math.min(1,Math.abs(car.speed)/220)*.32+(car.altitude||0)/95:0));
   const size=SIZE*k,road=ROAD*k;
   mc.save();mc.setTransform(2,0,0,2,0,0);
-  mc.fillStyle='#132530';mc.fillRect(0,0,156,156);
+  mc.fillStyle='#2183a0';mc.fillRect(0,0,156,156);
   mc.save();mc.translate(78-p.x*k,78-p.y*k);
-  mc.fillStyle='#466762';mc.fillRect(0,0,2220*k,size);
-  mc.fillStyle='#c5ab7d';mc.fillRect(2220*k,0,100*k,size);
-  mc.fillStyle='#2183a0';mc.fillRect(2320*k,0,size,size);
-  const {x:ix,y:iy,w:iw,h:ih}=ISLAND;
-  mc.fillStyle='#c5ab7d';mc.fillRect((ix-30)*k,(iy-30)*k,(iw+60)*k,(ih+60)*k);mc.fillStyle='#466762';mc.fillRect((ix+45)*k,(iy+45)*k,(iw-90)*k,(ih-90)*k);
+  Shore.paintMap(mc,k);
   mc.fillStyle='#233743';mc.fillRect(2215*k,(BRIDGE.y-62)*k,1330*k,124*k);
   for(const q of [3600,3960,4320])mc.fillRect((q-66)*k,1734*k,road,852*k);for(const q of [1800,2160,2520])mc.fillRect(3534*k,(q-66)*k,852*k,road);
   for(let n=0;n<=15;n++){
-   if(n<7)mc.fillRect(n*BLOCK*k-road/2,0,road,size);
-   mc.fillRect(0,n*BLOCK*k-road/2,2226*k,road);
+   if(n<7)mc.fillRect(n*BLOCK*k-road/2,-66*k,road,size+132*k);
+   mc.fillRect(-66*k,n*BLOCK*k-road/2,2292*k,road);
   }
   mc.fillStyle='#6d8683';
   for(const b of buildings)if(Math.abs(b.x-p.x)<85/k+b.w&&Math.abs(b.y-p.y)<85/k+b.h)mc.fillRect(b.x*k,b.y*k,b.w*k,b.h*k);

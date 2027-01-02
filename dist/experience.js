@@ -316,7 +316,7 @@ function chaseCamera(p,width,height){
 let fixedList=null,fixedKey='';
 function fixedScenery(){
  const key=lamps.length+':'+trees.length;
- if(key!==fixedKey||!fixedList){fixedKey=key;City3D.streetPosts?.([...lamps,...trees]);fixedList=[...lamps.map(n=>({...n,kind:'lamp'})),...trees.map(t=>({...t,kind:'palm'}))]}
+ if(key!==fixedKey||!fixedList){fixedKey=key;City3D.streetPosts?.([...lamps,...trees]);fixedList=[...lamps.map(n=>({...n,kind:'lamp'})),...[...trees,...greens].map((t,i)=>({...t,kind:t.leaf?'tree':'palm',...(t.leaf?{leanX:0,leanY:0,a:t.a??i*1.7}:{})}))]}
  return fixedList;
 }
 let renderBuildingCache=null,renderBuildingSources=[];

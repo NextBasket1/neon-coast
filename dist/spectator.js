@@ -5,7 +5,7 @@
 const Spectator=(()=>{
  const HASH='1d5c86f9b3d0ee808c8a002ebd9341b3eda25c29084a6251ccae7b3595f711f1';
  const KEY='neon-coast-spectator';
- const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',2330,2040,70,.35],['Neon Island',3300,1500,170,.75],['Ocean Drive',2160,900,60,1.57]];
+ const places=[['Werkstatt',1080,1420,70,-1.57],['Bay City',1080,3480,120,1.57],['Hafen',1440,4560,110,.9],['Brücke',3040,1900,90,2.4],['Neon Island',3300,1500,170,.75],['Dom',2160,2250,60,.45],['Hauptbahnhof',2470,2130,40,-1.57],['Rheinufer',2800,2960,60,-1.75]];
  let on=false,cam3=null,kept=null,follow=null,taps=[],wait=0;
  async function check(text){
   const sum=await hash(text);if(!sum)return false;
@@ -87,7 +87,7 @@ const Spectator=(()=>{
    const pace=(input.Shift||input.boost?900:330)*dt*(.6+cam3.z/220),c=Math.cos(cam3.yaw),s=Math.sin(cam3.yaw);
    cam3.x+=(c*ahead-s*side)*pace;cam3.y+=(s*ahead+c*side)*pace;
   }
-  cam3.z=clamp(cam3.z+lift*150*dt,5,420);cam3.x=clamp(cam3.x,-200,SIZE);cam3.y=clamp(cam3.y,-200,SIZE+200);
+  cam3.z=clamp(cam3.z+lift*150*dt,5,620);cam3.x=clamp(cam3.x,Shore.WORLD.left,Shore.WORLD.right);cam3.y=clamp(cam3.y,Shore.WORLD.top,Shore.WORLD.bottom);
  }
  // Runs the ordinary world with released controls, then moves the camera.
  function update(dt,world){

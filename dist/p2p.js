@@ -25,7 +25,7 @@ const DirectLobby=(()=>{
  const arms=[{damage:35,range:800,delay:550},{damage:22,range:480,delay:320},{damage:12,range:650,delay:170},{damage:30,range:260,delay:850},{damage:55,range:1200,delay:1050},{damage:25,range:58,delay:450}];
  const plain={shirt:'#7bcdb1',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'};
  const looks=p=>Object.fromEntries(Object.entries(plain).map(([k,v])=>[k,typeof p?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(p[k])?p[k]:v]));
- const place=p=>({x:num(p.x,-100,5500,1080),y:num(p.y,-100,5500,1260),a:num(p.a,-10000,10000,0),driving:p.driving?1:0,inside:p.inside?1:0,vehicle_type:['car','skateboard','bicycle','motorcycle','helicopter'].includes(p.vehicleType)?p.vehicleType:'car',altitude:num(p.altitude,0,340,0)});
+ const place=p=>({x:num(p.x,-900,5240,1080),y:num(p.y,-900,6300,1260),a:num(p.a,-10000,10000,0),driving:p.driving?1:0,inside:p.inside?1:0,vehicle_type:['car','skateboard','bicycle','motorcycle','helicopter'].includes(p.vehicleType)?p.vehicleType:'car',altitude:num(p.altitude,0,600,0)});
  const shapes={car:[24,12,380],skateboard:[8,4,53],bicycle:[14,5.5,83],motorcycle:[16,6.5,335],helicopter:[50,19,200]},models={sedan:[24,12,360],sport:[25.5,12.4,380],suv:[26.4,13,270],compact:[20,10.8,245]};
  function createRoom(room,walls=()=>[],time=Date.now){
   let players=[],events=[],lastEvent=0;

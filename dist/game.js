@@ -18,7 +18,7 @@ const colors=['#d8a777','#a4b8c0','#a4bfa9','#d6c3a6','#a8a4c5','#d7aea1'];
 for(let row=0;row<10;row++)for(let col=0;col<6;col++){const x=col*BLOCK+ROAD/2,y=row*BLOCK+ROAD/2;
  if(row>=7){const kind=(row+col)%3,house={x:x+23,y:y+23,w:kind===0?105:145,h:kind===2?96:77,z:4,color:['#e4d7bf','#bbcecb','#d2bca8'][kind],style:kind===0?'cottage':kind===1?'modern':'terrace',height:kind===1?52:40,sign:''};buildings.push(house);gardens.push({x:x+8,y:y+8,w:212,h:212,pool:kind!==0?{x:x+42,y:y+138,w:105,h:48}:null});for(const [dx,dy]of [[15,190],[197,35],[193,188]])trees.push({x:x+dx,y:y+dy,r:10});lamps.push({x:col*360+LAMP_X,y:row*360+168,a:Math.PI});continue}
  if(col===4&&row===3){for(let k=0;k<16;k++)trees.push({x:x+15+rand()*190,y:y+15+rand()*190,r:14+rand()*11});continue}
- for(let k=0;k<4;k++){const bx=x+12+(k%2)*114,by=y+12+Math.floor(k/2)*114;buildings.push({x:bx,y:by,w:87+rand()*12,h:85+rand()*14,style:['tower','brick','office','terrace'][(row+col+k)%4],z:12+rand()*26,color:colors[Math.floor(rand()*colors.length)],sign:rand()>.80?['HOTEL','CAFE','NEON','MOTEL','24/7'][Math.floor(rand()*5)]:''})}
+ for(let k=0;k<4;k++){const bx=x+12+(k%2)*114,by=y+12+Math.floor(k/2)*114;buildings.push({x:bx,y:by,w:87+rand()*12,h:85+rand()*14,style:(col>=4&&row>=4?['terrace','brick','office','terrace']:['tower','brick','office','terrace'])[(row+col+k)%4],z:12+rand()*26,color:colors[Math.floor(rand()*colors.length)],sign:rand()>.80?['HOTEL','CAFE','NEON','MOTEL','24/7'][Math.floor(rand()*5)]:''})}
  for(let k=0;k<4;k++){trees.push({x:x+12+k*61,y:y+216,r:10+rand()*7});if(k%2===0)lamps.push({x:col*360+LAMP_X,y:y+50+k*64,a:Math.PI})}
 }
 // Bay City, the harbour and Neon Island. A separate random sequence keeps every
@@ -72,6 +72,9 @@ for(let row=0;row<2;row++)for(let col=0;col<2;col++){
 }
 for(const x of [3600,3960,4320])for(const y of [1800,2160])lamps.push({x:x+LAMP_X,y:y+168,a:Math.PI});
 buildings.push({x:4412,y:1690,w:30,h:30,z:10,height:128,color:'#f4efe6',sign:'',plain:'lighthouse'});
+// The cathedral quarter beside the river, laid out in shore.js.
+buildings.push(...Shore.buildings.map(b=>({...b})));
+lamps.push(...Shore.lights.map(l=>({...l})));
 // Different floor counts break up the street wall. Keep the ground footprint
 // for door locations, street routing, and the multiplayer line-of-sight test.
 for(const b of buildings){
@@ -82,13 +85,12 @@ for(const b of buildings){
  b.height=b.style==='tower'?39+floors*23:39+floors*27+(b.style==='terrace'?14:0);
 }
 function onRoad(x,y){return x%BLOCK<ROAD/2||x%BLOCK>BLOCK-ROAD/2||y%BLOCK<ROAD/2||y%BLOCK>BLOCK-ROAD/2||x>2170}
-// Ground for wheels and feet: the mainland up to the sea wall behind the outer
-// pavement, the bridge deck and the island.
+// Ground for wheels and feet: both islands up to their shore and the bridge deck.
 const EDGE=92;
 function offLand(x,y,r=0){
- if(x>=r-EDGE&&x<=2265-r&&y>=r-EDGE&&y<=SIZE+EDGE-r)return false;
  if(x>BRIDGE.from&&x<BRIDGE.to&&Math.abs(y-BRIDGE.y)<=BRIDGE.half-r)return false;
- return !(x>=ISLAND.x+r&&x<=ISLAND.x+ISLAND.w-r&&y>=ISLAND.y+r&&y<=ISLAND.y+ISLAND.h-r);
+ if(x>=-EDGE&&x<=2237&&y>=-EDGE&&y<=SIZE+EDGE)return false;
+ return Shore.sea(x,y)>-7-r;
 }
 // Collision checks only look at the houses of the same 180 unit cell.
 const CELL=180,REACH=40,noBuildings=[];let cityVersion=0,buildingCells=new Map(),cellCount=-1,cellFirst=null,cellLast=null;
@@ -126,6 +128,12 @@ for(let i=0;i<12;i++){
 for(let i=0;i<22;i++){
  const p={shy:i%3===0,pace:11+i%8,x:ISLAND.x+30+cityRand()*(ISLAND.w-60),y:ISLAND.y+30+cityRand()*(ISLAND.h-60),a:cityRand()*Math.PI*2,color:['#f2efe6','#5f9ea8','#e5a89d','#e6b46f','#9f9fcd','#c8595a'][i%6],t:cityRand()*5,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0};
  if(!blocked(p.x,p.y,8)&&!gardens.some(({pool:q})=>q&&p.x>q.x&&p.x<q.x+q.w&&p.y>q.y&&p.y<q.y+q.h))people.push(p);
+}
+// Visitors on the squares, in the lanes and on the promenade of the cathedral quarter.
+for(let i=0,n=0;i<90&&n<30;i++){
+ const r=k=>{const v=Math.sin(i*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)},x=2244+r(1)*560,y=1290+r(2)*1720;
+ if(blocked(x,y,8)||Shore.sea(x,y)>-26||Math.abs(y-BRIDGE.y)<70)continue;n++;
+ people.push({shy:i%3===0,pace:11+i%8,x,y,a:r(3)*Math.PI*2,color:['#3f4b57','#8c3a33','#d4e4dc','#5f9ea8','#c9a24e','#47566b'][i%6],t:r(4)*5,hp:100,downUntil:0,angryUntil:0,hitUntil:0,nextHit:0});
 }
 people.forEach((p,i)=>{p.look=i;p.bag=i%5===2});
 // Benches along the pavements, at the same places where they are drawn.
@@ -210,7 +218,7 @@ function wallCrash(c,x,y,speed){
  const v=stuck.length===1?stuck[0]*.8:0;crash(c,c.x+fx*l-fy*v,c.y+fy*l+fx*v,speed*1.15,-fx*speed*.35,-fy*speed*.35);
 }
 let shakeUntil=0;
-const stops=[{x:720,y:740,name:'Old Town'},{x:1800,y:1100,name:'Palmenpark'},{x:2160,y:1815,name:'Ocean Drive'},{x:360,y:2170,name:'West Market'},{x:1440,y:380,name:'Neon Plaza'},{x:1080,y:1800,name:'Southside'},{x:1440,y:4050,name:'Bay City'},{x:3960,y:2160,name:'Neon Island'},{x:720,y:4860,name:'Hafen'}];
+const stops=[{x:720,y:740,name:'Old Town'},{x:1800,y:1100,name:'Stadtgarten'},{x:2160,y:1815,name:'Rheinufer'},{x:360,y:2170,name:'West Market'},{x:1440,y:380,name:'Neon Plaza'},{x:1080,y:1800,name:'Southside'},{x:1440,y:4050,name:'Bay City'},{x:3960,y:2160,name:'Neon Island'},{x:720,y:4860,name:'Hafen'}];
 function nextMission(){if(mission){toast('Erst den aktuellen Auftrag abschließen.');return}const index=missionCount%stops.length;mission={phase:'pickup',target:stops[index],dest:stops[(index+2)%stops.length],timer:110,limit:110,reward:500+missionCount*100};toast('Neuer Auftrag: Paket abholen. Folge dem gelben Marker.');beep()}
 function footPositionFree(x,y,except=null){if(blocked(x,y,8))return false;for(const list of [cars,cops])for(const c of list){if(c===except||(c.altitude||0)>10||Math.abs(c.x-x)>65||Math.abs(c.y-y)>65)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),dx=x-c.x,dy=y-c.y,s=VehiclePhysics.spec(c);if(Math.abs(dx*fx+dy*fy)<s.halfLength+8&&Math.abs(-dx*fy+dy*fx)<s.halfWidth+8)return false}return true}
 function exitVehiclePosition(c){const s=VehiclePhysics.spec(c);for(const [angle,radius]of [[Math.PI/2,s.halfWidth+21],[-Math.PI/2,s.halfWidth+21],[Math.PI,s.halfLength+21],[0,s.halfLength+21]]){const x=c.x+Math.cos(c.a+angle)*radius,y=c.y+Math.sin(c.a+angle)*radius;if(footPositionFree(x,y))return{x,y}}return null}
@@ -230,7 +238,7 @@ function updateHUD(){document.body.classList.toggle('free-roam',!mission&&!inter
  if(deep){
   $('fight').disabled=$('weapon').disabled=$('vehiclePicker').disabled=$('building').disabled=true;
   if(!mission){
-   $('missionLabel').textContent=player.x>=BEACH_X?'MEER':'POOL';
+   $('missionLabel').textContent=Shore.sea(player.x,player.y)>0?'MEER':'POOL';
    $('missionTitle').textContent=player.paddling?'Schwimmen':'Im Wasser';
    $('missionDetail').textContent='Bewege dich zum Ufer, um auszusteigen.';
   }
@@ -297,17 +305,12 @@ function punch(){
 
 // Height above land remains a jump/vehicle coordinate. Immersion is derived
 // from position so remote swimmers use the same waterline without a new protocol.
-const BEACH_X=2320,SEA_LIMIT=5000;
-const moorings=Array.from({length:14},(_,i)=>({x:2482+(i*327)%312,y:60+i*378}));
+const SEA_LIMIT=Shore.WORLD.right,moorings=Shore.moorings();
 let wetLastFrame=false;
 const swimmingHint='Du schwimmst. Mit dem Stick oder WASD zurück ans Ufer.';
 function waterDepth(x,y){
- if(x>=BEACH_X){
-  if(x<=BRIDGE.to&&Math.abs(y-BRIDGE.y)<=66)return 0;
-  // The island has its own beach, thirty units wide.
-  const dx=Math.max(ISLAND.x-x,0,x-ISLAND.x-ISLAND.w),dy=Math.max(ISLAND.y-y,0,y-ISLAND.y-ISLAND.h),shore=Math.hypot(dx,dy)-30;
-  if(shore>0)return clamp(Math.min(x-BEACH_X,shore)/37,0,1);
- }
+ const shore=Shore.sea(x,y);
+ if(shore>0)return x>BRIDGE.from&&x<=BRIDGE.to&&Math.abs(y-BRIDGE.y)<=66?0:clamp(shore/37,0,1);
  if(x<ISLAND.x&&(y<910||y<2520&&(x<1900||x>2052)))return 0;
  for(const estates of [properties,gardens])for(const g of estates){
   const q=g.pool;if(!q)continue;
@@ -328,10 +331,16 @@ function personInWater(p){
 }
 function footBarrier(x,y,r=7){
  const roof=player.roof;if(roof)return x<roof.x+r||x>roof.x+roof.w-r||y<roof.y+r||y>roof.y+roof.h-r;
- if(interior||x<=2265)return blocked(x,y,r);
- if(x>SEA_LIMIT||y<-EDGE||y>SIZE+EDGE||insideBuilding(x,y,r))return true;
- if(x>2330&&x<3430&&Math.abs(Math.abs(y-BRIDGE.y)-66)<r)return true;
- return x>2460&&moorings.some(m=>((x-m.x)/(12+r))**2+((y-m.y)/(34+r))**2<1);
+ if(interior)return blocked(x,y,r);
+ if(insideBuilding(x,y,r))return true;
+ const shore=Shore.sea(x,y);
+ if(shore<-r-4)return false;
+ const world=Shore.WORLD;if(x>SEA_LIMIT||x<world.left||y<world.top||y>world.bottom)return true;
+ if(x>BRIDGE.from&&x<BRIDGE.to&&Math.abs(y-BRIDGE.y)<66-r)return false;
+ if(shore>-20&&x>2700&&x<3500&&Math.abs(Math.abs(y-BRIDGE.y)-66)<r)return true;
+ // The stone quay has a railing. Beaches lead into the water.
+ if(Shore.sand(x,y)<3&&Math.abs(shore)<r+3)return true;
+ return moorings.some(m=>((x-m.x)/(12+r))**2+((y-m.y)/(34+r))**2<1);
 }
 function waterStep(){
  const deep=swimming();
@@ -598,7 +607,7 @@ function trails(dt){
  for(const list of [cars,cops])for(const c of list){
   if(Math.abs(c.x-eye.x)>430||Math.abs(c.y-eye.y)>430||c.vehicleType&&!['car','motorcycle'].includes(c.vehicleType))continue;
   const own=c===car&&driving;
-  Effects.car(c,dt,{brake:own&&brake&&c.speed>0,boost:own&&gas&&(keys[' ']||touch.boost),wet,soil:softGround(c.x,c.y)?c.x>2200?SAND:LAWN:null});
+  Effects.car(c,dt,{brake:own&&brake&&c.speed>0,boost:own&&gas&&(keys[' ']||touch.boost),wet,soil:softGround(c.x,c.y)?Shore.ground(c.x,c.y)==='sand'?SAND:LAWN:null});
  }
 }
 // Accumulate stride by distance so a slow walk and a sprint share planted feet.
@@ -696,23 +705,21 @@ function drawLookArrow(p,zoom=scale){
 function drawOutdoorLookArrow(){if(!started||firstPerson)return;ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);drawLookArrow(driving?car:player,scale);ctx.restore()}
 // Bridge and island in the same coordinates as the 3D scene.
 function overheadIsland(){
- const {x,y,w,h}=ISLAND;
- ctx.fillStyle='#e0c49a';ctx.fillRect(x-30,y-30,w+60,h+60);ctx.fillStyle='#6b9270';ctx.fillRect(x+45,y+45,w-90,h-90);
  ctx.fillStyle='#b1b8ad';ctx.fillRect(2215,BRIDGE.y-66,1330,132);for(const q of [3600,3960,4320])ctx.fillRect(q-75,1725,150,870);for(const q of [1800,2160,2520])ctx.fillRect(3525,q-75,870,150);
  ctx.fillStyle='#35434c';ctx.fillRect(2215,BRIDGE.y-50,1330,100);for(const q of [3600,3960,4320])ctx.fillRect(q-66,1734,132,852);for(const q of [1800,2160,2520])ctx.fillRect(3534,q-66,852,132);
  ctx.strokeStyle='#d6d2b8';ctx.lineWidth=2;ctx.setLineDash([16,22]);ctx.beginPath();
  for(const q of [3600,3960,4320]){ctx.moveTo(q,1734);ctx.lineTo(q,2586)}for(const q of [1800,2160,2520]){ctx.moveTo(q===2160?2226:3534,q);ctx.lineTo(4386,q)}
  ctx.stroke();ctx.setLineDash([]);
- ctx.fillStyle='#e8654f';for(const k of [-1,1])ctx.fillRect(2330,BRIDGE.y+k*65-1.5,1100,3);
+ ctx.fillStyle='#4f7d6c';for(const k of [-1,1])ctx.fillRect(2832,BRIDGE.y+k*65-2,606,4);
 }
-function world(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#326d79';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);ctx.fillStyle='#597b72';ctx.fillRect(0,0,2260,SIZE);ctx.fillStyle='#e0c49a';ctx.fillRect(2220,0,100,SIZE);ctx.fillStyle='#5e99a2';ctx.fillRect(2320,0,SIZE,SIZE);for(let y=0;y<SIZE;y+=85){ctx.strokeStyle='#b8e4de44';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(2330+Math.sin(clock+y)*4,y);ctx.lineTo(2370,y+35);ctx.stroke()}
- overheadIsland();for(let n=0;n<16;n++){ctx.fillStyle='#b1b8ad';if(n<7)ctx.fillRect(n*BLOCK-ROAD/2-9,0,ROAD+18,SIZE);ctx.fillRect(0,n*BLOCK-ROAD/2-9,2215,ROAD+18);ctx.fillStyle='#35434c';if(n<7)ctx.fillRect(n*BLOCK-ROAD/2,0,ROAD,SIZE);ctx.fillRect(0,n*BLOCK-ROAD/2,2215,ROAD)}
+function world(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#326d79';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W/2,H/2);ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);Shore.paintMap(ctx,1,0,0,'#6b9270','#e0c49a','#b3ada0');
+ overheadIsland();for(let n=0;n<16;n++){ctx.fillStyle='#b1b8ad';if(n<7)ctx.fillRect(n*BLOCK-ROAD/2-9,-75,ROAD+18,SIZE+150);ctx.fillRect(-75,n*BLOCK-ROAD/2-9,2300,ROAD+18);ctx.fillStyle='#35434c';if(n<7)ctx.fillRect(n*BLOCK-ROAD/2,0,ROAD,SIZE);ctx.fillRect(0,n*BLOCK-ROAD/2,2215,ROAD)}
  ctx.lineWidth=2;ctx.strokeStyle='#d9c99d8c';ctx.setLineDash([16,22]);for(let n=0;n<15;n++){ctx.beginPath();if(n<7){ctx.moveTo(n*BLOCK,0);ctx.lineTo(n*BLOCK,SIZE)}ctx.moveTo(0,n*BLOCK);ctx.lineTo(2215,n*BLOCK);ctx.stroke()}ctx.setLineDash([]);
  ctx.fillStyle='#d5d9ca';for(let row=0;row<15;row++)for(let col=0;col<7;col++){let x=col*BLOCK,y=row*BLOCK;if(!visible(x,y))continue;for(let i=-3;i<=3;i++){ctx.fillRect(x-ROAD/2-15,y+i*9,13,5);ctx.fillRect(x+ROAD/2+2,y+i*9,13,5);ctx.fillRect(x+i*9,y-ROAD/2-15,5,13);ctx.fillRect(x+i*9,y+ROAD/2+2,5,13)}}
  // Palm park and its paths.
  ctx.fillStyle='#688e64';ctx.fillRect(1506,1146,228,228);ctx.strokeStyle='#c1ba98';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(1488,1260);ctx.lineTo(1752,1260);ctx.moveTo(1620,1128);ctx.lineTo(1620,1392);ctx.stroke();
  drawEstateGround(ctx);for(const g of gardens){ctx.fillStyle='#6f9a61';ctx.fillRect(g.x,g.y,g.w,g.h);if(g.pool){ctx.fillStyle='#d7d4be';ctx.fillRect(g.pool.x-5,g.pool.y-5,g.pool.w+10,g.pool.h+10);ctx.fillStyle='#48b1c2';ctx.fillRect(g.pool.x,g.pool.y,g.pool.w,g.pool.h)}}for(const b of buildings){if(!visible(b.x,b.y))continue;ctx.fillStyle='#102d3540';ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.w,b.y);ctx.lineTo(b.x+b.w+b.z*.9,b.y+b.h+b.z*.8);ctx.lineTo(b.x+b.z*.9,b.y+b.h+b.z*.8);ctx.closePath();ctx.fill();ctx.fillStyle='#6c797b';ctx.fillRect(b.x,b.y+b.z*.45,b.w,b.h);ctx.fillStyle=b.color;ctx.fillRect(b.x-3,b.y-3,b.w,b.h);ctx.strokeStyle='#fff3';ctx.lineWidth=3;ctx.strokeRect(b.x+3,b.y+3,b.w-12,b.h-12);ctx.fillStyle='#73868a';ctx.fillRect(b.x+12,b.y+15,20,17);ctx.fillStyle='#dce2d2';ctx.fillRect(b.x+14,b.y+14,16,12);ctx.fillStyle='#667b7c';ctx.fillRect(b.x+b.w-28,b.y+b.h-23,13,11);if(b.sign){ctx.fillStyle='#18323f';ctx.fillRect(b.x+8,b.y+b.h-19,b.w-20,14);ctx.fillStyle=b.sign==='NEON'?'#ffc9bc':'#f3e5bb';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText(b.sign,b.x+b.w/2-2,b.y+b.h-9)}}
- for(const t of trees){
+ for(const t of [...trees,...greens]){
   if(!visible(t.x,t.y))continue;
   const x=t.x+(t.leanX||0),y=t.y+(t.leanY||0),r=t.r*(t.crown||1);
   ctx.fillStyle='#12343140';ctx.beginPath();ctx.ellipse(x+5,y+6,r+3,r,0,0,Math.PI*2);ctx.fill();

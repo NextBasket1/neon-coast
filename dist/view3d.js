@@ -1031,7 +1031,7 @@
  }
  // Pavements lie a hand's width above the road, with lowered kerbs at the crossings.
  function kerbHeight(x,y){
-  if(!(x>-98&&x<2240&&y>-98&&y<5498||x>3523&&x<4397&&y>1723&&y<2597))return 0;
+  if(!(x>-79&&x<2240&&y>-79&&y<5479||x>3523&&x<4397&&y>1723&&y<2597))return 0;
   const a=Math.abs(((x+180)%360+360)%360-180),b=Math.abs(((y+180)%360+360)%360-180),far=Math.max(a,b);
   let m=Math.min(a,b);if(far<76)m=m>66?76-Math.hypot(76-a,76-b):m;
   if(m<=66||m>=79)return 0;
@@ -1256,9 +1256,8 @@
   ctx.fillStyle=s.inside?'#b09b7e':'#55939c';ctx.fillRect(0,horizon,W,H-horizon);
   if(s.inside){for(let y=10;y<250;y+=18)ground(10,y,280,18,Math.floor(y/18)%2?'#b8a188':'#bfa98e');for(let x=10;x<290;x+=50)for(let y=10;y<250;y+=18)ground(x,y,1,18,'#ab957c');ground(104,104,96,88,'#315a65');ground(109,109,86,78,'#527d82');}
   else{
-   ground(2320,-140,3200,5680,'#228e9f');ground(3420,1620,1080,1080,'#ddc9a0');ground(3495,1695,930,930,'#70946c');for(const q of [3600,3960,4320])ground(q-66,1734,132,852,'#424d56');for(const q of [1800,2160,2520])ground(3534,q-66,852,132,'#424d56');ground(2215,2094,1330,132,'#c7c9bf');ground(2215,2110,1330,100,'#424d56');
-   for(let j=0;j<20;j++)ground(2320+j*1.8,0,1.8,5400,j<5?'#86ded2':'#44b8b7');
-   ground(-95,-95,2315,5590,'#70946c');for(const g of s.gardens||[]){ground(g.x,g.y,g.w,g.h,'#699456');ground(g.x+g.w/2-5,g.y,10,125,'#c7bfaa')}ground(2220,0,100,5400,'#ddc9a0');for(const q of s.pools||[]){ground(q.x-8,q.y-8,q.w+16,q.h+16,'#e2dfce');ground(q.x,q.y,q.w,q.h,'#3bafc3');ground(q.x+4,q.y+4,q.w-8,2,'#9bdfde');}
+   {const S=root.Shore;S.outlines.forEach((line,i)=>{const near=line.filter((p,k)=>k%3===0).map(p=>[p.x,p.y,0]);polygon(near,'#ddc9a0');polygon(S.inland()[i].filter((p,k)=>k%3===0).map(p=>[p.x,p.y,0]),'#70946c')});ground(2237,1250,560,1840,'#b9b3a6')}for(const q of [3600,3960,4320])ground(q-66,1734,132,852,'#424d56');for(const q of [1800,2160,2520])ground(3534,q-66,852,132,'#424d56');ground(2215,2094,1330,132,'#c7c9bf');ground(2215,2110,1330,100,'#424d56');
+   for(const g of s.gardens||[]){ground(g.x,g.y,g.w,g.h,'#699456');ground(g.x+g.w/2-5,g.y,10,125,'#c7bfaa')}for(const q of s.pools||[]){ground(q.x-8,q.y-8,q.w+16,q.h+16,'#e2dfce');ground(q.x,q.y,q.w,q.h,'#3bafc3');ground(q.x+4,q.y+4,q.w-8,2,'#9bdfde');}
    for(let n=0;n<16;n++){if(n<7)ground(n*360-77,0,154,5400,'#c7c9bf');ground(0,n*360-77,2215,154,'#c7c9bf')}
    for(let n=0;n<16;n++){if(n<7)ground(n*360-66,0,132,5400,'#424d56');ground(0,n*360-66,2215,132,'#424d56')}
    for(let n=0;n<15;n++){const q=n*360;if(n<7)ground(q-68,0,2,5400,'#e1e2d4');if(n<7)ground(q+66,0,2,5400,'#9baba6');ground(0,q-68,2215,2,'#e1e2d4');ground(0,q+66,2215,2,'#9baba6')}
@@ -1503,10 +1502,13 @@
   {sign:['FORMA','FITNESS   CLUB','#20282c','#8fe3c4'],name:'Forma Fitness',room:5},
   {sign:['SALUS','MEDICAL   PRACTICE','#eef5f2','#1f6f6d'],name:'Arztpraxis Salus',room:6},
   {sign:['TORQUE','AUTO   SERVICE','#23313a','#f2b33d'],name:'Werkstatt Torque',room:7},
-  {sign:['ATLAS','ARCHITECTS','#3b4a52','#f3efe4'],name:'Büro Atlas',room:4}
+  {sign:['ATLAS','ARCHITECTS','#3b4a52','#f3efe4'],name:'Büro Atlas',room:4},
+  // Names on landmarks without a room of their own.
+  {sign:['HAUPTBAHNHOF','KÖLN   HBF','#1f3a70','#ffffff'],name:'Hauptbahnhof',room:4},
+  {sign:['MUSICAL DOME','KÖLN   AM   RHEIN','#14245a','#ffe9a6'],name:'Musical Dome',room:10}
  ];
  // What suits the kind of house: no garage below a tower, no hotel in an office.
- const trades={tower:[1,2,3,6,0,10,12],office:[12,5,9,10,3,6,4],brick:[11,4,2,7,9,6,3],terrace:[7,3,4,0,5,6,1]},called={HOTEL:1,MOTEL:1,CAFE:3,'24/7':6};
+ const trades={tower:[1,2,3,6,0,10,12],office:[12,5,9,10,3,6,4],brick:[11,4,2,7,9,6,3],terrace:[7,3,4,0,5,6,1],altstadt:[3,7,4,5,0,6,1]},called={HOTEL:1,MOTEL:1,CAFE:3,'24/7':6};
  // The number of the shop in a building, or -1 for homes and everything without one.
  function shopOf(b){
   if(b.bank)return 8;

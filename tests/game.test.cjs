@@ -3,16 +3,16 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(proce
 const rect=(x,y,a=0,speed=0)=>({x,y,a,speed,cruise:70,id:x,hitUntil:0,slideX:0,slideY:0});
 assert(P.contact(rect(0,0),rect(35,0)));assert(!P.contact(rect(0,0),rect(49,0)));assert(!P.contact(rect(0,0),rect(0,25)));assert(P.contact(rect(0,0),rect(25,0,Math.PI/2)));
 let a=rect(0,0,0,120),b=rect(40,0,Math.PI,70),n=P.contact(a,b);const impact=P.impulse(a,b,n);assert(impact>180);let av=P.velocity(a),bv=P.velocity(b);assert((bv.x-av.x)*n.nx+(bv.y-av.y)*n.ny>=0,'Impact separates velocities');assert(P.safeSpeed(rect(0,0),[rect(0,0),rect(60,0)])<15,'Brake behind parked car');
-const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
+const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:()=>null,setItem(){}},console,assert,Math,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext('initProperties()',box);
 // Run against the complete world before any test changes the buildings.
 {
  const {trees,buildings,lamps}=vm.runInContext('({trees,buildings,lamps})',box);
- const old=b=>b.x<2300&&b.y<3600;
+ const old=b=>b.x<2200&&b.y<3600;
  const ground=vm.runInContext('softGround',box);
  assert(trees.length>130,'Enough palms: '+trees.length);assert(trees.every(t=>ground(t.x,t.y)),'Every palm grows out of lawn or sand');
- for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
+ for(const t of trees){const u=t.x%360,v=t.y%360;assert(t.x>2237&&t.x<3523||t.x<-80||t.y<-80||t.y>5480||t.x>4400||t.y>2600&&t.x>3400||t.x>3400&&t.y<1720||u>80&&u<280&&v>80&&v<280,'No palm stands on a street or pavement')}
  assert.equal(buildings.filter(old).length,173,'Do not remove buildings to make room for palms');
- const renderer={};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
+ const renderer={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js')};vm.createContext(renderer);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),renderer);
  renderer.City3D=box.City3D;
  const gap=(x,y,b)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
  for(const t of trees){
@@ -47,21 +47,21 @@ const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}
    for(let i=0;i<d.length;i+=30)solid.push(bounds([0,10,20].map(k=>[d[i+k],d[i+k+1],d[i+k+2]])));
   }
   assert.equal(lamps.filter(l=>l.x<2300&&l.y<3600).length,100,'Keep every street lamp');
-  assert.equal(lamps.length,136,'Bay City, harbour and island are lit too');
+  const quarter=l=>l.x>2300&&l.x<3000;assert(lamps.filter(quarter).length>=18,'The old town is lit');assert.equal(lamps.filter(l=>!quarter(l)).length,136,'Bay City, harbour and island are lit too');
   for(const l of lamps){
-   assert(l.x%360-1.75>=66,'Lamp base stays on the pavement');
+   assert(quarter(l)||l.x%360-1.75>=66,'Lamp base stays on the pavement');
    const ca=Math.cos(l.a),sa=Math.sin(l.a),near=solid.filter(([x,y])=>x[0]<l.x+15&&x[1]>l.x-15&&y[0]<l.y+15&&y[1]>l.y-15);
    for(const f of box.City3D.lampMesh(l)){
     const part=bounds(f.pts.map(([x,y,z])=>[l.x+x*ca-y*sa,l.y+x*sa+y*ca,z]));
     assert(!near.some(s=>s.every((r,k)=>r[0]<part[k][1]&&r[1]>part[k][0])),'Street lamp must not intersect a building or awning');
    }
   }
-  console.log('PASS: all 136 street lamps clear of buildings and awnings');
+  console.log('PASS: all street lamps clear of buildings and awnings');
  }
  console.log('PASS: every palm outside all buildings, old city unchanged, including whole crowns, roof overhangs and shop awnings');
 }
 {
- const gpu={};vm.createContext(gpu);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpu);
+ const gpu={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js')};vm.createContext(gpu);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpu);
  const buildings=vm.runInContext('sceneryBuildings()',box);
  const outlines=new Set();
  for(const b of buildings){
@@ -88,8 +88,12 @@ vm.runInContext(`
    assert(waterDepth(q.x-1,q.y+q.h/2)===0);
    assert(vehiclePointBlocked(car,q.x+q.w/2,q.y+q.h/2));
   }
-  assert(waterDepth(2319,1300)===0&&waterDepth(2335,1300)>.3&&waterDepth(2351,1300)>=.8&&waterDepth(2357,1300)===1);
-  assert(!footBarrier(2340,1300)&&vehiclePointBlocked(car,2340,1300)&&footBarrier(SEA_LIMIT+1,1300));
+  // East beach: flat sand, shallow water, then deep water.
+  let edge=2260;while(Shore.sea(edge,3700)<0)edge++;
+  assert(edge>2300&&waterDepth(edge-3,3700)===0&&waterDepth(edge+20,3700)>.3&&waterDepth(edge+36,3700)>=.8&&waterDepth(edge+50,3700)===1);
+  assert(!footBarrier(edge+10,3700)&&vehiclePointBlocked(car,edge+10,3700)&&footBarrier(SEA_LIMIT+1,3700));
+  // The quay in the old town has a railing.
+  let quay=2760;while(Shore.sea(quay,2500)<0)quay++;assert(footBarrier(quay,2500)&&!footBarrier(quay-20,2500)&&!vehiclePointBlocked(car,quay-20,2500)&&vehiclePointBlocked(car,quay+5,2500));
   assert(footBarrier(moorings[0].x,moorings[0].y));
   console.log('PASS: sea, pool edges, dry ground, moored boats and vehicle boundaries match the water');
  }
@@ -243,7 +247,7 @@ vm.runInContext(`
 `,box);
 
 // GPU scene data stays finite and retains the same collision-world dimensions.
-const gpuBox={City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
+const gpuBox={Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),City3D:graphics,console};vm.createContext(gpuBox);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),gpuBox);
 const gpuState={inside:false,x:1080,y:1260,yaw:-Math.PI/2,time:1,detail:1,boxes:[{x:70,y:70,w:120,h:150,height:95,color:'#b7c7c9'}],pools:[],sprites:[{kind:'car',x:1080,y:1210,a:0,color:'#91b5a0',own:true},{kind:'palm',x:1150,y:1200}],routePoints:[{x:1080,y:1260},{x:1080,y:900}]};
 for(const data of [gpuBox.CityGPU.staticScene(gpuState),gpuBox.CityGPU.dynamicScene(gpuState),gpuBox.CityGPU.staticScene({...gpuState,inside:true})]){assert(data.length>100&&data.length%30===0);assert(data.every(Number.isFinite),'Finite GPU triangles');for(let i=6;i<data.length;i+=10)assert(Number.isInteger(data[i])&&((data[i]>=0&&data[i]<=7)||(data[i]>=10&&data[i]<=17)),'Known surface material');}
 console.log('PASS: GPU outdoor/indoor geometry, dynamic vehicle/palm/route buffers and finite material attributes');
@@ -260,7 +264,7 @@ console.log('PASS: detailed vehicle/actor meshes remain finite and bounded, chea
 
 for(const fallen of [false,true])for(const f of graphics.personMesh({...actor,down:fallen},1,true))if(f.normals){assert(f.normals.length===f.pts.length);for(const n of f.normals)assert(Math.abs(Math.hypot(...n)-1)<1e-6,'Smooth normals stay normalized through pose transforms');}
 const actorGPU=gpuBox.CityGPU.dynamicScene({...gpuState,sprites:[{...actor,kind:'person',x:1080,y:1200}]});let smoothVertices=0;for(let i=7;i<actorGPU.length;i+=10){const n=Math.hypot(actorGPU[i],actorGPU[i+1],actorGPU[i+2]);assert(n<.001||Math.abs(n-1)<1e-5);if(n>.9)smoothVertices++}assert(smoothVertices>50,'GPU receives smooth per-vertex normals');
-const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=59'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
+const html=fs.readFileSync('dist/index.html','utf8');assert(html.includes('id="play" disabled'));assert(html.includes('bundle.js?v=60'));new vm.Script(fs.readFileSync('dist/bundle.js','utf8'));
 console.log('PASS: smooth normals/knockdown orientation, GPU normal attributes, compiled bundle and guarded startup');
 
 assert(P.models.sport.max>P.models.sedan.max&&P.models.compact.turn>P.models.suv.turn);assert(!P.contact({...rect(0,0),vehicleType:'car',model:'compact'},{...rect(41,0),vehicleType:'car',model:'compact'}));assert(P.contact({...rect(0,0),model:'suv'},{...rect(52,0),model:'suv'}));
@@ -416,7 +420,7 @@ vm.runInContext(`{
  console.log('PASS: independently aimed mouse/touch arrow, simultaneous movement/fire, correct ray direction, camera gates, indoor arrow, five remote skin colors and menu toggle');
 }
 `,box);
-assert(html.includes('id="gameVersion">v59</small>'));
+assert(html.includes('id="gameVersion">v60</small>'));
 const actionsHtml=html.slice(html.indexOf('id="actions"'),html.indexOf('id="routeStatus"'));
 for(const id of ['enter','fight','jump'])assert(!actionsHtml.includes('id="'+id+'"'),'Primary control outside collapsible menu: '+id);
 vm.runInContext(`
@@ -672,16 +676,16 @@ vm.runInContext(`
  {
   started=firstPerson=true;interior=ride=mission=lobby=null;onlineKnocked=driving=paused=false;health=100;
   people.length=cars.length=cops.length=0;heat=0;keysClear();
-  Object.assign(player,{x:2250,y:1310,a:0,altitude:0});jumpVelocity=0;
+  let edge=2260;while(Shore.sea(edge,3710)<0)edge++;Object.assign(player,{x:edge-60,y:3710,a:0,altitude:0});jumpVelocity=0;
   keys.w=true;for(let i=0;i<120;i++)update(.016);keys.w=false;
-  assert(swimming()&&player.x>2350&&player.paddling&&footSpeed(84)<50);
+  assert(swimming()&&player.x>edge+30&&player.paddling&&footSpeed(84)<50);
   const x=player.x;update(.016);assert(!player.paddling&&player.x===x&&!jump());
   const shot=nextShot;fireCannon();assert(nextShot===shot);
-  assert(personInWater({kind:'person',remote:true,x,y:1310}).swimming);
-  assert(!personInWater({kind:'person',remote:true,x,y:1310,altitude:12}).swimming);
-  assert(personInWater({kind:'person',x,y:1310,heldWeapon:weapons[0]}).heldWeapon===null);
+  assert(personInWater({kind:'person',remote:true,x,y:3710}).swimming);
+  assert(!personInWater({kind:'person',remote:true,x,y:3710,altitude:12}).swimming);
+  assert(personInWater({kind:'person',x,y:3710,heldWeapon:weapons[0]}).heldWeapon===null);
   keys.s=true;for(let i=0;i<158;i++)update(.016);keys.s=false;
-  assert(!swimming()&&player.x<2320&&footSpeed(84)===84&&jump());
+  assert(!swimming()&&player.x<edge&&footSpeed(84)===84&&jump());
   player.altitude=jumpVelocity=0;firstPerson=false;
   Object.assign(player,{x:1966,y:910});touch.y=1;
   for(let i=0;i<46;i++)update(.016);

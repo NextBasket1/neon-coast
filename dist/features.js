@@ -28,8 +28,8 @@ function initProperties(){
 // Plan after the bank and villas have replaced their blocks. Palms root in lawn or
 // sand only, never in the pavement. Never change the city RNG.
 function softGround(x,y){
- if(x>=2246&&x<=2272&&y>60&&y<5300&&Math.abs(y-BRIDGE.y)>100)return true; // beach
- const u=((x%BLOCK)+BLOCK)%BLOCK,v=((y%BLOCK)+BLOCK)%BLOCK,city=x<2160,isle=x>3600&&x<4320&&y>1800&&y<2520;
+ if(!(x>-80&&x<2240&&y>-80&&y<5480||x>3520&&x<4400&&y>1720&&y<2600))return Shore.sea(x,y)<-12&&Shore.ground(x,y)!=='stone'; // beach and green belt
+ const u=((x%BLOCK)+BLOCK)%BLOCK,v=((y%BLOCK)+BLOCK)%BLOCK,city=x>0&&y>0&&x<2160&&y<5400,isle=x>3600&&x<4320&&y>1800&&y<2520;
  return (city||isle)&&u>=86&&u<=274&&v>=86&&v<=274;
 }
 function placePalms(seeds,beach=true){
@@ -60,13 +60,17 @@ function placePalms(seeds,beach=true){
   if(best)planted.push(best);
  }
  // A loose row along the whole beach, always between two parasols.
- if(beach)for(let i=0;i<41;i++)for(let k=0;k<2;k++){
-  const n=Math.sin(i*12.9+k*7.7)*43758.5,r=n-Math.floor(n),x=2249+r*10,y=60+i*126+(k?84:42)+(r-.5)*9;
-  if(k&&r<.35||!softGround(x,y))continue;
+ if(beach)for(const {back:{x,y},i} of Shore.umbrellas()){
+  const n=Math.sin(i*12.9)*43758.5,r=n-Math.floor(n);
+  if(r<.2||x<2200&&y<3600||!softGround(x,y)||lamps.some(l=>Math.hypot(l.x-x,l.y-y)<14))continue;
   planted.push({x,y,r:13,leanX:(r-.3)*13,leanY:(r-.5)*14,crown:.82+.18*r});
  }
+ // Lime trees in the streets of the main island, palms in villa gardens and on the sand.
+ for(const t of planted)t.leaf=t.x<2200&&!gardens.some(g=>g.y>2520&&g.y<3600&&t.x>g.x&&t.x<g.x+g.w&&t.y>g.y&&t.y<g.y+g.h);
  return planted;
 }
+// Trees that do not depend on any house: the quarter by the river and the green belt.
+const greens=[...Shore.beds,...Shore.wood].map(({x,y},i)=>({x,y,r:24,leaf:true,a:i*2.4,crown:.8+.2*Math.abs(Math.sin(i*7.3))}));
 function buyProperty(id){const p=properties.find(p=>p.id===id);if(!p||ownedProperties.includes(id))return false;if(cash<p.price){toast('Du brauchst noch '+dollars(p.price-cash)+'.');return false}cash-=p.price;ownedProperties.push(id);try{localStorage.setItem('neon-coast-properties',JSON.stringify(ownedProperties))}catch{}save();toast(p.name+' gehört jetzt dir!');updateHUD();return true}
 function propertyForBuilding(b){return properties.find(p=>p.id===b?.property)}
 function openPanel(id){paused=true;keysClear();$(id).showModal()}

@@ -108,7 +108,10 @@ const Life=(()=>{
  function ground(p){
   if(interior)return p.x>104&&p.x<200&&p.y>104&&p.y<192?'carpet':'wood';
   if(p.roof)return 'stone';
-  if(p.x>2240&&p.x<3000||p.x>3400&&(p.x<3520||p.x>4400||p.y<1720||p.y>2600))return 'sand';
+  if(!(p.x>-79&&p.x<2238&&p.y>-79&&p.y<SIZE+79||p.x>3520&&p.x<4400&&p.y>1720&&p.y<2600)){
+   if(p.x>2200&&p.x<3560&&Math.abs(p.y-BRIDGE.y)<66)return Math.abs(p.y-BRIDGE.y)<52?'road':'stone';
+   const land=Shore.ground(p.x,p.y);return land==='water'?'sand':land;
+  }
   const a=Math.abs(((p.x+180)%360+360)%360-180),b=Math.abs(((p.y+180)%360+360)%360-180),m=Math.min(a,b);
   return m<66?'road':m<79?'stone':'grass';
  }
@@ -184,9 +187,9 @@ const Life=(()=>{
   if(!ac||!soundOn&&!nodes)return;
   if(!nodes)try{build()}catch{return}
   const t=ac.currentTime,on=soundOn&&!paused&&started,p=driving?car:player,out=!interior;
-  const shore=Math.max(0,p.x<2320?Math.min(2320-p.x,p.x+95,p.y+95,SIZE+95-p.y):p.x>3400?60:0),set=(node,v,s=.5)=>node.gain.setTargetAtTime(on?v:0,t,s);
+  const shore=Math.max(0,-Shore.sea(p.x,p.y)),set=(node,v,s=.5)=>node.gain.setTargetAtTime(on?v:0,t,s);
   set(nodes.sea.g,(out?.085:.012)*Math.exp(-shore/260)*(.72+.28*Math.sin(clock*.62)));
-  set(nodes.city.g,(out?.055:.02)*(p.x<2320?1:.3)*Math.max(.35,1-(p.altitude||0)/260));
+  set(nodes.city.g,(out?.055:.02)*(p.x<2900?1:.3)*Math.max(.35,1-(p.altitude||0)/260));
   set(nodes.rain.g,rain*(out?.05:.012));
   // Siren of the closest ambulance or patrol car on its way.
   let near=null,best=520;for(const c of [...cops,...(call&&call.state==='drive'?[call.car]:[])]){if(Math.abs(c.speed)<8)continue;const d=distance(c,p);if(d<best){best=d;near=c}}
