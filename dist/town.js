@@ -57,11 +57,17 @@ const Town=(()=>{
   const rate=clamp(turn*3.2,-1.7,1.7)*clamp(Math.abs(c.speed)/22,0,1),a=c.a+rate*dt;if(!vehicleBlocked(c,c.x,c.y,a))c.a=a;
   return Math.max(16,Math.min(c.cruise,c.cruise*(1.12-Math.abs(turn)*.75),d<90?c.cruise*(1.1-bend*.55):Infinity));
  }
+ // Everybody gets a face of their own: the figures of the nearest ten people are out.
+ const SHIRTS=['#f2efe6','#5f9ea8','#e5a89d','#e6b46f','#9f9fcd','#c8595a','#47566b','#8c3a33','#3f4b57','#7d9a6b','#c9a24e'];let faces=0;
+ function newFace(p){
+  const near=folk.filter(q=>q!==p&&q.look!==undefined&&people.includes(q)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y)).slice(0,10);
+  faces++;p.look=CityPeople.lookFor(500+faces*37,new Set(near.map(CityPeople.kindOf)));p.color=SHIRTS[faces*7%11];p.bag=faces%5===2;
+ }
  function newFolk(p,to){
   for(let i=0;i<30;i++){
    const q=spot(to,i?260:420,1150);if(!q)return false;const side=rnd()<.5?-1:1,o=q.e.r.half+12,x=q.x-Math.sin(q.a)*o*side,y=q.y+Math.cos(q.a)*o*side;
    if(blocked(x,y,8)||waterDepth(x,y)>0)continue;
-   Object.assign(p,{x,y,a:q.a,goalA:q.a,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,rescued:false,noHelp:false,angryUntil:0,fleeUntil:0,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3,v:0,phone:null,restUntil:0,walk:{e:q.e,to:rnd()<.5?q.e.a:q.e.b,side}});return true;
+   Object.assign(p,{x,y,a:q.a,goalA:q.a,hp:100,downUntil:0,downAt:undefined,diedAt:undefined,rescued:false,noHelp:false,angryUntil:0,fleeUntil:0,hitUntil:0,nextHit:0,altitude:0,knockX:0,knockY:0,knockV:0,t:3,v:0,phone:null,restUntil:0,walk:{e:q.e,to:rnd()<.5?q.e.a:q.e.b,side}});newFace(p);return true;
   }
   return false;
  }
@@ -76,7 +82,7 @@ const Town=(()=>{
  function wake(p){
   awake=true;const colors=['#c1ccdf','#8d9aa5','#2f3a45','#d9d6cc','#a33b32','#3f5f86','#6d7a5c','#e7e1d6'];
   while(fleet.length<CARS){const i=fleet.length,c=newCar(0,0,0,colors[i%8],true);c.model=['compact','sedan','suv','compact','sedan','sport'][i%6];c.cruise=44+rnd()*26;fleet.push(c)}
-  while(folk.length<FOLK){const i=folk.length;folk.push({shy:i%3===0,pace:11+i%8,color:['#f2efe6','#5f9ea8','#e5a89d','#e6b46f','#9f9fcd','#c8595a','#47566b'][i%7],x:0,y:0,a:0,t:3,hp:100})}
+  while(folk.length<FOLK){const i=folk.length;folk.push({shy:i%3===0,pace:11+i%8,x:0,y:0,a:0,t:3,hp:100})}
   for(const c of fleet)if(!cars.includes(c)){for(let i=0;i<12;i++)if(place(c,p,160,1700)){cars.push(c);break}}
   for(const q of folk)if(!people.includes(q)&&newFolk(q,p))people.push(q);
  }

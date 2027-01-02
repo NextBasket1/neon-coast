@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert'),P=require(process.cwd()+'/dist/physics.js');
-const store=new Map();const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))},btoa,atob,escape,unescape,encodeURIComponent,decodeURIComponent,setTimeout,location:{reload(){}},console,assert,Math,Date,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),Lippe:require(process.cwd()+'/dist/lippe.js'),Lippe3D:require(process.cwd()+'/dist/lippe3d.js'),City3D:require(process.cwd()+'/dist/view3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),box);vm.runInContext('globalThis.CityGPU=globalThis.CityGPU||window.CityGPU',box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/town.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/life.js','utf8'),box);vm.runInContext('initProperties()',box);
+const store=new Map();const els={};const paint=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})}, {get:(o,k)=>o[k]||(o[k]=()=>{})});function el(id){return els[id]||(els[id]={style:{},classList:{add(){},remove(){},toggle(){}},getContext:()=>paint,querySelector:()=>({style:{}}),showModal(){this.open=true},close(){this.open=false},setPointerCapture(){},listeners:{},addEventListener(n,f){this.listeners[n]=f}})}const events={};const box={document:{body:el('body'),getElementById:el,addEventListener:(n,f)=>events[n]=f},innerWidth:800,innerHeight:400,devicePixelRatio:1,addEventListener:(n,f)=>events[n]=f,requestAnimationFrame:()=>{},localStorage:{getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,String(v))},btoa,atob,escape,unescape,encodeURIComponent,decodeURIComponent,setTimeout,location:{reload(){}},console,assert,Math,Date,window:{},VehiclePhysics:P,Shore:require(process.cwd()+'/dist/shore.js'),Cologne:require(process.cwd()+'/dist/cologne.js'),Lippe:require(process.cwd()+'/dist/lippe.js'),Lippe3D:require(process.cwd()+'/dist/lippe3d.js'),City3D:globalThis.City3D=require(process.cwd()+'/dist/view3d.js'),CityPeople:require(process.cwd()+'/dist/people3d.js'),RoadRouter:require(process.cwd()+'/dist/routing.js')};vm.createContext(box);vm.runInContext(fs.readFileSync('dist/gpu3d.js','utf8'),box);vm.runInContext('globalThis.CityGPU=globalThis.CityGPU||window.CityGPU',box);vm.runInContext(fs.readFileSync('dist/game.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/features.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/police.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/navigation.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/mobility.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/spectator.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/experience.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/town.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/jobs.js','utf8'),box);vm.runInContext(fs.readFileSync('dist/life.js','utf8'),box);vm.runInContext('initProperties()',box);
 const run=code=>vm.runInContext('{'+code+'}',box);
 run(`started=true;paused=false;health=100`);
 // Parked cars start off the lanes. Checked before traffic gets a chance to nudge them.
@@ -129,6 +129,28 @@ run(`
  assert.equal(shapes.size,14);
 `);
 console.log('PASS fourteen rooms');
+
+// Guests can be hit: the others run without leaving the room, and the fallen stay down.
+run(`
+ paused=false;driving=false;mission=null;ride=null;weaponIndex=0;firstPerson=true;thirdPerson=false;let stuck=0,all=0;
+ for(let i=0;i<14;i++){
+  furnishRoom(i,false);interior={name:'Test',index:i,type:i,returnX:900,returnY:900,returnAngle:0};interior.guests=seatGuests(i*977);let guests=interior.guests;
+  const kinds=guests.filter(g=>g.color!=='#f2f6f5').map(CityPeople.kindOf);assert.equal(new Set(kinds).size,kinds.length,'No twins in room '+i);
+  Object.assign(player,{x:150,y:215,altitude:0});heat=0;lookOffset=lookPitch=0;
+  // Every guest can be hit from some free spot of the room.
+  const spots=[];for(let x=45;x<260;x+=9)for(let y=20;y<250;y+=9)if(!roomBlocked(x,y,7))spots.push({x,y});
+  for(let n=0;n<guests.length;n++){let hit=false;for(const s of spots.filter(s=>distance(s,guests[n])<120)){interior.guests=seatGuests(i*977);const t=interior.guests[n];player.x=s.x;player.y=s.y;player.a=Math.atan2(t.y-s.y,t.x-s.x);nextShot=0;heat=0;fireCannon();if(t.hp<100){hit=heat>.5;break}}assert(hit,'Guest '+n+' can be hit in room '+i)}
+  interior.guests=guests=seatGuests(i*977);const g=guests[0];player.x=150;player.y=215;scareGuests();
+  hitGuest(g,200);assert(g.down&&g.downUntil===Infinity&&!g.sitting&&!roomBlocked(g.x,g.y,3),'Falls onto free floor in room '+i);
+  player.x=150;player.y=215;const at=[g.x,g.y];
+  for(let k=0;k<60*6;k++){clock+=1/60;tickGuests(1/60);for(const q of guests)assert(!roomBlocked(q.x,q.y,3),'Nobody runs into the furniture of room '+i)}
+  assert.deepEqual([g.x,g.y],at);for(const q of guests)if(!q.down){all++;if(distance(q,player)<25)stuck++}
+  for(let k=0;k<60*4;k++){clock+=1/60;tickGuests(1/60)}assert(guests.every(q=>q.down||!q.walking),'Calm again');
+  leaveRoom();assert.equal(visited.get(roomKey({x:900,y:900})).guests,guests,'The room is remembered');
+ }
+ assert(stuck<=all*.1,'People get away: '+stuck+'/'+all);heat=0;
+`);
+console.log('PASS guests can be hit indoors');
 
 // One shop per building: the same sign on every side, and a room that belongs to it.
 run(`

@@ -73,6 +73,8 @@ v61 ersetzt die zweite Insel durch das Zentrum von Bad Lippspringe im echten Ma�
 
 v62 gibt Bad Lippspringe echte Farben: Dächer, Gärten, Einfahrten und fast 5000 Bäume stammen aus freien Luftbildern, bekannte Wandfarben aus OpenStreetMap. An den Kreuzungen stehen Straßenschilder, die Karte zeigt Straßennamen und hat eine Nahansicht. Autos im Ort fahren runder und stehen nur noch halb so oft, Passanten drehen sich weicher.
 
+v63 gibt den Leuten in Bad Lippspringe verschiedene Gesichter und Kleidung und jedem Gebäude andere Gäste. In Gebäuden lassen sich jetzt auch Gäste und Personal treffen: Getroffene bleiben liegen, die anderen laufen weg, und die Fahndung steigt.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte

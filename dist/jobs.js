@@ -216,7 +216,7 @@ function enterHeist(){
  const bank=mission.type==='bank',a=activities[mission.type];
  interior={heist:true,name:mission.target.name,returnX:player.x,returnY:player.y,returnAngle:player.a,
   guards:(a.guards===3?[92,150,208]:a.guards===2?[122,178]:[150]).map(x=>({x,y:123,a:Math.PI/2,kind:'person',officer:true,color:'#30465c',heldWeapon:bank?weapons[1]:null,hp:a.guardHP||65,attackAt:clock+2,walking:false}))};
- if(bank)interior.guests=[[62,182,4],[238,178,9],[74,222,13]].map(([x,y,look])=>({x,y,look,a:-Math.PI/2+(x<150?.5:-.5),kind:'person',color:['#c8595a','#5f9ea8','#e6b46f'][look%3],walking:false,speechUntil:0}));
+ if(bank)interior.guests=[[62,182,4],[238,178,9],[74,222,13]].map(([x,y,look])=>({x,y,look,a:-Math.PI/2+(x<150?.5:-.5),kind:'person',color:['#c8595a','#5f9ea8','#e6b46f'][look%3],walking:false,speechUntil:0,hp:100,downUntil:0,hitUntil:0}));
  mission.stage='guards';thirdPerson=false;lookOffset=lookPitch=0;chaseYaw=null;
  Object.assign(player,{x:150,y:215,a:-Math.PI/2});keysClear();buildHeistRoom();
  toast('Sicherheit! Wachen mit FEUER außer Gefecht setzen.');

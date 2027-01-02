@@ -157,6 +157,11 @@
   const look=p.look||0,woman=root.City3D.outfit(look).woman;if(p.color==='#f2f6f5')return woman?'aerztin':'sanitaeter';
   return (woman?WOMEN:MEN)[Math.floor(root.City3D.noise(look+.5,41.3)*7)%7];
  }
+ // A number for somebody whose figure is not among those already close by.
+ function lookFor(seed,taken){
+  let look=seed;for(let i=0;i<90&&taken.has(kindOf({look}));i++)look++;
+  return look;
+ }
  // Seat, grips and pedals of a vehicle in centimetres, shared with the vehicle model.
  function rider(p,time){
   const type=p.vehicleType,base={x:p.x,y:p.y,a:p.a||0,altitude:p.altitude||0,own:p.own,appearance:p.appearance||root.City3D.defaultLook,walking:false};
@@ -228,6 +233,6 @@
   }
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);for(let i=4;i<7;i++){gl.disableVertexAttribArray(i);gl.vertexAttribDivisor(i,0);gl.vertexAttrib4f(i,0,0,0,0)}for(const i of [7,8,9])gl.disableVertexAttribArray(i);gl.vertexAttrib4f(7,0,0,0,0);
  }
- const api={load,collect,upload,draw,get ready(){return ready},reset(){ready=loading=false;load.turn=(load.turn||0)+1},setKinds(all){Object.assign(kinds,all)},pose,prepare,kindOf,rider,NAMES,CM,get rows(){return rows},WIDTH};
+ const api={load,collect,upload,draw,get ready(){return ready},reset(){ready=loading=false;load.turn=(load.turn||0)+1},setKinds(all){Object.assign(kinds,all)},pose,prepare,kindOf,lookFor,rider,NAMES,CM,get rows(){return rows},WIDTH};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CityPeople=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
