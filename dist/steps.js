@@ -6,24 +6,46 @@
  const VARIANTS=8,LENGTH=.34;
  // body: resonances [Hz, damping time, level], tap: contact noise [Hz, Q, decay, level],
  // roll: sole noise [Hz, Q, level], grit: tiny stones per second and level, edge: softness of the attack.
+ // hard: how much of the shoe is heard; soft ground swallows most of it.
+ // Chosen by ear: light, short taps that stay in the background.
  const grounds={
-  road:{body:[[92,.022,1],[178,.013,.5]],tap:[1150,.55,.013,.55],roll:[1900,.5,.13],grit:[420,.2],edge:.0016,top:5200},
-  stone:{body:[[118,.019,.9],[262,.011,.5]],tap:[1650,.6,.011,.62],roll:[2500,.5,.09],grit:[200,.15],edge:.001,top:6500},
-  wood:{body:[[104,.034,1],[212,.026,.6],[395,.014,.3]],tap:[820,.6,.012,.42],roll:[1200,.5,.06],grit:[0,0],edge:.0015,top:3600,room:.2},
-  carpet:{body:[[78,.026,1],[140,.016,.4]],tap:[520,.5,.02,.28],roll:[900,.5,.08],grit:[0,0],edge:.005,top:1900,room:.08},
-  grass:{body:[[72,.026,.75]],tap:[900,.5,.03,.2],roll:[3100,.45,.36],grit:[620,.17],edge:.007,top:6000},
-  sand:{body:[[66,.03,.6]],tap:[700,.5,.04,.3],roll:[1500,.4,.4],grit:[1500,.15],edge:.011,top:4200},
-  water:{body:[[88,.05,.35]],tap:[650,.5,.07,.5],roll:[1100,.5,.75],grit:[260,.5],edge:.016,top:3800,splash:true},
-  puddle:{body:[],tap:[2300,.5,.02,.35],roll:[3000,.5,.4],grit:[330,.4],edge:.003,top:7000,splash:true}
+  road:{hard:1,body:[[105,.01,.6]],tap:[850,.5,.008,.5],roll:[1300,.5,.03],grit:[170,.1],edge:.002,top:2800},
+  stone:{hard:1,body:[[150,.008,.5],[340,.006,.3]],tap:[1500,.6,.006,.6],roll:[1900,.5,.012],grit:[0,0],edge:.0012,top:4200},
+  wood:{hard:.9,body:[[128,.022,.9],[236,.016,.6],[410,.009,.25]],tap:[640,.6,.006,.3],roll:[800,.5,.008],grit:[0,0],edge:.0018,top:2000,room:.1},
+  carpet:{hard:.35,body:[[82,.013,.6]],tap:[380,.5,.012,.22],roll:[620,.5,.03],grit:[0,0],edge:.006,top:1000},
+  grass:{hard:.3,body:[[84,.012,.35]],tap:[1500,.5,.016,.2],roll:[2900,.5,.16],grit:[160,.08],edge:.006,top:5200},
+  sand:{hard:.22,body:[[70,.016,.35]],tap:[620,.5,.026,.25],roll:[1350,.45,.19],grit:[520,.09],edge:.011,top:3000},
+  water:{hard:.2,body:[[95,.02,.2]],tap:[620,.5,.045,.35],roll:[950,.5,.4],grit:[100,.3],edge:.013,top:3000,splash:true},
+  puddle:{hard:.2,body:[],tap:[1800,.5,.012,.3],roll:[2500,.5,.15],grit:[110,.2],edge:.004,top:4800,splash:true}
  };
+ // Factors on the ground: pitch and weight of the knock, colour, level and length
+ // of the tap, softness, brightness, scuffing, toe against heel and loudness.
+ // slap: the loose sole of a sandal hits the foot once more.
+ const shoes={
+  sneaker:{name:'Turnschuhe',pitch:1,weight:1,tap:.8,click:.8,long:1.1,edge:1.5,top:.85,scuff:1.2,toe:1,loud:1},
+  leather:{name:'Lederschuhe',pitch:1.35,weight:.9,tap:1.5,click:1.35,long:.8,edge:.7,top:1.5,scuff:.8,toe:1.35,loud:1.05},
+  boots:{name:'Stiefel',pitch:.66,weight:1.9,tap:.62,click:.95,long:1.5,edge:1,top:.9,scuff:1.7,toe:1.1,loud:1.3},
+  heels:{name:'Absätze',pitch:2.3,weight:.5,tap:2.7,click:1.9,long:.5,edge:.35,top:2.4,scuff:.25,toe:.55,loud:1},
+  flats:{name:'Ballerinas',pitch:1.2,weight:.32,tap:1.2,click:1.2,long:.55,edge:1,top:1.15,scuff:.5,toe:2,loud:.8},
+  sandals:{name:'Sandalen',pitch:.95,weight:.6,tap:1.25,click:1.15,long:1.2,edge:1,top:1.35,scuff:2,toe:.6,slap:.75,loud:1},
+  barefoot:{name:'Barfuß',pitch:.82,weight:.8,tap:.42,click:.9,long:1.9,edge:2.6,top:.45,scuff:1,toe:.8,loud:.75}
+ };
+ const blends=new Map();
+ function blend(kind,shoe){
+  const key=kind+shoe;let b=blends.get(key);if(b)return b;
+  const g=grounds[kind]||grounds.road,s=shoes[shoe]||shoes.sneaker,by=v=>v**g.hard;
+  b={...g,body:g.body.map(([f,d,a])=>[f*by(s.pitch),d,a*by(s.weight)]),tap:[g.tap[0]*by(s.tap),g.tap[1],g.tap[2]*by(s.long),g.tap[3]*by(s.click)],
+   roll:[g.roll[0],g.roll[1],g.roll[2]*by(s.scuff)],edge:g.edge*by(s.edge),top:g.top*by(s.top),toe:by(s.toe),slap:(s.slap||0)*(.25+.75*g.hard)};
+  blends.set(key,b);return b;
+ }
  function random(seed){let s=seed>>>0||1;return ()=>{s=s+0x6D2B79F5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
  function band(rate,f,q){
   const w=2*Math.PI*Math.min(f,rate*.45)/rate,a=Math.sin(w)/(2*q),n=1+a,b0=a/n,a1=-2*Math.cos(w)/n,a2=(1-a)/n;let x1=0,x2=0,y1=0,y2=0;
   return x=>{const y=b0*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
  }
  // run: shorter contact, heel and toe almost together and more weight on the ground.
- function render(kind,variant,rate=44100,run=false){
-  const g=grounds[kind]||grounds.road,rnd=random(7919*(variant+1)+kind.length*131+kind.charCodeAt(0)*17+(run?50021:0)),about=k=>1+(rnd()-.5)*2*k,size=Math.ceil(rate*LENGTH),out=new Float32Array(size),noise=()=>rnd()*2-1;
+ function render(kind,variant,rate=44100,run=false,shoe='sneaker'){
+  const g=blend(kind,shoe),rnd=random(7919*(variant+1)+kind.length*131+kind.charCodeAt(0)*17+(run?50021:0)+Object.keys(shoes).indexOf(shoe)*3571),about=k=>1+(rnd()-.5)*2*k,size=Math.ceil(rate*LENGTH),out=new Float32Array(size),noise=()=>rnd()*2-1;
   const contact=run?.1*about(.12):.17*about(.12);
   const hit=(at,level,bright)=>{
    const from=Math.floor(at*rate),modes=g.body.map(([f,decay,a])=>({f:band(rate,f*about(.13),1.6),decay:decay*about(.2),a:a*about(.2)})),tap=band(rate,g.tap[0]*bright*about(.16),g.tap[1]),fade=g.tap[2]*about(.25),loud=g.tap[3]*about(.2);
@@ -33,7 +55,8 @@
     out[i]+=level*soft*(v+tap(n)*Math.exp(-t/fade)*loud*2.2);
    }
   };
-  hit(.002,1,1);hit(.002+contact*(run?.42:.56)*about(.15),(run?.62:.4)*about(.25),1.25);
+  hit(.002,1,1);hit(.002+contact*(run?.42:.56)*about(.15),(run?.62:.4)*g.toe*about(.25),1.25);
+  if(g.slap)hit(.002+contact*(run?.95:.86)*about(.1),g.slap*about(.2),1.7);
   const sole=band(rate,g.roll[0]*about(.15),g.roll[1]),wash=band(rate,g.roll[0]*.45,.5),long=contact*(g.splash?1.5:1);let flutter=1,aim=1;
   for(let i=0;i<size;i++){
    const t=i/rate/long;if(t>1)break;if(i%Math.round(rate*.004)===0)aim=.35+rnd()*1.3;flutter+=(aim-flutter)*.02;
@@ -54,14 +77,14 @@
   return out;
  }
  const cache=new Map();let last=-1;
- function buffer(ac,kind,run){
-  let n=Math.floor(Math.random()*(VARIANTS-1));if(n>=last)n++;last=n;const key=kind+n+run;let b=cache.get(key);
-  if(!b){const data=render(kind,n,ac.sampleRate,run);b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);cache.set(key,b)}
+ function buffer(ac,kind,run,shoe){
+  let n=Math.floor(Math.random()*(VARIANTS-1));if(n>=last)n++;last=n;const key=kind+shoe+n+run;let b=cache.get(key);
+  if(!b){const data=render(kind,n,ac.sampleRate,run,shoe);b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);cache.set(key,b)}
   return b;
  }
- function play(ac,to,kind,{run=false,level=1,foot=0,at=ac.currentTime}={}){
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(ac,kind,run);s.playbackRate.value=(foot?1.025:.985)*(.95+Math.random()*.1);
-  g.gain.value=level*(.84+Math.random()*.3);s.connect(g);g.connect(to);s.start(at);
+ function play(ac,to,kind,{run=false,level=1,foot=0,shoe='sneaker',at=ac.currentTime}={}){
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(ac,kind,run,shoe);s.playbackRate.value=(foot?1.025:.985)*(.95+Math.random()*.1);
+  g.gain.value=level*(shoes[shoe]||shoes.sneaker).loud*(.84+Math.random()*.3);s.connect(g);g.connect(to);s.start(at);
  }
  // When does a foot land? At a sprint both feet together would rattle like a
  // drum roll, so then only one of them is heard, always the same one.
@@ -76,5 +99,8 @@
   if(Math.PI/state.rate<.24&&foot)return null;
   return {foot,late:Math.min(dt,(phase%Math.PI)/rate)};
  }
- const api={render,play,landing,grounds,VARIANTS};root.Steps=api;if(typeof module!=='undefined')module.exports=api;
+ // What the photographed people wear on their feet; everybody else has sneakers.
+ const worn={frau1:'leather',frau2:'heels',frau3:'flats',frau4:'boots',frau5:'heels',frau6:'flats',frau7:'heels',mann2:'leather',mann3:'leather',mann5:'leather',mann7:'leather',polizist:'boots'};
+ const shoeOf=name=>worn[name]||'sneaker';
+ const api={render,play,landing,grounds,shoes,shoeOf,VARIANTS};root.Steps=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

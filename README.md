@@ -65,6 +65,8 @@ v57 gibt Autos eine echte Federung an jedem Rad, sichtbare Unfallschäden und Pa
 
 v58 hat neue Laufgeräusche: Straße, Gehweg, Gras, Sand, Holz, Teppich und Wasser klingen verschieden, der Takt beim Rennen ist gleichmäßig, und auch in Gebäuden hört man die eigenen Schritte.
 
+v59 macht die Laufgeräusche leise und kurz. Jeder Untergrund klingt mit jeder Schuhart anders: Turnschuhe, Lederschuhe, Stiefel, Absätze, Ballerinas, Sandalen und barfuß. Die eigene Schuhart wählt man in der Pause beim Aussehen, Passanten klingen nach den Schuhen, die sie tragen.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte

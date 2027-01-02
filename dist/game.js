@@ -2,6 +2,7 @@
 let firstPerson=true,interior=null,lookOffset=0,lookPitch=0,shotUntil=0,nextShot=0;
 const defaultSkin={shirt:'#7bcdb1',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'};
 function validSkin(value){return Object.fromEntries(Object.entries(defaultSkin).map(([k,v])=>[k,typeof value?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(value[k])?value[k]:v]))}
+let playerShoe='sneaker';try{const s=localStorage.getItem('neon-coast-shoe');if(s&&Object.hasOwn(Steps.shoes,s))playerShoe=s}catch{}
 let playerSkin={...defaultSkin},cameraFov=74,lookSensitivity=1;
 try{playerSkin=validSkin(JSON.parse(localStorage.getItem('neon-coast-skin')));const saved=localStorage.getItem('neon-coast-fov');if(saved!==null&&Number.isFinite(+saved))cameraFov=Math.max(55,Math.min(115,+saved))}catch{}
 function cameraProjection(width){return width/(2*Math.tan(cameraFov*Math.PI/360))}

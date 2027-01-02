@@ -39,6 +39,12 @@ function saveSkin(){
 $('fovRange').oninput=()=>setCameraFov($('fovRange').value);
 $('fovReset').onclick=()=>setCameraFov(74);
 for(const [key,id] of Object.entries(skinFields))$(id).oninput=()=>{playerSkin={...playerSkin,[key]:$(id).value};saveSkin()};
+// The kind of shoe only changes the sound of the steps; three of them are played at once.
+$('shoeKind').innerHTML=Object.entries(Steps.shoes).map(([key,s])=>'<option value="'+key+'">'+s.name+'</option>').join('');$('shoeKind').value=playerShoe;
+$('shoeKind').onchange=()=>{
+ const shoe=$('shoeKind').value;if(!Object.hasOwn(Steps.shoes,shoe))return;playerShoe=shoe;try{localStorage.setItem('neon-coast-shoe',shoe)}catch{}
+ if(soundOn){startAudio();if(ac)for(let i=0;i<4;i++)Steps.play(ac,ac.destination,'road',{shoe,level:.16,foot:i&1,at:ac.currentTime+.08+i*.5})}
+};
 $('skinReset').onclick=()=>{playerSkin={...defaultSkin};saveSkin();refreshSkinEditor()};
 
 function setSensitivity(value,save=true){

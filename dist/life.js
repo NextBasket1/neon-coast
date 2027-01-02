@@ -114,11 +114,11 @@ const Life=(()=>{
  }
  // One footfall of somebody: the sounds themselves come from steps.js.
  function step(p,at,volume,foot){
-  if(!at||!nodes)return;const wading=!interior&&p===player&&waterLevel(p)>.05,kind=wading?'water':ground(p),{g,t}=voice(at,volume,.5),run=foot.run,level=foot.level??1;
+  if(!at||!nodes)return;const wading=!interior&&p===player&&waterLevel(p)>.05,kind=wading?'water':ground(p),{g,t}=voice(at,volume,.5),run=foot.run,level=foot.level??1,shoe=p===player?playerShoe:typeof CityPeople==='undefined'?'sneaker':Steps.shoeOf(CityPeople.kindOf(p));
   // Sounding a fixed moment after the landing keeps the rhythm even.
   const when=t+Math.max(0,.02-foot.late);
-  Steps.play(ac,g,kind,{run,level,foot:foot.foot,at:when});
-  if(wet>.4&&(kind==='road'||kind==='stone'))Steps.play(ac,g,'puddle',{run,level:level*.5*wet,foot:foot.foot,at:when+.004});
+  Steps.play(ac,g,kind,{run,shoe,level,foot:foot.foot,at:when});
+  if(wet>.4&&(kind==='road'||kind==='stone'))Steps.play(ac,g,'puddle',{run,shoe,level:level*.5*wet,foot:foot.foot,at:when+.004});
  }
  // Passing traffic: a few engines follow the nearest cars, pitched by their speed.
  const walkers=new WeakMap();let traffic=null,talkAt=0,hornAt=0;
@@ -157,7 +157,7 @@ const Life=(()=>{
    if(Math.abs(p.x-me.x)>110||Math.abs(p.y-me.y)>110||p.downUntil>clock||p.sitting||p.walking===false)continue;
    const run=p.angryUntil>clock||p.fleeUntil>clock||!!p.running,state=walkers.get(p)||{};walkers.set(p,state);
    const foot=Steps.landing(state,p.stepPhase??(clock*(run?12:5.6)+(p.x+p.y)*.016),clock);
-   if(!foot||heard>2||driving)continue;const at=ears(p.x,p.y,110);if(at){heard++;step(p,at,.15,{...foot,run})}
+   if(!foot||heard>2||driving)continue;const at=ears(p.x,p.y,110);if(at){heard++;step(p,at,.08,{...foot,run})}
   }
   // Now and then somebody nearby mumbles, coughs or calls out; frightened people shout.
   if(clock>talkAt){
@@ -199,14 +199,14 @@ const Life=(()=>{
   if(!driving&&!ride&&player.stepPhase!==undefined){
    const foot=Steps.landing(mine,player.stepPhase,clock);
    // Coming down from a jump puts both feet on the ground at once.
-   if(wasUp&&!up)for(const side of [0,1])step(player,ears(player.x,player.y),.3,{foot:side,late:-.03*side,run:true});
-   else if(foot&&!up&&player.paddling!==false)step(player,ears(player.x,player.y),.2,{...foot,run:mine.rate>9,level:clamp(.55+mine.rate/45,.6,1)});
+   if(wasUp&&!up)for(const side of [0,1])step(player,ears(player.x,player.y),.17,{foot:side,late:-.03*side,run:true});
+   else if(foot&&!up&&player.paddling!==false)step(player,ears(player.x,player.y),.11,{...foot,run:mine.rate>9,level:clamp(.55+mine.rate/45,.6,1)});
   }
   wasUp=up;
 
  }
  // --- Save game as text. Only known entries are read, and codes stay private.
- const keep=['neon-coast-v1','neon-coast-properties','neon-coast-skin','neon-coast-fov','neon-coast-graphics','neon-coast-sensitivity','neon-coast-light','neon-coast-car-paint','neon-coast-weather','neon-coast-race-coast-1'];
+ const keep=['neon-coast-v1','neon-coast-properties','neon-coast-skin','neon-coast-shoe','neon-coast-fov','neon-coast-graphics','neon-coast-sensitivity','neon-coast-light','neon-coast-car-paint','neon-coast-weather','neon-coast-race-coast-1'];
  const sum=s=>{let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36)};
  function exportSave(){
   save();const data={};for(const k of keep){const v=localStorage.getItem(k);if(v!==null)data[k]=v}
