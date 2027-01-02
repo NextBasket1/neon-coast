@@ -276,7 +276,7 @@
   if(model==='sedan'||model==='compact')for(const s of model==='sedan'?[-1,1]:[1]){disc(-1,s*6.4,S.lo+.7,.62,metal,.2);disc(-1,s*6.4,S.lo+.7,.42,'#0e1418',.26)}
  }
  function wheels(out,detail,model){
-  const high=detail==='high',z=WHEEL,r=WHEEL,n=high?40:detail?16:8,dish=({sport:3.6,suv:3.05,compact:3.05})[model]||3.3;
+  const first=out.length,high=detail==='high',z=WHEEL,r=WHEEL,n=high?40:detail?16:8,dish=({sport:3.6,suv:3.05,compact:3.05})[model]||3.3;
   for(const x of [-15,15])for(const s of [-1,1]){
    const outer=s*12.05,inner=s*8.1,ring=(q,y)=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*2/n;return [x+Math.cos(a)*q,y,z+Math.sin(a)*q]});
    const rows=high?[[dish,outer-s*.1,1.2],[dish+.45,outer,1.1],[r-.3,outer-s*.1,.75],[r-.05,outer-s*.45,.3],[r,outer-s*.9,0],[r,inner,0]]:[[dish,outer,1],[r,outer-s*.3,.5],[r,inner,0]];
@@ -297,6 +297,8 @@
    }
    face(out,ring(.82,outer+s*.16),'#71828a',.95);face(out,ring(.45,outer+s*.2),'#22292d',.9);
   }
+  // Everything here hangs on the suspension and not on the body.
+  for(let i=first;i<out.length;i++)out[i].wheel=true;
  }
  const carShape={van:[1.12,1.02,1.1],sport:[1.06,1.03,1.06],suv:[1.1,1.08,1.1],compact:[.83,.9,.83]};
  function carMesh(p,detail){

@@ -107,6 +107,22 @@
  layout(location=4) in vec4 placement;
  layout(location=5) in vec4 shape;
  layout(location=6) in vec4 paint;
+ // Cars only, see CarRig.row: body movement, wheel heights and six dents.
+ layout(location=10) in vec4 ride;layout(location=11) in vec4 wheels;layout(location=12) in vec4 bumps;layout(location=13) in vec4 flanks;
+ // Crushed sheet metal at a point of the body. w is how badly it is scratched there.
+ vec4 crush(vec3 p){
+  vec3 q=p;float L=24.*shape.y,W=11.6*shape.y,side=clamp(p.y/W,-1.,1.),s=.5+.5*side,t=p.x/L,front=mix(bumps.x,bumps.y,s),rear=mix(bumps.z,bumps.w,s);
+  float n=.5*sin(p.y*1.25+p.z*.9+flanks.z)+.5*sin(p.y*.6-p.z*1.5+flanks.z*2.3),m=sin(p.x*.9+p.z*1.3+flanks.z);
+  float f=smoothstep(.34,1.,t)*front,r=smoothstep(.4,1.,-t)*rear;
+  p.x-=f*(4.7+1.1*n)-r*(4.1+1.*n);
+  p.y-=side*(f+r)*.8;
+  float top=smoothstep(8.,12.,p.z);
+  p.z+=top*(1.-smoothstep(13.5,17.5,q.z))*(front*smoothstep(.34,.6,t)*(1.-smoothstep(.72,1.,t))*(2.6+.8*n)+rear*smoothstep(.5,.72,-t)*(1.-smoothstep(.8,1.,-t))*(1.3+.5*n));
+  p.z-=(1.-top)*(f+r)*(.8+.5*m);
+  float l=smoothstep(.35,1.,-side)*flanks.x,o=smoothstep(.35,1.,side)*flanks.y,mid=1.-smoothstep(.3,.95,abs(t));
+  p.y+=(l-o)*mid*(2.5+.55*m);
+  return vec4(p,clamp(max(f+r,(l+o)*mid)*(1.05+.35*n),0.,1.));
+ }
  // Photographed people: up to four bones move each point.
  layout(location=8) in vec4 boneId;layout(location=9) in vec4 boneWeight;uniform highp sampler2D bones;
  void skinRows(out vec4 a,out vec4 b,out vec4 c){
@@ -126,13 +142,23 @@
     p.x+=wave*reach*reach*1.18*shape.w;p.z+=wave*reach*1.05;
    }
    else p.xy+=shape.yz*(t*(.7+.3*t));
-  }else if(shape.x>2.5&&mat>8.5){
+  }else if(shape.x>2.5&&mat==9.){
    vec2 pivot=vec2(15.*sign(p.x),4.8);
    p.xz=(pivot+rotate2(shape.w)*(p.xz/shape.yz-pivot))*shape.yz;
   }
   if(shape.x>2.5&&mat!=9.){
-   float mass=smoothstep(3.,11.,p.z);
-   p.z+=mass*(paint.a*p.x*.033);
+   if(mat<31.){
+    if(flanks.w>.01)p=crush(p).xyz;
+    p.z+=ride.x+ride.y*p.x+ride.z*p.y;p.x-=ride.y*(p.z-5.);p.y-=ride.z*(p.z-5.);
+   }
+  }
+  if(shape.x>2.5&&(mat==9.||mat>31.)){
+   // Each wheel follows the road, the front ones steer, bent axles lean.
+   bool ahead=p.x>0.,right=p.y>0.;vec2 hub=vec2(ahead?15.:-15.,right?10.:-10.)*shape.y;
+   float bent=ahead?(right?bumps.y:bumps.x):(right?bumps.w:bumps.z),lean=smoothstep(.35,1.,bent)*.3*(right?1.:-1.);
+   if(ahead)p.xy=hub+rotate2(ride.w+lean*.4)*(p.xy-hub);
+   p.y-=lean*(p.z-4.8*shape.z);p.x-=(ahead?1.:-1.)*bent*1.1;
+   p.z+=ahead?(right?wheels.y:wheels.x):(right?wheels.w:wheels.z);
   }
   p.xy=rotate2(placement.w)*p.xy;
   return placement.xyz+p;
@@ -144,7 +170,7 @@
  uniform vec4 camera;uniform vec4 projection;uniform vec3 shadowCenter;
  out vec3 vWorld;out vec3 vNormal;out vec3 vColor;flat out float vKind;out vec3 vShadow;
  layout(location=7)in vec4 bodyPlace;out vec3 vBody;flat out float vOwner;
- out vec3 vLocal;flat out float vWear;flat out vec3 vCab;flat out vec4 vPhoto;
+ out vec3 vLocal;flat out float vWear;flat out vec3 vCab;flat out vec4 vPhoto;out vec2 vBruise;
 
  ${basis}
  ${instanceGL}
@@ -160,6 +186,16 @@
   }
  }
  // Cars tell the glass how high their roof is, where they point and who drives.
+ vBruise=vec2(0.);bool car=shape.x>2.5&&shape.x<8.5;
+ if(car&&flanks.w>.01&&material<31.&&material!=9.){
+  vec4 here=crush(position);float end=position.x>1.?max(bumps.x,bumps.y):max(bumps.z,bumps.w);vBruise=vec2(here.w,max(end*(abs(normal.x)>.35?1.:.45),position.y>0.?flanks.y:flanks.x));
+  if(dot(normal,normal)>.01){
+   vec3 a=normalize(abs(normal.z)<.9?cross(normal,vec3(0.,0.,1.)):cross(normal,vec3(1.,0.,0.))),b=cross(normal,a);
+   vec3 bent=cross(crush(position+a*.5).xyz-here.xyz,crush(position+b*.5).xyz-here.xyz);
+   vNormal=normalize(bent+normal*.0001);vNormal.xy=rotate2(placement.w)*vNormal.xy;
+  }
+ }
+ if(car&&material>31.&&position.x>0.)vNormal.xy=rotate2(ride.w)*vNormal.xy;
  vCab=shape.x>2.5?vec3(shape.y<.9?19.4:shape.y<1.03?19.7:shape.y<1.08?17.:shape.y<1.11?24.6:25.6,placement.w,shape.x-3.):vec3(0.);
  vLocal=position;vWear=fract(sin(dot(paint.rgb,vec3(41.3,27.1,63.7)))*437.5);
  vColor=material==8.?color*paint.rgb:color;
@@ -167,12 +203,15 @@
  if(shape.x>3.2&&material==7.&&color.b>color.r*1.6)vColor=color*(fract(elapsed*1.9+(position.y>0.?.5:0.))<.5?1.35:.42);
  if(shape.x>2.5&&material==7.&&color.r>color.g&&color.g<.82)
    vColor*=paint.a<-.22?vec3(1.52,1.06,1.02):vec3(.77,.48,.41);
+ // Smashed lamps stay dark.
+ bool lamp=car&&material==7.&&abs(position.x)>17.*shape.y&&position.z<14.,out1=lamp&&(position.x>0.?(position.y>0.?bumps.y:bumps.x):(position.y>0.?bumps.w:bumps.z))>.42;
+ if(out1)vColor=vec3(.07);
  vBody=bodyPlace.xyz/400.;vOwner=bodyPlace.w/400.;
- vKind=material;vPhoto=vec4(0.);if(shape.x>8.5){vBody=vec3(bodyPlace.x,1.-bodyPlace.y,0.);vPhoto=vec4(shape.z,shape.y,color.r,material);vOwner=-1.;vKind=material<.5?15.:material<1.5?13.:14.;vColor=vec3(1.);}vec3 p=pos-shadowCenter;vShadow=lightCoords(p)*${coarse?'vec3(.85,.85,.5)':'.5'}+.5;
+ vKind=out1?0.:material>31.?material-32.:material;vPhoto=vec4(0.);if(shape.x>8.5){vBody=vec3(bodyPlace.x,1.-bodyPlace.y,0.);vPhoto=vec4(shape.z,shape.y,color.r,material);vOwner=-1.;vKind=material<.5?15.:material<1.5?13.:14.;vColor=vec3(1.);}vec3 p=pos-shadowCenter;vShadow=lightCoords(p)*${coarse?'vec3(.85,.85,.5)':'.5'}+.5;
  }`;
  const fragment=`#version 300 es
  precision highp float;
- in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;in vec3 vBody;flat in float vOwner;
+ in vec3 vWorld;in vec3 vNormal;in vec3 vColor;flat in float vKind;in vec3 vShadow;in vec3 vLocal;flat in float vWear;flat in vec3 vCab;in vec3 vBody;in vec2 vBruise;flat in float vOwner;
  float vMaterial;uniform mediump sampler2DArray people;uniform highp sampler2D bones;flat in vec4 vPhoto;
  uniform vec4 camera;uniform sampler2D shadows,shadowsNear;uniform float nearShadow;uniform float detail;uniform float indoors;
  uniform vec3 sunlight;uniform sampler2D surface,city,signs;uniform vec2 rain;
@@ -496,6 +535,11 @@ ${coarse?'':`
   ${coarse?'':`if(strength>.01){vec3 sx=dFdx(vWorld),sy=dFdy(vWorld),r1=cross(sy,N),r2=cross(N,sx);float det=dot(sx,r1);N=normalize(abs(det)*N-strength*sign(det)*(dFdx(h)*r1+dFdy(h)*r2)+N*1e-9);}`}
   diffuse=max(0.,dot(N,L));
  }
+ // Scratched and bare metal where the body is crushed.
+ if(vBruise.x>.03&&vMaterial<12.){
+  float flake=texture(surface,vLocal.yz*.09+vWear).g*.6+texture(surface,vLocal.xz*.3+vWear).b*.4,bare=smoothstep(.72,.9,vBruise.x*.62+flake*.62);
+  base=mix(base*(1.-.3*vBruise.x),vec3(.36,.35,.34)*(.55+.7*flake),bare*.75);
+ }
  // Used paint: road spray behind the wheels and along the sills, dust on flat
  // panels and slightly uneven gloss. The amount differs from car to car.
  float dirt=0.;
@@ -595,6 +639,13 @@ ${coarse?'':`
    vec3 seen=cabin(vLocal+d*.1,d,mix(horizon,skyTint,.25)*.8,day);
    lit=seen*vec3(.78,.86,.86)*(1.-rim)+env*(.05+.6*rim)+sun*shade*day*pow(nh,260.)*1.2;
    lit=mix(lit,vec3(.3,.28,.25)*light*.5,.015+.09*vWear*texture(surface,vLocal.xz*.02+vWear).g);
+   if(vBruise.y>.3){
+    // Cracks run out from the blow and are crossed by rings.
+    vec2 q=abs(N.x)+N.z>abs(N.y)?vec2(vLocal.y+2.5-5.*vWear,vLocal.z-15.5+vLocal.x*.12):vec2(vLocal.x+1.-4.*vWear,vLocal.z-15.5);
+    float r=length(q),a=atan(q.y,q.x)*(2.2+vWear),w=.035+.03*r,ray=abs(fract(a+.12*sin(r*1.7))-.5),ring=abs(fract(r*.42+.25*sin(a*3.1))-.5);
+    float crack=max(1.-smoothstep(0.,w/max(r,.4)*1.6,ray),.7*(1.-smoothstep(0.,.045,ring))*step(r,7.))*smoothstep(.3,.55,vBruise.y)*(1.-smoothstep(5.+9.*vBruise.y,14.+9.*vBruise.y,r));
+    lit=mix(lit,vec3(.72,.8,.82)*(light*.6+.03),crack*.55);
+   }
   }`}else if(glass&&vWorld.z>.5){
    float rim=pow(1.-nv,3.);
    lit=lit*.52+env*(.16+.31*rim);
@@ -732,7 +783,7 @@ ${coarse?'':`
  function init(){
   if(failed)return false;if(gl)return !lost;
   try{canvas=document.createElement('canvas');gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl){failed=true;return false}
-   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;sceneKey='';root.CityPeople?.reset();models.clear();places=new WeakMap()});
+   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});canvas.addEventListener('webglcontextrestored',()=>{gl=null;lost=false;sceneKey='';root.CityPeople?.reset();root.Effects?.reset();models.clear();places=new WeakMap()});
    program=makeProgram(vertex,fragment);skyProgram=makeProgram(skyVertex,skyFragment);
    surfaceMap=makeMap(1,256,256,surfacePixels());cityMap=makeMap(2,GRID.w,GRID.h,null,true);signMap=makeMap(3,0,0,signAtlas());
    gl.useProgram(program);
@@ -1742,8 +1793,8 @@ ${coarse?'':`
  const route=s.routePoints||[];for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<.1)continue;const x=-(b.y-a.y)/len*2.5,y=(b.x-a.x)/len*2.5;face(o,[[a.x+x,a.y+y,.19],[b.x+x,b.y+y,.19],[b.x-x,b.y-y,.19],[a.x-x,a.y-y,.19]],'#5bc1df',7)}return s.pen?o:new Float32Array(o)}
  function bind(buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,STRIDE,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,STRIDE,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,1,gl.FLOAT,false,STRIDE,24);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,3,gl.FLOAT,false,STRIDE,28)}
  // One persistent GPU mesh per model and detail level. Both passes share the
- // same transforms. A frame uploads only 48 bytes per instance.
- const models=new Map();
+ // same transforms. A frame uploads only 112 bytes per instance.
+ const models=new Map(),ROW=28,calm=Array(16).fill(0),SLOTS=[4,5,6,10,11,12,13];
  function splitScene(s){
   const groups=new Map(),rest=[];
   const cs=Math.cos(s.yaw),sn=Math.sin(s.yaw),tan=Math.tan((s.fov||74)*Math.PI/360);
@@ -1764,8 +1815,8 @@ ${coarse?'':`
    if(auto){
     const [sx,sz]=p.medic?[1.12,1.1]:({sport:[1.06,1.06],suv:[1.1,1.1],compact:[.83,.83]})[model]||[1,1];
     const phase=p.wheelAngle??(Math.abs(p.speed||0)>.5?-(p.x*Math.cos(p.a||0)+p.y*Math.sin(p.a||0))/(4.8*sz):0);
-    data.push(p.ai||p.own||p.occupied||p.remote||(p.police||p.medic)&&!p.empty?p.police||p.medic?4.4:4:p.police||p.medic?3.4:3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0);
-   }else data.push(p.kind==='palm'?1:2,p.leanX||0,p.leanY||0,p.crown||1,1,1,1,1);
+    data.push(p.ai||p.own||p.occupied||p.remote||(p.police||p.medic)&&!p.empty?p.police||p.medic?4.4:4:p.police||p.medic?3.4:3,sx,sz,phase,...rgb(p.color||'#a6f5c5'),p.pitchLoad||0,...(root.CarRig?.row(p)||calm));
+   }else data.push(p.kind==='palm'?1:2,p.leanX||0,p.leanY||0,p.crown||1,1,1,1,1,...calm);
   }
   return {groups:[...groups.values()],rest};
  }
@@ -1778,7 +1829,7 @@ ${coarse?'':`
     ['#31556a','#386b80','#7599a5','#9bbdc5'].includes(c)?4:
     ['#fff3ce','#ef4e62','#ffb2b5','#56bbfa','#f4516e'].includes(c)?7:
     ['#adbdc5','#cadce1','#9aaeb5','#98aeb4','#a5bac1','#71828a','#8a9b9d'].includes(c)?5:0;
-   face(out,f.pts,mat===8?'#ffffff':c,mat,.84+Math.min(1.2,f.light)*.14,f.normals);
+   face(out,f.pts,mat===8?'#ffffff':c,f.wheel&&mat!==9?mat+32:mat,.84+Math.min(1.2,f.light)*.14,f.normals);
   }
   return new Float32Array(out);
  }
@@ -1799,12 +1850,10 @@ ${coarse?'':`
   for(const g of groups){
    const {mesh,instances,size}=g.buffers;bind(mesh);
    gl.bindBuffer(gl.ARRAY_BUFFER,instances);
-   for(let i=4;i<7;i++){
-    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,16*(i-4));gl.vertexAttribDivisor(i,1);
-   }
-   gl.drawArraysInstanced(gl.TRIANGLES,0,size,g.rows.length/12);
+   SLOTS.forEach((i,k)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,ROW*4,16*k);gl.vertexAttribDivisor(i,1)});
+   gl.drawArraysInstanced(gl.TRIANGLES,0,size,g.rows.length/ROW);
   }
-  for(let i=4;i<7;i++){gl.disableVertexAttribArray(i);gl.vertexAttribDivisor(i,0);gl.vertexAttrib4f(i,0,0,0,0)}
+  for(const i of SLOTS){gl.disableVertexAttribArray(i);gl.vertexAttribDivisor(i,0);gl.vertexAttrib4f(i,0,0,0,0)}
  }
  let cachedBoxes=[],cachedPools=[],cachedInside=null;
  const buildingRanges=[];
@@ -1870,7 +1919,9 @@ ${coarse?'':`
     gl.uniform4f(at(skyProgram,'projection'),2*proj/W,2*proj/H,1-2*horizon/H,s.intro?.054:.014);
     gl.uniform3f(at(skyProgram,'weather'),s.daylight??1,s.dusk??0,s.time||0);
     gl.drawArrays(gl.TRIANGLES,0,3);
-   }else{ctx.fillStyle='#415562';ctx.fillRect(0,0,W,H)}
+   }
+   if(!s.portrait)root.Effects?.draw(gl,s,{eye,projection:[2*proj/W,2*proj/H,1-2*horizon/H,0]});
+   if(s.inside){ctx.fillStyle='#415562';ctx.fillRect(0,0,W,H)}
    ctx.drawImage(canvas,0,0,W,H);
    // Preserve the multiplayer labels and opponent health without drawing through walls.
    for(const p of s.sprites){if(!p.remote&&!p.angry)continue;const dx=p.x-s.x,dy=p.y-s.y,d=dx*Math.cos(s.yaw)+dy*Math.sin(s.yaw);if(d<5||d>650)continue;const len=Math.hypot(dx,dy);if(s.boxes.some(b=>{const hit=root.City3D.rayBox(s.x,s.y,dx/len,dy/len,b);return hit&&hit.d<len-20}))continue;const k=proj/Math.max(d,110),x=W/2+(-dx*Math.sin(s.yaw)+dy*Math.cos(s.yaw))*proj/d,y=horizon+(eye-(p.kind==='car'?31:25)-(p.altitude||0))*proj/d;if(p.remote){ctx.font='bold '+Math.max(10,6*k)+'px Arial';ctx.textAlign='center';ctx.fillStyle='#14222ddd';ctx.fillRect(x-21*k,y-8*k,42*k,9*k);ctx.fillStyle='#fff3d8';ctx.fillText(p.name||'',x,y,42*k)}if(p.angry||p.remote){ctx.fillStyle='#172c38';ctx.fillRect(x-8*k,y,16*k,2*k);ctx.fillStyle='#e99a7c';ctx.fillRect(x-8*k,y,16*k*Math.max(0,p.remote?p.health:p.hp)/100,2*k)}}

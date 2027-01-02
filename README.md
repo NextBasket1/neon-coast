@@ -61,6 +61,8 @@ v55 zeigt echte Menschen: 14 Passanten, Polizei, Ärztin und Sanitäter als foto
 
 v56 gibt jedem Gebäude genau einen Laden: Auf allen Seiten hängt dasselbe Schild, und drinnen passt die Einrichtung dazu. Neu sind Restaurant, Hotellobby, Club, Buch- und Plattenladen, Optiker und Eisdiele.
 
+v57 gibt Autos eine echte Federung an jedem Rad, sichtbare Unfallschäden und Partikel: Die Karosserie neigt sich in Kurven und beim Bremsen, Blech verbeult an der getroffenen Stelle, Scheiben reißen, Lampen gehen aus. Dazu kommen Rauch, Funken, Splitter, Staub, Spritzwasser und Flammen. Die Werkstatt Torque repariert das Auto.
+
 Der veröffentlichte Spielserver läuft separat. Ein Commit auf GitHub ändert das Live-Spiel nicht automatisch. Die Konfiguration des produktiven Hostings, Zugangsdaten und Datenbankinhalte sind hier nicht enthalten.
 
 ## Fremde Inhalte

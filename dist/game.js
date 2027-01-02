@@ -195,7 +195,20 @@ function roadSound(){
  gain.gain.setTargetAtTime(rolling&&speed<.5?0:clock<nextShift?.017:throttle?.052:.029,t,.05);
 }
 function beep(freq=520){if(!soundOn||!ac)return;let o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=freq;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.2);o.start();o.stop(ac.currentTime+.21)}
-function burst(x,y,c,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:(rand()-.5)*140,vy:(rand()-.5)*140,t:.6+rand()*.5,c})}
+function burst(x,y,c,n=12){for(let i=0;i<n;i++)particles.push({x,y,vx:(rand()-.5)*140,vy:(rand()-.5)*140,t:.6+rand()*.5,c});if(typeof Effects!=='undefined')Effects.burst(x,y,(player.altitude||0)+20,c,n)}
+// Dents, flying parts and a jolt in the springs. (dx,dy) is the way the parts fly.
+function crash(c,x,y,speed,dx=0,dy=0){
+ if(typeof CarRig==='undefined')return;
+ const k=CarRig.hit(c,x,y,speed);if(!k)return;
+ if(c===car&&driving)shakeUntil=Math.max(shakeUntil,clock+.15+k*.6);
+ if(Math.hypot(c.x-player.x,c.y-player.y)<700||Math.hypot(c.x-car.x,c.y-car.y)<700)Effects.crash(x,y,k,c.color,dx,dy);
+}
+// Into a wall: the corners that are stuck take the blow.
+function wallCrash(c,x,y,speed){
+ const s=VehiclePhysics.spec(c),e=speed<0?-1:1,fx=Math.cos(c.a),fy=Math.sin(c.a),l=s.halfLength*e,w=s.halfWidth,stuck=[-w,w].filter(v=>vehiclePointBlocked(c,x+fx*l-fy*v,y+fy*l+fx*v));
+ const v=stuck.length===1?stuck[0]*.8:0;crash(c,c.x+fx*l-fy*v,c.y+fy*l+fx*v,speed*1.15,-fx*speed*.35,-fy*speed*.35);
+}
+let shakeUntil=0;
 const stops=[{x:720,y:740,name:'Old Town'},{x:1800,y:1100,name:'Palmenpark'},{x:2160,y:1815,name:'Ocean Drive'},{x:360,y:2170,name:'West Market'},{x:1440,y:380,name:'Neon Plaza'},{x:1080,y:1800,name:'Southside'},{x:1440,y:4050,name:'Bay City'},{x:3960,y:2160,name:'Neon Island'},{x:720,y:4860,name:'Hafen'}];
 function nextMission(){if(mission){toast('Erst den aktuellen Auftrag abschließen.');return}const index=missionCount%stops.length;mission={phase:'pickup',target:stops[index],dest:stops[(index+2)%stops.length],timer:110,limit:110,reward:500+missionCount*100};toast('Neuer Auftrag: Paket abholen. Folge dem gelben Marker.');beep()}
 function footPositionFree(x,y,except=null){if(blocked(x,y,8))return false;for(const list of [cars,cops])for(const c of list){if(c===except||(c.altitude||0)>10||Math.abs(c.x-x)>65||Math.abs(c.y-y)>65)continue;const fx=Math.cos(c.a),fy=Math.sin(c.a),dx=x-c.x,dy=y-c.y,s=VehiclePhysics.spec(c);if(Math.abs(dx*fx+dy*fy)<s.halfLength+8&&Math.abs(-dx*fy+dy*fx)<s.halfWidth+8)return false}return true}
@@ -224,7 +237,7 @@ function updateHUD(){document.body.classList.toggle('free-roam',!mission&&!inter
 }
 function vehicleBlocked(c,x,y,a=c.a){const fx=Math.cos(a),fy=Math.sin(a),s=VehiclePhysics.spec(c),l=s.halfLength,w=s.halfWidth;for(const [u,v]of [[0,0],[-l,-w],[-l,w],[l,-w],[l,w]])if(vehiclePointBlocked(c,x+fx*u-fy*v,y+fy*u+fx*v))return true;return false}
 function moveSlide(c,dt){c.slideX*=Math.exp(-5*dt);c.slideY*=Math.exp(-5*dt);const x=c.x+c.slideX*dt,y=c.y+c.slideY*dt;if(!vehicleBlocked(c,x,y)){c.x=x;c.y=y}else{c.slideX*=-.2;c.slideY*=-.2}}
-function moveVehicle(c,dt){const x=c.x+Math.cos(c.a)*c.speed*dt,y=c.y+Math.sin(c.a)*c.speed*dt;if(!vehicleBlocked(c,x,y)){c.x=x;c.y=y}else{c.speed*=-.15;if(cops.includes(c)&&!vehicleBlocked(c,c.x,c.y,c.a+Math.PI/2))c.a+=Math.PI/2}moveSlide(c,dt)}
+function moveVehicle(c,dt){const x=c.x+Math.cos(c.a)*c.speed*dt,y=c.y+Math.sin(c.a)*c.speed*dt;if(!vehicleBlocked(c,x,y)){c.x=x;c.y=y}else{if(Math.abs(c.speed)>35)wallCrash(c,x,y,c.speed);c.speed*=-.15;if(cops.includes(c)&&!vehicleBlocked(c,c.x,c.y,c.a+Math.PI/2))c.a+=Math.PI/2}moveSlide(c,dt)}
 function wrapTraffic(c,bodies){let x=c.x,y=c.y;if(c.dir==='h'){
  // The street at y 2160 continues over the bridge to the far end of the island.
  const end=Math.abs(y-BRIDGE.y)<45?4320:2160;
@@ -234,17 +247,18 @@ function wrapTraffic(c,bodies){let x=c.x,y=c.y;if(c.dir==='h'){
  const isle=x>3300,top=isle?1775:45,bottom=isle?2545:SIZE-45;
  if(y<top&&Math.sin(c.a)<0)y=bottom;
  if(y>bottom&&Math.sin(c.a)>0)y=top;
-}if(x===c.x&&y===c.y)return;const candidate={...c,x,y};if(!vehicleBlocked(c,x,y)&&!bodies.some(b=>b!==c&&VehiclePhysics.contact(candidate,b))){c.x=x;c.y=y}else c.speed=0}
+}if(x===c.x&&y===c.y)return;const candidate={...c,x,y};if(!vehicleBlocked(c,x,y)&&!bodies.some(b=>b!==c&&VehiclePhysics.contact(candidate,b))){c.x=x;c.y=y;if(typeof CarRig!=='undefined')CarRig.repair(c)}else c.speed=0}
 function resolveVehicles(bodies){
  for(let iteration=0;iteration<5;iteration++){let touched=false;for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){
   const a=bodies[i],b=bodies[j],n=VehiclePhysics.contact(a,b);if(!n)continue;touched=true;
   const correction=n.depth+.04,ma=VehiclePhysics.mass(a),mb=VehiclePhysics.mass(b);
   const shiftA=correction*mb/(ma+mb),shiftB=correction-shiftA;
+  const at=VehiclePhysics.contactPoint(a,b,n),va=VehiclePhysics.velocity(a),vb=VehiclePhysics.velocity(b);
   const oldSpeed=driving?Math.abs(car.speed):0,impact=VehiclePhysics.impulse(a,b,n);
   let ax=a.x-n.nx*shiftA,ay=a.y-n.ny*shiftA,bx=b.x+n.nx*shiftB,by=b.y+n.ny*shiftB;
   const afree=!vehicleBlocked(a,ax,ay),bfree=!vehicleBlocked(b,bx,by);
   if(afree&&bfree){a.x=ax;a.y=ay;b.x=bx;b.y=by}else if(afree&&!vehicleBlocked(a,a.x-n.nx*correction,a.y-n.ny*correction)){a.x-=n.nx*correction;a.y-=n.ny*correction}else if(bfree&&!vehicleBlocked(b,b.x+n.nx*correction,b.y+n.ny*correction)){b.x+=n.nx*correction;b.y+=n.ny*correction}
-  if(impact>25&&clock>Math.max(a.hitUntil,b.hitUntil)){a.hitUntil=b.hitUntil=clock+.3;burst((a.x+b.x)/2,(a.y+b.y)/2,'#ffd392',Math.min(18,Math.ceil(impact/9)));if(driving&&(a===car||b===car)){health-=Math.min(22,impact*.055);if(oldSpeed>45)heat=clamp(heat+.3,0,5);beep(90)}}
+  if(impact>25&&clock>Math.max(a.hitUntil,b.hitUntil)){a.hitUntil=b.hitUntil=clock+.3;{const vx=(va.x+vb.x)*.4,vy=(va.y+vb.y)*.4;crash(a,at.x,at.y,impact*2*mb/(ma+mb),vx,vy);crash(b,at.x,at.y,impact*2*ma/(ma+mb),vx,vy)}burst((a.x+b.x)/2,(a.y+b.y)/2,'#ffd392',Math.min(18,Math.ceil(impact/9)));if(driving&&(a===car||b===car)){health-=Math.min(22,impact*.055);if(oldSpeed>45)heat=clamp(heat+.3,0,5);beep(90)}}
  }
  if(!touched)break;
  }
@@ -570,9 +584,22 @@ jumpButton.onpointerdown=e=>{
 jumpButton.onclick=e=>{if(e.detail===0)jump()};
 function update(dt){
  if(typeof Spectator!=='undefined'&&Spectator.active){
-  tickPeers();Spectator.update(dt,()=>{const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++)updateStep(dt/n)});updateHUD();return;
+  tickPeers();Spectator.update(dt,()=>{const n=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<n;i++)updateStep(dt/n)});trails(dt);updateHUD();return;
  }
- tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();if(typeof Life!=='undefined')Life.tick(dt);updateHUD();if(typeof Life!=='undefined')Life.hud()}
+ tickPeers();tickNavigation();const steps=Math.max(1,Math.ceil(dt/.008));for(let i=0;i<steps&&!paused;i++)updateStep(dt/steps);trails(dt);waterStep();if(started&&!paused&&!driving&&!onlineKnocked&&!swimming()&&(keys.f||touch.fire))fireCannon();if(typeof Life!=='undefined')Life.tick(dt);updateHUD();if(typeof Life!=='undefined')Life.hud()}
+// Smoke, dust, spray and flames of the vehicles nearby, once per frame.
+const SAND=[.79,.7,.52],LAWN=[.47,.43,.28];
+function trails(dt){
+ if(typeof Effects==='undefined'||paused)return;
+ Effects.setDetail(typeof graphicsDetail==='number'?graphicsDetail:1,!!window.matchMedia?.('(pointer: coarse)').matches);Effects.setRoom(!!interior);Effects.tick(dt,interior?undefined:City3D.kerbHeight);
+ if(interior)return;
+ const wet=typeof Life!=='undefined'?Life.wet:0,gas=keys.ArrowUp||keys.w||touch.gas,brake=keys.ArrowDown||keys.s||touch.brake,eye=typeof Spectator!=='undefined'&&Spectator.active?Spectator.view():driving?car:player;
+ for(const list of [cars,cops])for(const c of list){
+  if(Math.abs(c.x-eye.x)>430||Math.abs(c.y-eye.y)>430||c.vehicleType&&!['car','motorcycle'].includes(c.vehicleType))continue;
+  const own=c===car&&driving;
+  Effects.car(c,dt,{brake:own&&brake&&c.speed>0,boost:own&&gas&&(keys[' ']||touch.boost),wet,soil:softGround(c.x,c.y)?c.x>2200?SAND:LAWN:null});
+ }
+}
 // Accumulate stride by distance so a slow walk and a sprint share planted feet.
 function stepPose(p,x,y,running){
  const dx=p.x-x,dy=p.y-y,d=Math.hypot(dx,dy);
@@ -587,13 +614,14 @@ function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(d
  if(driving){if(!up&&touch.gas)gas=Number(touch.gas);if(!down&&touch.brake)brake=Number(touch.brake);if(Math.abs(touch.y)>.2&&!touch.gas&&!touch.brake){gas=touch.y<0?Math.abs(touch.y):0;brake=touch.y>0?touch.y:0}const spec=VehiclePhysics.spec(car);updateAltitude(car,dt);let boost=(keys[' ']||touch.boost)&&gas;car.speed+=(gas*spec.accel*(boost?1.65:1)-brake*(spec.accel+55))*dt;car.speed*=Math.exp(-(gas||brake?.30:1.5)*dt);car.speed=clamp(car.speed,-spec.reverse,boost?spec.boost:spec.max);const previousAngle=car.a;car.a+=clamp(steer,-1,1)*spec.turn*dt*(car.vehicleType==='helicopter'?1:clamp(car.speed/65,-1,1));if(vehicleBlocked(car,car.x,car.y))car.a=previousAngle;if(!firstPerson)lookOffset=angle(lookOffset+previousAngle-car.a);const nx=car.x+Math.cos(car.a)*car.speed*dt,ny=car.y+Math.sin(car.a)*car.speed*dt;if(!vehicleBlocked(car,nx,ny)){car.x=nx;car.y=ny}else if(car.vehicleType==='helicopter'&&car.altitude>3&&!offLand(nx,ny)){
  // Clear the roof instead of bouncing off an invisible wall in the air.
  car.speed*=Math.exp(-3.5*dt);const higher=car.altitude+58*dt;if(higher<=CEILING&&!vehicleBlocked({...car,altitude:higher},car.x,car.y))car.altitude=higher;
- }else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90)}car.speed*=-.28}
+ }else{if(Math.abs(car.speed)>35){health-=Math.abs(car.speed)*.035;heat=clamp(heat+.18,0,5);burst(car.x,car.y,'#ffd58b');beep(90);wallCrash(car,nx,ny,car.speed)}car.speed*=-.28}
  if(boost&&['car','motorcycle'].includes(car.vehicleType)&&rand()>.5)burst(car.x-Math.cos(car.a)*24,car.y-Math.sin(car.a)*24,'#92ddff',2);
  }else{const px=player.x,py=player.y;let dx=(right?1:0)-(left?1:0)+touch.x,dy=(down?1:0)-(up?1:0)+touch.y;
  if(firstPerson){moveFirstPerson(dt);dx=dy=0}
  const n=Math.hypot(dx,dy);if(n>.1){dx/=Math.max(1,n);dy/=Math.max(1,n);if(!footBarrier(player.x+dx*footSpeed(90)*dt,player.y,7))player.x+=dx*footSpeed(90)*dt;if(!footBarrier(player.x,player.y+dy*footSpeed(90)*dt,7))player.y+=dy*footSpeed(90)*dt}player.paddling=Math.hypot(player.x-px,player.y-py)>.0001;if(player.paddling)player.strokeYaw=Math.atan2(player.y-py,player.x-px);stepPose(player,px,py,true);car.speed*=Math.exp(-2*dt)}
  const bodies=[...cars,...cops];
  for(const body of bodies){
+  if(typeof CarRig!=='undefined'&&Math.abs(body.x-target.x)<620&&Math.abs(body.y-target.y)<620)CarRig.step(body,dt,City3D.kerbHeight,body===car&&driving?clamp(steer,-1,1):null);
   if(!body.vehicleType||body.vehicleType==='car'){
    const acceleration=(body.speed-(body.lastRoadSpeed??body.speed))/dt;
    body.lastRoadSpeed=body.speed;
@@ -632,7 +660,7 @@ function updateStep(dt){clock+=dt;if(typeof settleLook==='function')settleLook(d
  if(!driving){landOnCars(bodies);for(const c of bodies)if(c.ai&&vehiclePersonImpact(c,player)&&clock>=(player.impactUntil||0)){health-=Math.min(60,Math.abs(c.speed)*.45);player.impactUntil=clock+1.5;break}pushPersonOut(player,bodies)}else if(pvpEnabled&&lobby){const target=remotePlayers.find(p=>p.pvp&&!p.driving&&!p.down&&!p.protected&&vehiclePersonImpact(car,p));if(target&&clock>=(car.ramUntil||0)){car.ramUntil=clock+1.2;onlineAction("ram",{target:target.id,speed:car.speed})}}
 
  if(mission?.type)tickJob(dt,target);else if(mission){mission.timer-=dt;if(mission.timer<=0){toast('Zeit abgelaufen. Versuch einen neuen Auftrag.');mission=null}else if((!driving||(car.altitude||0)<8)&&distance(target,mission.target)<60&&(!driving||Math.abs(car.speed)<65)){if(mission.phase==='pickup'){mission.phase='deliver';mission.target=mission.dest;toast('Paket an Bord! Jetzt zum nächsten Marker.');beep(700)}else{cash+=mission.reward;missionCount++;toast('Auftrag geschafft! + $ '+mission.reward);burst(target.x,target.y,'#a6f5c5',35);mission=null;if(!lobby)health=Math.min(100,health+20);save();beep(1000)}}}
- if(health<=0&&!lobby){if(policeDuel)finishPoliceFight('loss');resetPoliceFight(true);health=100;heat=0;cops.length=0;cash=Math.max(0,cash-200);car.altitude=0;car.x=1080;car.y=1260;car.a=-Math.PI/2;car.omega=car.slideX=car.slideY=car.speed=0;driving=true;mission=null;toast('Zurück in der Werkstatt. Reparatur: $ 200');save()}
+ if(health<=0&&!lobby){if(policeDuel)finishPoliceFight('loss');resetPoliceFight(true);health=100;heat=0;cops.length=0;cash=Math.max(0,cash-200);car.altitude=0;car.x=1080;car.y=1260;car.a=-Math.PI/2;car.omega=car.slideX=car.slideY=car.speed=0;if(typeof CarRig!=='undefined')CarRig.repair(car);driving=true;mission=null;toast('Zurück in der Werkstatt. Reparatur: $ 200');save()}
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t<=0)particles.splice(i,1)}
  cam.x+=(target.x-cam.x)*(1-Math.exp(-5*dt));cam.y+=(target.y-cam.y)*(1-Math.exp(-5*dt));
 }
