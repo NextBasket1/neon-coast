@@ -69,6 +69,8 @@
 .skinLayout{display:grid;grid-template-columns:minmax(80px,1fr) minmax(120px,1fr);gap:12px;align-items:center}
 #skinPreview{width:100%;height:auto;border-radius:12px;display:block}
 .skinColors label{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#c1d9d8;font-size:14px;margin:5px 0}
+.skinColors .shoeKind{flex-direction:column;align-items:stretch;gap:3px}
+.skinColors select{width:100%;height:34px;padding:2px 4px;font-size:14px;color:#e9f5f3;background:#203d49;border:1px solid #ffffff40;border-radius:7px;touch-action:manipulation!important}
 .skinColors input{width:48px;height:30px;padding:2px;background:#203d49;border:1px solid #ffffff40;border-radius:7px;touch-action:manipulation!important}
 
 /* The menu is independent of the primary movement controls. */
@@ -341,11 +343,11 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
 
 /* Portrait phones: keep the action button above stick and fire button. */
 @media(orientation:portrait) and (max-width:600px){#raidAction{bottom:max(188px,calc(env(safe-area-inset-bottom) + 178px));max-width:70vw}}
-</style><title>GTA auf Wish bestellt · von Enno und Maxim</title></head><body class="at-title"><canvas id="game" aria-label="Neon Coast Spielwelt"></canvas><div id="hud"><div class="logo"><span id="district">Neon Coast</span><time id="cityClock">16:00</time><small id="gameVersion">v58</small></div><div class="stats"><div id="wanted">☆☆☆☆☆</div><div class="money" id="money">$ 0</div><div class="health"><i id="health"></i></div></div></div><div id="objective"><span id="missionLabel">FREIE FAHRT</span><strong id="missionTitle">Die Stadt gehört dir.</strong><p id="missionDetail">Steig ein und erkunde die Küste.</p><div id="missionProgress"></div></div><canvas id="map" role="button" tabindex="0" title="Karte öffnen" width="312" height="312" aria-label="Minikarte"></canvas><div id="speed"><b id="kmh">0</b><span>KM/H</span></div><div id="actions" class="menu-collapsed"><button id="menuToggle" class="pill" aria-expanded="false" aria-controls="actions">Menü öffnen</button><button id="pause" aria-label="Spiel pausieren">Ⅱ</button><button id="mission" class="pill">Jobs &amp; Raub</button><button id="view" class="pill">Ansicht von oben</button><button id="building" class="pill" disabled>Gebäude betreten</button><button id="property" class="pill">Immobilien</button><button id="online" class="pill">Multiplayer</button><button id="mapOpen" class="pill">Karte &amp; Freunde</button><button id="heal" class="pill">Heilen</button><button id="vehiclePicker" class="pill">Fahrzeuge</button><button id="weapon" class="pill" aria-label="Waffe wechseln">Waffe: Kanone ↻</button></div><div id="routeStatus" hidden></div><div id="duelBanner" hidden><strong id="duelTitle">FIGHT</strong><span id="duelHint"></span><div><i id="duelHealth"></i></div></div><div id="toast" role="status"></div><div id="stick"><i></i><span>LENKEN</span></div><div id="pedals"><button id="brake">BREMSE</button><button id="gas">GAS</button></div><button id="enter" class="pill">Aussteigen</button><button id="raidAction" hidden>Betreten</button><button id="jump" class="pill">SPRINGEN</button><button id="boost">NITRO</button><div id="flight" hidden><span id="altitude">0 m</span><button id="rise">STEIGEN</button><button id="descend">SINKEN</button></div><div id="crosshair" aria-hidden="true">+</div><div id="lookHint">Zum Umsehen in alle Richtungen wischen</div><button id="fight" disabled>SCHLAGEN</button><div id="desktopHint"><kbd>WASD</kbd> Bewegen &nbsp; <kbd>E</kbd> Ein- und aussteigen &nbsp; <kbd>V</kbd> Kamera &nbsp; <kbd>M</kbd> Jobs &nbsp; <kbd>B</kbd> Vollbild &nbsp; <kbd>P</kbd> Pause</div><div id="overlay">
+</style><title>GTA auf Wish bestellt · von Enno und Maxim</title></head><body class="at-title"><canvas id="game" aria-label="Neon Coast Spielwelt"></canvas><div id="hud"><div class="logo"><span id="district">Neon Coast</span><time id="cityClock">16:00</time><small id="gameVersion">v59</small></div><div class="stats"><div id="wanted">☆☆☆☆☆</div><div class="money" id="money">$ 0</div><div class="health"><i id="health"></i></div></div></div><div id="objective"><span id="missionLabel">FREIE FAHRT</span><strong id="missionTitle">Die Stadt gehört dir.</strong><p id="missionDetail">Steig ein und erkunde die Küste.</p><div id="missionProgress"></div></div><canvas id="map" role="button" tabindex="0" title="Karte öffnen" width="312" height="312" aria-label="Minikarte"></canvas><div id="speed"><b id="kmh">0</b><span>KM/H</span></div><div id="actions" class="menu-collapsed"><button id="menuToggle" class="pill" aria-expanded="false" aria-controls="actions">Menü öffnen</button><button id="pause" aria-label="Spiel pausieren">Ⅱ</button><button id="mission" class="pill">Jobs &amp; Raub</button><button id="view" class="pill">Ansicht von oben</button><button id="building" class="pill" disabled>Gebäude betreten</button><button id="property" class="pill">Immobilien</button><button id="online" class="pill">Multiplayer</button><button id="mapOpen" class="pill">Karte &amp; Freunde</button><button id="heal" class="pill">Heilen</button><button id="vehiclePicker" class="pill">Fahrzeuge</button><button id="weapon" class="pill" aria-label="Waffe wechseln">Waffe: Kanone ↻</button></div><div id="routeStatus" hidden></div><div id="duelBanner" hidden><strong id="duelTitle">FIGHT</strong><span id="duelHint"></span><div><i id="duelHealth"></i></div></div><div id="toast" role="status"></div><div id="stick"><i></i><span>LENKEN</span></div><div id="pedals"><button id="brake">BREMSE</button><button id="gas">GAS</button></div><button id="enter" class="pill">Aussteigen</button><button id="raidAction" hidden>Betreten</button><button id="jump" class="pill">SPRINGEN</button><button id="boost">NITRO</button><div id="flight" hidden><span id="altitude">0 m</span><button id="rise">STEIGEN</button><button id="descend">SINKEN</button></div><div id="crosshair" aria-hidden="true">+</div><div id="lookHint">Zum Umsehen in alle Richtungen wischen</div><button id="fight" disabled>SCHLAGEN</button><div id="desktopHint"><kbd>WASD</kbd> Bewegen &nbsp; <kbd>E</kbd> Ein- und aussteigen &nbsp; <kbd>V</kbd> Kamera &nbsp; <kbd>M</kbd> Jobs &nbsp; <kbd>B</kbd> Vollbild &nbsp; <kbd>P</kbd> Pause</div><div id="overlay">
 <div class="seaBrand"><svg viewBox="0 0 42 36" width="38" height="32" fill="currentColor" aria-hidden="true"><path d="M3 19a18 18 0 0 1 36 0H3ZM3 22h36l-2 3H5zm4 6h28l-4 3H11zm7 5h14l-7 2z"/></svg>NEON COAST</div>
 <div class="splash"><h1><span>GTA</span><em>auf Wish bestellt</em></h1>
 <div class="startButtons"><button id="play" disabled>Ab in die Stadt</button><button id="startHelp" aria-label="Steuerung anzeigen">?</button><button id="startFullscreen" hidden>Vollbild</button></div></div>
-<div class="seaByline">Von Enno und Maxim</div><div class="seaVersion">v58</div>
+<div class="seaByline">Von Enno und Maxim</div><div class="seaVersion">v59</div>
 </div>
 <dialog id="helpDialog" class="gamePanel"><header><h2>Steuerung</h2><button id="helpClose">Schließen</button></header>
 <p>Im Menü findest du Jobs, Fahrzeuge und Multiplayer. Unter Pause kannst du Grafik, Kamera und Skin ändern.</p>
@@ -371,7 +373,7 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
 <p>Geh zu Fuß hinein, überwinde die Wachen und öffne Kasse oder Tresor mit dem Code. Das Geld gehört dir sofort beim Einsammeln. Danach kannst du frei fliehen. Die Bank kannst du auch direkt an ihrer Tür betreten.</p></div>
 <div id="jobActive" hidden><p id="jobSummary"></p><button id="jobGPS">Route anzeigen</button><button id="jobCancel">Auftrag abbrechen</button></div></dialog>
 <dialog id="vaultPanel" class="gamePanel"><header><h2 id="vaultTitle"></h2><button id="vaultCancel">Abbrechen</button></header><p id="vaultHint" role="status"></p><div id="vaultCode"></div><div class="symbolKeys"><button id="symbol0" aria-label="Raute">◆</button><button id="symbol1" aria-label="Kreis">●</button><button id="symbol2" aria-label="Dreieck">▲</button><button id="symbol3" aria-label="Stern">★</button></div></dialog>
-<dialog id="pauseDialog"><h2>Pause <small id="pauseVersion">v58</small></h2><button id="resume">Weiterspielen</button><button id="fullscreen" hidden>Vollbild</button><button id="sound">Ton einschalten</button><button id="reset">Zurück zur Werkstatt</button><button id="pauseHelp">Steuerung</button><button id="saveMove">Spielstand mitnehmen</button><label class="qualityLabel" for="lightMode">Tageszeit</label><select id="lightMode"><option value="auto">Automatisch · Tag und Nacht</option><option value="day">Mittag</option><option value="sunset">Sonnenuntergang</option><option value="night">Nacht</option></select><label class="qualityLabel" for="weatherMode">Wetter</label><select id="weatherMode"><option value="auto">Automatisch</option><option value="dry">Trocken</option><option value="rain">Regen</option></select><label class="qualityLabel" for="graphicsQuality">Grafik</label><select id="graphicsQuality"><option value="auto">Automatisch</option><option value="high">Hohe Details</option><option value="smooth">Flüssiger spielen</option></select><p id="graphicsInfo">Entfernte Details passen sich an dein Gerät an.</p><section class="fovSetting"><label class="qualityLabel" for="fovRange">Sichtfeld (FOV) <output id="fovValue">74°</output></label><input id="fovRange" type="range" min="55" max="115" step="1" value="74"><div class="fovEnds"><span>55° · Eng</span><span>115° · Weit</span></div><button id="fovReset" type="button" class="settingSecondary">Standard (74°)</button></section><section class="fovSetting"><label class="qualityLabel" for="sensRange">Kamera-Empfindlichkeit <output id="sensValue">100 %</output></label><input id="sensRange" type="range" min="25" max="250" step="5" value="100"><div class="fovEnds"><span>25 % · Langsam</span><span>250 % · Schnell</span></div><button id="sensReset" type="button" class="settingSecondary">Standard (100 %)</button></section><section id="skinEditor"><h2>Skin-Editor</h2><div class="skinLayout"><canvas id="skinPreview" width="160" height="188" aria-label="Vorschau deiner Spielfigur"></canvas><div class="skinColors"><label>Oberteil<input id="skinShirt" type="color" value="#7bcdb1"></label><label>Hautfarbe<input id="skinSkin" type="color" value="#d7aa82"></label><label>Haare<input id="skinHair" type="color" value="#45372e"></label><label>Hose<input id="skinPants" type="color" value="#283e55"></label><label>Schuhe<input id="skinShoes" type="color" value="#172a36"></label></div></div><button id="skinReset" type="button" class="settingSecondary">Standard-Skin</button><p>Dein Skin wird gespeichert und in der Lobby für Freunde sichtbar.</p></section><p>WASD: bewegen · E: Fahrzeug<br>Leertaste: Springen / Nitro im Fahrzeug · F halten: Feuer · Q: Waffe wechseln · R: Gebäude · V: Ansicht · M: Auftrag</p></dialog><dialog id="propertyDialog" class="gamePanel"><header><h2>Immobilien</h2><button id="propertyClose">Schließen</button></header><p id="propertyBalance"></p><div id="propertyList"></div></dialog><dialog id="lobbyDialog" class="gamePanel"><header><h2>Multiplayer</h2><button id="lobbyClose">Schließen</button></header><p id="lobbyStatus"></p><p id="directNotice" hidden>Ihr verbindet euch direkt miteinander. Die Lobby läuft im Browser der Person, die sie erstellt hat, und endet, wenn diese die Seite schließt. Dabei sehen die Geräte gegenseitig ihre Internetadresse (IP). Spiel deshalb nur mit Leuten, die du kennst.</p><div id="lobbyStart"><label>Dein Spielername<input id="playerName" maxlength="18" placeholder="Spieler" value="Spieler"></label><button id="createLobby">Lobby erstellen</button><label>Lobbycode<input id="joinCode" maxlength="6" placeholder="ABC123" autocapitalize="characters"></label><button id="joinLobby">Beitreten</button></div><div id="lobbyActive" hidden><label class="combatConsent"><input type="checkbox" id="pvpToggle"> Kämpfe mit Freunden zulassen</label><p>Beide Spieler müssen Kämpfe einschalten. Zu Fuß kämpfen oder mit Fahrzeugen zusammenstoßen; mit Q oder „Waffe“ zwischen Waffen und Fäusten wechseln. Nach K. o. startest du mit 5 Sekunden Schutz neu.</p><button id="openComms">Chat &amp; Sprache</button><div id="lobbyCode"></div><button id="copyLobby">Code kopieren</button><button id="leaveLobby">Lobby verlassen</button><p>Teile den Code mit deinen Freunden. Bis zu 8 Spieler können gemeinsam durch die Stadt fahren.</p></div></dialog><dialog id="vehicleDialog" class="gamePanel"><header><h2>Dein Fahrzeug</h2><button id="vehiclesClose">Schließen</button></header><div id="paintRow" role="group" aria-label="Autolack"><b>Autolack</b></div><p id="vehicleNotice" role="status"></p><div id="vehicleOptions"><button id="get-car">Auron · Executive<small>Limousine · ausgewogen</small></button><button id="get-model-sport">Veloce · GT<small>Supersportwagen · Keilform, breit und flach</small></button><button id="get-model-suv">Nord · Trail<small>SUV · größer und ruhiger</small></button><button id="get-model-compact">Riva · City<small>Kompaktwagen · klein und wendig</small></button><button id="get-skateboard">Skateboard<small>Wendig und gemütlich</small></button><button id="get-bicycle">Fahrrad<small>Mit eigener Fahrerfigur</small></button><button id="get-motorcycle">Motorrad<small>Schnell und schmal</small></button><button id="get-helicopter">Helikopter<small>Steigen, fliegen, auf freier Straße landen</small></button></div></dialog><dialog id="mapDialog" class="gamePanel"><header><h2>Karte &amp; Freunde</h2><button id="mapClose">Schließen</button></header><div class="mapLayout"><canvas id="worldMap" width="600" height="600" aria-label="Stadtkarte: zum Setzen eines Ziels antippen"></canvas><section><p id="mapMessage">Tippe auf die Karte.</p><div class="mapButtons"><button id="mapGo" disabled>Route starten</button><button id="mapClear">Route löschen</button><button id="mapMission">Zum Auftrag</button></div><h3>Freunde in deiner Lobby</h3><div id="mapFriends"></div><p class="mapLegend">Weiß: du · Blau: Route · Gelb: Ziel<br>Teleportieren setzt dich an einen freien Platz neben deinem Freund.</p></section></div></dialog><div id="commBar" hidden><button id="chatToggle">Chat</button><button id="micToggle" hidden>Mikro aus</button><button id="talkKey" hidden>Halten</button></div>
+<dialog id="pauseDialog"><h2>Pause <small id="pauseVersion">v59</small></h2><button id="resume">Weiterspielen</button><button id="fullscreen" hidden>Vollbild</button><button id="sound">Ton einschalten</button><button id="reset">Zurück zur Werkstatt</button><button id="pauseHelp">Steuerung</button><button id="saveMove">Spielstand mitnehmen</button><label class="qualityLabel" for="lightMode">Tageszeit</label><select id="lightMode"><option value="auto">Automatisch · Tag und Nacht</option><option value="day">Mittag</option><option value="sunset">Sonnenuntergang</option><option value="night">Nacht</option></select><label class="qualityLabel" for="weatherMode">Wetter</label><select id="weatherMode"><option value="auto">Automatisch</option><option value="dry">Trocken</option><option value="rain">Regen</option></select><label class="qualityLabel" for="graphicsQuality">Grafik</label><select id="graphicsQuality"><option value="auto">Automatisch</option><option value="high">Hohe Details</option><option value="smooth">Flüssiger spielen</option></select><p id="graphicsInfo">Entfernte Details passen sich an dein Gerät an.</p><section class="fovSetting"><label class="qualityLabel" for="fovRange">Sichtfeld (FOV) <output id="fovValue">74°</output></label><input id="fovRange" type="range" min="55" max="115" step="1" value="74"><div class="fovEnds"><span>55° · Eng</span><span>115° · Weit</span></div><button id="fovReset" type="button" class="settingSecondary">Standard (74°)</button></section><section class="fovSetting"><label class="qualityLabel" for="sensRange">Kamera-Empfindlichkeit <output id="sensValue">100 %</output></label><input id="sensRange" type="range" min="25" max="250" step="5" value="100"><div class="fovEnds"><span>25 % · Langsam</span><span>250 % · Schnell</span></div><button id="sensReset" type="button" class="settingSecondary">Standard (100 %)</button></section><section id="skinEditor"><h2>Skin-Editor</h2><div class="skinLayout"><canvas id="skinPreview" width="160" height="188" aria-label="Vorschau deiner Spielfigur"></canvas><div class="skinColors"><label>Oberteil<input id="skinShirt" type="color" value="#7bcdb1"></label><label>Hautfarbe<input id="skinSkin" type="color" value="#d7aa82"></label><label>Haare<input id="skinHair" type="color" value="#45372e"></label><label>Hose<input id="skinPants" type="color" value="#283e55"></label><label>Schuhe<input id="skinShoes" type="color" value="#172a36"></label><label class="shoeKind">Schuhart<select id="shoeKind" title="Bestimmt, wie deine Schritte klingen"></select></label></div></div><button id="skinReset" type="button" class="settingSecondary">Standard-Skin</button><p>Dein Skin wird gespeichert und in der Lobby für Freunde sichtbar.</p></section><p>WASD: bewegen · E: Fahrzeug<br>Leertaste: Springen / Nitro im Fahrzeug · F halten: Feuer · Q: Waffe wechseln · R: Gebäude · V: Ansicht · M: Auftrag</p></dialog><dialog id="propertyDialog" class="gamePanel"><header><h2>Immobilien</h2><button id="propertyClose">Schließen</button></header><p id="propertyBalance"></p><div id="propertyList"></div></dialog><dialog id="lobbyDialog" class="gamePanel"><header><h2>Multiplayer</h2><button id="lobbyClose">Schließen</button></header><p id="lobbyStatus"></p><p id="directNotice" hidden>Ihr verbindet euch direkt miteinander. Die Lobby läuft im Browser der Person, die sie erstellt hat, und endet, wenn diese die Seite schließt. Dabei sehen die Geräte gegenseitig ihre Internetadresse (IP). Spiel deshalb nur mit Leuten, die du kennst.</p><div id="lobbyStart"><label>Dein Spielername<input id="playerName" maxlength="18" placeholder="Spieler" value="Spieler"></label><button id="createLobby">Lobby erstellen</button><label>Lobbycode<input id="joinCode" maxlength="6" placeholder="ABC123" autocapitalize="characters"></label><button id="joinLobby">Beitreten</button></div><div id="lobbyActive" hidden><label class="combatConsent"><input type="checkbox" id="pvpToggle"> Kämpfe mit Freunden zulassen</label><p>Beide Spieler müssen Kämpfe einschalten. Zu Fuß kämpfen oder mit Fahrzeugen zusammenstoßen; mit Q oder „Waffe“ zwischen Waffen und Fäusten wechseln. Nach K. o. startest du mit 5 Sekunden Schutz neu.</p><button id="openComms">Chat &amp; Sprache</button><div id="lobbyCode"></div><button id="copyLobby">Code kopieren</button><button id="leaveLobby">Lobby verlassen</button><p>Teile den Code mit deinen Freunden. Bis zu 8 Spieler können gemeinsam durch die Stadt fahren.</p></div></dialog><dialog id="vehicleDialog" class="gamePanel"><header><h2>Dein Fahrzeug</h2><button id="vehiclesClose">Schließen</button></header><div id="paintRow" role="group" aria-label="Autolack"><b>Autolack</b></div><p id="vehicleNotice" role="status"></p><div id="vehicleOptions"><button id="get-car">Auron · Executive<small>Limousine · ausgewogen</small></button><button id="get-model-sport">Veloce · GT<small>Supersportwagen · Keilform, breit und flach</small></button><button id="get-model-suv">Nord · Trail<small>SUV · größer und ruhiger</small></button><button id="get-model-compact">Riva · City<small>Kompaktwagen · klein und wendig</small></button><button id="get-skateboard">Skateboard<small>Wendig und gemütlich</small></button><button id="get-bicycle">Fahrrad<small>Mit eigener Fahrerfigur</small></button><button id="get-motorcycle">Motorrad<small>Schnell und schmal</small></button><button id="get-helicopter">Helikopter<small>Steigen, fliegen, auf freier Straße landen</small></button></div></dialog><dialog id="mapDialog" class="gamePanel"><header><h2>Karte &amp; Freunde</h2><button id="mapClose">Schließen</button></header><div class="mapLayout"><canvas id="worldMap" width="600" height="600" aria-label="Stadtkarte: zum Setzen eines Ziels antippen"></canvas><section><p id="mapMessage">Tippe auf die Karte.</p><div class="mapButtons"><button id="mapGo" disabled>Route starten</button><button id="mapClear">Route löschen</button><button id="mapMission">Zum Auftrag</button></div><h3>Freunde in deiner Lobby</h3><div id="mapFriends"></div><p class="mapLegend">Weiß: du · Blau: Route · Gelb: Ziel<br>Teleportieren setzt dich an einen freien Platz neben deinem Freund.</p></section></div></dialog><div id="commBar" hidden><button id="chatToggle">Chat</button><button id="micToggle" hidden>Mikro aus</button><button id="talkKey" hidden>Halten</button></div>
 <dialog id="commDialog" class="gamePanel"><header><h2>Lobby-Chat</h2><button id="chatClose">Schließen</button></header>
 <div id="messages" role="log">Schreib die erste Nachricht.</div>
 <form id="sendChat"><input id="chatText" aria-label="Nachricht" placeholder="Nachricht an die Lobby" maxlength="200" autocomplete="off" required><button>Senden</button></form>
@@ -2455,24 +2457,46 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
  const VARIANTS=8,LENGTH=.34;
  // body: resonances [Hz, damping time, level], tap: contact noise [Hz, Q, decay, level],
  // roll: sole noise [Hz, Q, level], grit: tiny stones per second and level, edge: softness of the attack.
+ // hard: how much of the shoe is heard; soft ground swallows most of it.
+ // Chosen by ear: light, short taps that stay in the background.
  const grounds={
-  road:{body:[[92,.022,1],[178,.013,.5]],tap:[1150,.55,.013,.55],roll:[1900,.5,.13],grit:[420,.2],edge:.0016,top:5200},
-  stone:{body:[[118,.019,.9],[262,.011,.5]],tap:[1650,.6,.011,.62],roll:[2500,.5,.09],grit:[200,.15],edge:.001,top:6500},
-  wood:{body:[[104,.034,1],[212,.026,.6],[395,.014,.3]],tap:[820,.6,.012,.42],roll:[1200,.5,.06],grit:[0,0],edge:.0015,top:3600,room:.2},
-  carpet:{body:[[78,.026,1],[140,.016,.4]],tap:[520,.5,.02,.28],roll:[900,.5,.08],grit:[0,0],edge:.005,top:1900,room:.08},
-  grass:{body:[[72,.026,.75]],tap:[900,.5,.03,.2],roll:[3100,.45,.36],grit:[620,.17],edge:.007,top:6000},
-  sand:{body:[[66,.03,.6]],tap:[700,.5,.04,.3],roll:[1500,.4,.4],grit:[1500,.15],edge:.011,top:4200},
-  water:{body:[[88,.05,.35]],tap:[650,.5,.07,.5],roll:[1100,.5,.75],grit:[260,.5],edge:.016,top:3800,splash:true},
-  puddle:{body:[],tap:[2300,.5,.02,.35],roll:[3000,.5,.4],grit:[330,.4],edge:.003,top:7000,splash:true}
+  road:{hard:1,body:[[105,.01,.6]],tap:[850,.5,.008,.5],roll:[1300,.5,.03],grit:[170,.1],edge:.002,top:2800},
+  stone:{hard:1,body:[[150,.008,.5],[340,.006,.3]],tap:[1500,.6,.006,.6],roll:[1900,.5,.012],grit:[0,0],edge:.0012,top:4200},
+  wood:{hard:.9,body:[[128,.022,.9],[236,.016,.6],[410,.009,.25]],tap:[640,.6,.006,.3],roll:[800,.5,.008],grit:[0,0],edge:.0018,top:2000,room:.1},
+  carpet:{hard:.35,body:[[82,.013,.6]],tap:[380,.5,.012,.22],roll:[620,.5,.03],grit:[0,0],edge:.006,top:1000},
+  grass:{hard:.3,body:[[84,.012,.35]],tap:[1500,.5,.016,.2],roll:[2900,.5,.16],grit:[160,.08],edge:.006,top:5200},
+  sand:{hard:.22,body:[[70,.016,.35]],tap:[620,.5,.026,.25],roll:[1350,.45,.19],grit:[520,.09],edge:.011,top:3000},
+  water:{hard:.2,body:[[95,.02,.2]],tap:[620,.5,.045,.35],roll:[950,.5,.4],grit:[100,.3],edge:.013,top:3000,splash:true},
+  puddle:{hard:.2,body:[],tap:[1800,.5,.012,.3],roll:[2500,.5,.15],grit:[110,.2],edge:.004,top:4800,splash:true}
  };
+ // Factors on the ground: pitch and weight of the knock, colour, level and length
+ // of the tap, softness, brightness, scuffing, toe against heel and loudness.
+ // slap: the loose sole of a sandal hits the foot once more.
+ const shoes={
+  sneaker:{name:'Turnschuhe',pitch:1,weight:1,tap:.8,click:.8,long:1.1,edge:1.5,top:.85,scuff:1.2,toe:1,loud:1},
+  leather:{name:'Lederschuhe',pitch:1.35,weight:.9,tap:1.5,click:1.35,long:.8,edge:.7,top:1.5,scuff:.8,toe:1.35,loud:1.05},
+  boots:{name:'Stiefel',pitch:.66,weight:1.9,tap:.62,click:.95,long:1.5,edge:1,top:.9,scuff:1.7,toe:1.1,loud:1.3},
+  heels:{name:'Absätze',pitch:2.3,weight:.5,tap:2.7,click:1.9,long:.5,edge:.35,top:2.4,scuff:.25,toe:.55,loud:1},
+  flats:{name:'Ballerinas',pitch:1.2,weight:.32,tap:1.2,click:1.2,long:.55,edge:1,top:1.15,scuff:.5,toe:2,loud:.8},
+  sandals:{name:'Sandalen',pitch:.95,weight:.6,tap:1.25,click:1.15,long:1.2,edge:1,top:1.35,scuff:2,toe:.6,slap:.75,loud:1},
+  barefoot:{name:'Barfuß',pitch:.82,weight:.8,tap:.42,click:.9,long:1.9,edge:2.6,top:.45,scuff:1,toe:.8,loud:.75}
+ };
+ const blends=new Map();
+ function blend(kind,shoe){
+  const key=kind+shoe;let b=blends.get(key);if(b)return b;
+  const g=grounds[kind]||grounds.road,s=shoes[shoe]||shoes.sneaker,by=v=>v**g.hard;
+  b={...g,body:g.body.map(([f,d,a])=>[f*by(s.pitch),d,a*by(s.weight)]),tap:[g.tap[0]*by(s.tap),g.tap[1],g.tap[2]*by(s.long),g.tap[3]*by(s.click)],
+   roll:[g.roll[0],g.roll[1],g.roll[2]*by(s.scuff)],edge:g.edge*by(s.edge),top:g.top*by(s.top),toe:by(s.toe),slap:(s.slap||0)*(.25+.75*g.hard)};
+  blends.set(key,b);return b;
+ }
  function random(seed){let s=seed>>>0||1;return ()=>{s=s+0x6D2B79F5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
  function band(rate,f,q){
   const w=2*Math.PI*Math.min(f,rate*.45)/rate,a=Math.sin(w)/(2*q),n=1+a,b0=a/n,a1=-2*Math.cos(w)/n,a2=(1-a)/n;let x1=0,x2=0,y1=0,y2=0;
   return x=>{const y=b0*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
  }
  // run: shorter contact, heel and toe almost together and more weight on the ground.
- function render(kind,variant,rate=44100,run=false){
-  const g=grounds[kind]||grounds.road,rnd=random(7919*(variant+1)+kind.length*131+kind.charCodeAt(0)*17+(run?50021:0)),about=k=>1+(rnd()-.5)*2*k,size=Math.ceil(rate*LENGTH),out=new Float32Array(size),noise=()=>rnd()*2-1;
+ function render(kind,variant,rate=44100,run=false,shoe='sneaker'){
+  const g=blend(kind,shoe),rnd=random(7919*(variant+1)+kind.length*131+kind.charCodeAt(0)*17+(run?50021:0)+Object.keys(shoes).indexOf(shoe)*3571),about=k=>1+(rnd()-.5)*2*k,size=Math.ceil(rate*LENGTH),out=new Float32Array(size),noise=()=>rnd()*2-1;
   const contact=run?.1*about(.12):.17*about(.12);
   const hit=(at,level,bright)=>{
    const from=Math.floor(at*rate),modes=g.body.map(([f,decay,a])=>({f:band(rate,f*about(.13),1.6),decay:decay*about(.2),a:a*about(.2)})),tap=band(rate,g.tap[0]*bright*about(.16),g.tap[1]),fade=g.tap[2]*about(.25),loud=g.tap[3]*about(.2);
@@ -2482,7 +2506,8 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
     out[i]+=level*soft*(v+tap(n)*Math.exp(-t/fade)*loud*2.2);
    }
   };
-  hit(.002,1,1);hit(.002+contact*(run?.42:.56)*about(.15),(run?.62:.4)*about(.25),1.25);
+  hit(.002,1,1);hit(.002+contact*(run?.42:.56)*about(.15),(run?.62:.4)*g.toe*about(.25),1.25);
+  if(g.slap)hit(.002+contact*(run?.95:.86)*about(.1),g.slap*about(.2),1.7);
   const sole=band(rate,g.roll[0]*about(.15),g.roll[1]),wash=band(rate,g.roll[0]*.45,.5),long=contact*(g.splash?1.5:1);let flutter=1,aim=1;
   for(let i=0;i<size;i++){
    const t=i/rate/long;if(t>1)break;if(i%Math.round(rate*.004)===0)aim=.35+rnd()*1.3;flutter+=(aim-flutter)*.02;
@@ -2503,14 +2528,14 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
   return out;
  }
  const cache=new Map();let last=-1;
- function buffer(ac,kind,run){
-  let n=Math.floor(Math.random()*(VARIANTS-1));if(n>=last)n++;last=n;const key=kind+n+run;let b=cache.get(key);
-  if(!b){const data=render(kind,n,ac.sampleRate,run);b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);cache.set(key,b)}
+ function buffer(ac,kind,run,shoe){
+  let n=Math.floor(Math.random()*(VARIANTS-1));if(n>=last)n++;last=n;const key=kind+shoe+n+run;let b=cache.get(key);
+  if(!b){const data=render(kind,n,ac.sampleRate,run,shoe);b=ac.createBuffer(1,data.length,ac.sampleRate);b.getChannelData(0).set(data);cache.set(key,b)}
   return b;
  }
- function play(ac,to,kind,{run=false,level=1,foot=0,at=ac.currentTime}={}){
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(ac,kind,run);s.playbackRate.value=(foot?1.025:.985)*(.95+Math.random()*.1);
-  g.gain.value=level*(.84+Math.random()*.3);s.connect(g);g.connect(to);s.start(at);
+ function play(ac,to,kind,{run=false,level=1,foot=0,shoe='sneaker',at=ac.currentTime}={}){
+  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buffer(ac,kind,run,shoe);s.playbackRate.value=(foot?1.025:.985)*(.95+Math.random()*.1);
+  g.gain.value=level*(shoes[shoe]||shoes.sneaker).loud*(.84+Math.random()*.3);s.connect(g);g.connect(to);s.start(at);
  }
  // When does a foot land? At a sprint both feet together would rattle like a
  // drum roll, so then only one of them is heard, always the same one.
@@ -2525,7 +2550,10 @@ body.on-foot.swimming :is(#fight,#jump,#crosshair,#enter,#lookHint),body.on-foot
   if(Math.PI/state.rate<.24&&foot)return null;
   return {foot,late:Math.min(dt,(phase%Math.PI)/rate)};
  }
- const api={render,play,landing,grounds,VARIANTS};root.Steps=api;if(typeof module!=='undefined')module.exports=api;
+ // What the photographed people wear on their feet; everybody else has sneakers.
+ const worn={frau1:'leather',frau2:'heels',frau3:'flats',frau4:'boots',frau5:'heels',frau6:'flats',frau7:'heels',mann2:'leather',mann3:'leather',mann5:'leather',mann7:'leather',polizist:'boots'};
+ const shoeOf=name=>worn[name]||'sneaker';
+ const api={render,play,landing,grounds,shoes,shoeOf,VARIANTS};root.Steps=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);
 
 ;
@@ -4469,6 +4497,7 @@ document.documentElement.dataset.renderer='webgl2';return true;
 let firstPerson=true,interior=null,lookOffset=0,lookPitch=0,shotUntil=0,nextShot=0;
 const defaultSkin={shirt:'#7bcdb1',skin:'#d7aa82',hair:'#45372e',pants:'#283e55',shoes:'#172a36'};
 function validSkin(value){return Object.fromEntries(Object.entries(defaultSkin).map(([k,v])=>[k,typeof value?.[k]==='string'&&/^#[0-9a-f]{6}$/i.test(value[k])?value[k]:v]))}
+let playerShoe='sneaker';try{const s=localStorage.getItem('neon-coast-shoe');if(s&&Object.hasOwn(Steps.shoes,s))playerShoe=s}catch{}
 let playerSkin={...defaultSkin},cameraFov=74,lookSensitivity=1;
 try{playerSkin=validSkin(JSON.parse(localStorage.getItem('neon-coast-skin')));const saved=localStorage.getItem('neon-coast-fov');if(saved!==null&&Number.isFinite(+saved))cameraFov=Math.max(55,Math.min(115,+saved))}catch{}
 function cameraProjection(width){return width/(2*Math.tan(cameraFov*Math.PI/360))}
@@ -5834,6 +5863,12 @@ function saveSkin(){
 $('fovRange').oninput=()=>setCameraFov($('fovRange').value);
 $('fovReset').onclick=()=>setCameraFov(74);
 for(const [key,id] of Object.entries(skinFields))$(id).oninput=()=>{playerSkin={...playerSkin,[key]:$(id).value};saveSkin()};
+// The kind of shoe only changes the sound of the steps; three of them are played at once.
+$('shoeKind').innerHTML=Object.entries(Steps.shoes).map(([key,s])=>'<option value="'+key+'">'+s.name+'</option>').join('');$('shoeKind').value=playerShoe;
+$('shoeKind').onchange=()=>{
+ const shoe=$('shoeKind').value;if(!Object.hasOwn(Steps.shoes,shoe))return;playerShoe=shoe;try{localStorage.setItem('neon-coast-shoe',shoe)}catch{}
+ if(soundOn){startAudio();if(ac)for(let i=0;i<4;i++)Steps.play(ac,ac.destination,'road',{shoe,level:.16,foot:i&1,at:ac.currentTime+.08+i*.5})}
+};
 $('skinReset').onclick=()=>{playerSkin={...defaultSkin};saveSkin();refreshSkinEditor()};
 
 function setSensitivity(value,save=true){
@@ -7328,11 +7363,11 @@ const Life=(()=>{
  }
  // One footfall of somebody: the sounds themselves come from steps.js.
  function step(p,at,volume,foot){
-  if(!at||!nodes)return;const wading=!interior&&p===player&&waterLevel(p)>.05,kind=wading?'water':ground(p),{g,t}=voice(at,volume,.5),run=foot.run,level=foot.level??1;
+  if(!at||!nodes)return;const wading=!interior&&p===player&&waterLevel(p)>.05,kind=wading?'water':ground(p),{g,t}=voice(at,volume,.5),run=foot.run,level=foot.level??1,shoe=p===player?playerShoe:typeof CityPeople==='undefined'?'sneaker':Steps.shoeOf(CityPeople.kindOf(p));
   // Sounding a fixed moment after the landing keeps the rhythm even.
   const when=t+Math.max(0,.02-foot.late);
-  Steps.play(ac,g,kind,{run,level,foot:foot.foot,at:when});
-  if(wet>.4&&(kind==='road'||kind==='stone'))Steps.play(ac,g,'puddle',{run,level:level*.5*wet,foot:foot.foot,at:when+.004});
+  Steps.play(ac,g,kind,{run,shoe,level,foot:foot.foot,at:when});
+  if(wet>.4&&(kind==='road'||kind==='stone'))Steps.play(ac,g,'puddle',{run,shoe,level:level*.5*wet,foot:foot.foot,at:when+.004});
  }
  // Passing traffic: a few engines follow the nearest cars, pitched by their speed.
  const walkers=new WeakMap();let traffic=null,talkAt=0,hornAt=0;
@@ -7371,7 +7406,7 @@ const Life=(()=>{
    if(Math.abs(p.x-me.x)>110||Math.abs(p.y-me.y)>110||p.downUntil>clock||p.sitting||p.walking===false)continue;
    const run=p.angryUntil>clock||p.fleeUntil>clock||!!p.running,state=walkers.get(p)||{};walkers.set(p,state);
    const foot=Steps.landing(state,p.stepPhase??(clock*(run?12:5.6)+(p.x+p.y)*.016),clock);
-   if(!foot||heard>2||driving)continue;const at=ears(p.x,p.y,110);if(at){heard++;step(p,at,.15,{...foot,run})}
+   if(!foot||heard>2||driving)continue;const at=ears(p.x,p.y,110);if(at){heard++;step(p,at,.08,{...foot,run})}
   }
   // Now and then somebody nearby mumbles, coughs or calls out; frightened people shout.
   if(clock>talkAt){
@@ -7413,14 +7448,14 @@ const Life=(()=>{
   if(!driving&&!ride&&player.stepPhase!==undefined){
    const foot=Steps.landing(mine,player.stepPhase,clock);
    // Coming down from a jump puts both feet on the ground at once.
-   if(wasUp&&!up)for(const side of [0,1])step(player,ears(player.x,player.y),.3,{foot:side,late:-.03*side,run:true});
-   else if(foot&&!up&&player.paddling!==false)step(player,ears(player.x,player.y),.2,{...foot,run:mine.rate>9,level:clamp(.55+mine.rate/45,.6,1)});
+   if(wasUp&&!up)for(const side of [0,1])step(player,ears(player.x,player.y),.17,{foot:side,late:-.03*side,run:true});
+   else if(foot&&!up&&player.paddling!==false)step(player,ears(player.x,player.y),.11,{...foot,run:mine.rate>9,level:clamp(.55+mine.rate/45,.6,1)});
   }
   wasUp=up;
 
  }
  // --- Save game as text. Only known entries are read, and codes stay private.
- const keep=['neon-coast-v1','neon-coast-properties','neon-coast-skin','neon-coast-fov','neon-coast-graphics','neon-coast-sensitivity','neon-coast-light','neon-coast-car-paint','neon-coast-weather','neon-coast-race-coast-1'];
+ const keep=['neon-coast-v1','neon-coast-properties','neon-coast-skin','neon-coast-shoe','neon-coast-fov','neon-coast-graphics','neon-coast-sensitivity','neon-coast-light','neon-coast-car-paint','neon-coast-weather','neon-coast-race-coast-1'];
  const sum=s=>{let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36)};
  function exportSave(){
   save();const data={};for(const k of keep){const v=localStorage.getItem(k);if(v!==null)data[k]=v}
