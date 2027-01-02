@@ -80,7 +80,7 @@ const Life=(()=>{
  }
  function hud(){if(player.roof&&!driving){const b=$('building');b.disabled=false;b.textContent='Treppe nach unten';const a=$('raidAction');a.hidden=false;a.textContent='Treppe nach unten'}}
  // --- Sound made from filtered noise, following the normal sound switch.
- let nodes=null,lastFoot=0,steppedAt=-1,lastShot=0,nextSiren=0,high=false;
+ const mine={};let nodes=null,wasUp=false,lastShot=0,nextSiren=0,high=false;
  function build(){
   const buffer=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=buffer.getChannelData(0);let b=0;
   for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=.97*b+.03*w;d[i]=w*.5+b*3}
@@ -104,28 +104,21 @@ const Life=(()=>{
   if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=at.pan;g.connect(p);out=p}
   out.connect(ac.destination);setTimeout(()=>{try{out.disconnect()}catch{}},(length+.3)*1000);return {g,t};
  }
- // One grain of noise with a soft start, so nothing clicks.
- function grain(to,start,type,freq,q,length,volume){
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nodes.buffer;f.type=type;f.frequency.value=freq;f.Q.value=q;
-  g.gain.setValueAtTime(.0001,start);g.gain.linearRampToValueAtTime(volume,start+Math.min(.008,length*.2));g.gain.exponentialRampToValueAtTime(.0004,start+length);
-  s.connect(f);f.connect(g);g.connect(to);s.start(start,Math.random()*2.5,length+.02);
- }
  // What lies under the feet decides the sound of a step.
  function ground(p){
-  if(interior)return 'floor';if(p.roof)return 'stone';
+  if(interior)return p.x>104&&p.x<200&&p.y>104&&p.y<192?'carpet':'wood';
+  if(p.roof)return 'stone';
   if(p.x>2240&&p.x<3000||p.x>3400&&(p.x<3520||p.x>4400||p.y<1720||p.y>2600))return 'sand';
   const a=Math.abs(((p.x+180)%360+360)%360-180),b=Math.abs(((p.y+180)%360+360)%360-180),m=Math.min(a,b);
   return m<66?'road':m<79?'stone':'grass';
  }
- // A step is a heel that lands, a sole that rolls and, on soft ground, a rustle.
- function step(p,at,volume){
-  if(!at||!nodes)return;const kind=ground(p),{g,t}=voice(at,volume,.3),v=()=>.8+Math.random()*.4,wetGround=wet>.4&&kind!=='floor'&&kind!=='sand';
-  const heel=(f,a)=>{const o=ac.createOscillator(),h=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f*v(),t);o.frequency.exponentialRampToValueAtTime(f*.45,t+.06);h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(a,t+.004);h.gain.exponentialRampToValueAtTime(.0004,t+.085);o.connect(h);h.connect(g);o.start(t);o.stop(t+.1)};
-  if(kind==='grass'){heel(85,.03);grain(g,t,'bandpass',2600*v(),.7,.13,.035);grain(g,t+.05,'bandpass',4200*v(),.9,.11,.022)}
-  else if(kind==='sand'){heel(70,.026);grain(g,t,'bandpass',1500*v(),.5,.17,.045);grain(g,t+.06,'highpass',3000,.4,.12,.012)}
-  else if(kind==='floor'){heel(150,.075);grain(g,t,'bandpass',950*v(),1.3,.05,.06);grain(g,t+.07*v(),'bandpass',620*v(),1.1,.06,.03)}
-  else{heel(kind==='stone'?125:105,.06);grain(g,t,'bandpass',(kind==='stone'?1700:1250)*v(),1,.045,.06);grain(g,t+.065*v(),'bandpass',(kind==='stone'?2300:1700)*v(),.8,.07,.026)}
-  if(wetGround)grain(g,t+.02,'highpass',2400,.5,.15,.03);
+ // One footfall of somebody: the sounds themselves come from steps.js.
+ function step(p,at,volume,foot){
+  if(!at||!nodes)return;const wading=!interior&&p===player&&waterLevel(p)>.05,kind=wading?'water':ground(p),{g,t}=voice(at,volume,.5),run=foot.run,level=foot.level??1;
+  // Sounding a fixed moment after the landing keeps the rhythm even.
+  const when=t+Math.max(0,.02-foot.late);
+  Steps.play(ac,g,kind,{run,level,foot:foot.foot,at:when});
+  if(wet>.4&&(kind==='road'||kind==='stone'))Steps.play(ac,g,'puddle',{run,level:level*.5*wet,foot:foot.foot,at:when+.004});
  }
  // Passing traffic: a few engines follow the nearest cars, pitched by their speed.
  const walkers=new WeakMap();let traffic=null,talkAt=0,hornAt=0;
@@ -162,8 +155,9 @@ const Life=(()=>{
   const folk=[...people,...remotePlayers.filter(p=>p.kind==='person')];
   for(const p of folk){
    if(Math.abs(p.x-me.x)>110||Math.abs(p.y-me.y)>110||p.downUntil>clock||p.sitting||p.walking===false)continue;
-   const run=p.angryUntil>clock||p.fleeUntil>clock,phase=Math.floor((p.stepPhase??(clock*(run?12:5.6)+(p.x+p.y)*.016))/Math.PI),last=walkers.get(p);walkers.set(p,phase);
-   if(last===undefined||last===phase||heard>2)continue;const at=ears(p.x,p.y,110);if(at&&!driving){heard++;step(p,at,1.5)}
+   const run=p.angryUntil>clock||p.fleeUntil>clock||!!p.running,state=walkers.get(p)||{};walkers.set(p,state);
+   const foot=Steps.landing(state,p.stepPhase??(clock*(run?12:5.6)+(p.x+p.y)*.016),clock);
+   if(!foot||heard>2||driving)continue;const at=ears(p.x,p.y,110);if(at){heard++;step(p,at,.15,{...foot,run})}
   }
   // Now and then somebody nearby mumbles, coughs or calls out; frightened people shout.
   if(clock>talkAt){
@@ -201,15 +195,15 @@ const Life=(()=>{
   around(t,on,out);
   if(!on)return;
   if(shotUntil!==lastShot){if(shotUntil>lastShot&&shotUntil>clock)puff(1500,.28,.24);lastShot=shotUntil}
-  if(!driving&&player.stepPhase!==undefined){
-   const foot=Math.floor(player.stepPhase/Math.PI);
-   if(foot!==lastFoot&&player.paddling!==false){
-    lastFoot=foot;const level=interior?0:waterLevel(player);
-    // At full speed every second or third footfall is heard: about three per second.
-    if(clock-steppedAt<.29&&clock>=steppedAt)return;steppedAt=clock;
-    if(level>.05)puff(900,.22,.05);else if(player.altitude<1||player.roof)step(player,ears(player.x,player.y),1.9);
-   }
+  const floor=player.roof?.z||0,up=!driving&&!ride&&player.altitude>floor+1;
+  if(!driving&&!ride&&player.stepPhase!==undefined){
+   const foot=Steps.landing(mine,player.stepPhase,clock);
+   // Coming down from a jump puts both feet on the ground at once.
+   if(wasUp&&!up)for(const side of [0,1])step(player,ears(player.x,player.y),.3,{foot:side,late:-.03*side,run:true});
+   else if(foot&&!up&&player.paddling!==false)step(player,ears(player.x,player.y),.2,{...foot,run:mine.rate>9,level:clamp(.55+mine.rate/45,.6,1)});
   }
+  wasUp=up;
+
  }
  // --- Save game as text. Only known entries are read, and codes stay private.
  const keep=['neon-coast-v1','neon-coast-properties','neon-coast-skin','neon-coast-fov','neon-coast-graphics','neon-coast-sensitivity','neon-coast-light','neon-coast-car-paint','neon-coast-weather','neon-coast-race-coast-1'];
